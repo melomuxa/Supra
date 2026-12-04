@@ -1,0 +1,18 @@
+id,category,type,description,amount,unit,cap,cap_period,notes
+lives_max,lives,constant,Golden Khinkali maximum,3,lives,,,Owner spec section 5
+life_regen_minutes,lives,constant,Minutes to regenerate one Golden Khinkali (full refill = 60 min),20,minutes,,,Timer runs while the app is closed (saved wall-clock timestamps)
+life_cost_win,lives,constant,Lives lost by winning a round,0,lives,,,Owner spec section 5
+life_cost_fail,lives,constant,Lives lost by a failed round (out of moves and no +5 moves used or accepted),1,lives,,,Charged when the player leaves the fail screen; never at round start
+life_cost_quit_before_move,lives,constant,Lives lost by quitting before the first move,0,lives,,,Owner Q14b
+life_cost_quit_after_move,lives,constant,Lives lost by quitting after the first move,1,lives,,,Owner Q14b: counts as a fail
+ad_extra_moves,ads,source,Rewarded ad on the fail screen: +5 moves,5,moves,1,round,Once per round; the UX may show it only when the player was close to winning
+ad_free_life,ads,source,Rewarded ad when out of Khinkali: +1 Golden Khinkali,1,lives,,,Shown only when lives are below max; no daily cap proposed (owner to confirm)
+tutorial_whip,boosters,source,Free Chokha Whip at its tutorial,1,boosters,1,lifetime,Teaches the booster
+tutorial_wind,boosters,source,Free Mountain Wind at its tutorial,1,boosters,1,lifetime,Teaches the booster
+city_first_complete_whip,boosters,source,Chokha Whip for the first win of a city's boss round (round 10),1,boosters,1,city,Boss win = city completion; replays give nothing
+city_first_complete_wind,boosters,source,Mountain Wind for the first win of a city's boss round,1,boosters,1,city,
+region_first_complete_whip,boosters,source,Chokha Whip for completing a region,1,boosters,1,region,Extra on top of the city grant
+region_first_complete_wind,boosters,source,Mountain Wind for completing a region,1,boosters,1,region,
+booster_inventory_cap,boosters,constant,Maximum stored boosters of each kind,5,boosters,,,Stops hoarding; extra grants are lost (shown to the player)
+booster_move_cost,boosters,constant,Move cost of Chokha Whip and Mountain Wind,0,moves,,,Owner spec section 4
+currency,none,constant,No coins and no in-app purchases,0,,,,Owner Q20/Q23; boosters cannot be bought

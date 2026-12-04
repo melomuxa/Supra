@@ -1,0 +1,51 @@
+{
+  "format_version": 1,
+  "_comment": "No currency, no coins, no IAP (owner Q20/Q23). Mirror of docs/design/economy.csv; the client reads this file. Reasons: docs/design/decisions.md.",
+  "lives": {
+    "max": 3,
+    "regen_minutes": 20,
+    "lost_on": "fail",
+    "quit_before_first_move_is_free": true,
+    "quit_after_first_move_is_fail": true,
+    "win_costs": 0,
+    "timer_runs_while_closed": true
+  },
+  "ads": {
+    "extra_moves": {
+      "moves": 5,
+      "per_round": 1
+    },
+    "free_life": {
+      "lives": 1,
+      "only_when_below_max": true,
+      "daily_cap": null
+    },
+    "first_offer_round": 1
+  },
+  "boosters": {
+    "inventory_cap": 5,
+    "grants": {
+      "tutorial_whip": {
+        "whip": 1,
+        "wind": 0,
+        "once": true
+      },
+      "tutorial_wind": {
+        "whip": 0,
+        "wind": 1,
+        "once": true
+      },
+      "city_first_complete": {
+        "whip": 1,
+        "wind": 1,
+        "once": "per_city",
+        "note": "the boss win (round 10) is the city completion"
+      },
+      "region_first_complete": {
+        "whip": 1,
+        "wind": 1,
+        "once": "per_region"
+      }
+    }
+  }
+}

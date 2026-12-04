@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "_comment": "Tile slot (1..6, the 'kind' in levels and rules) -> owner-spec item, per launch region. Ids are internal English ids '<region>.<item>'; the Georgian display names and the item facts come from cultural-lead (string table). Item ids match the string keys tile.<id> in i18n/strings.csv. Items are the owner spec section 2 lists (Kalti cheese replaced by dambalkhacho, owner), UNVERIFIED until cultural-lead's accuracy check (Q1: Kantsi is kept as a cultural object, never shown with wine). Slots alternate dish / attire so any 4-kind pool (slots 1-4) holds 2 + 2. Each item needs a distinct silhouette at ~40 pt: painter + cultural-lead agree.",
+  "status": "UNVERIFIED",
+  "regions": {
+    "kakheti": [
+      { "slot": 1, "id": "kakheti.churchkhela", "group": "dish" },
+      { "slot": 2, "id": "kakheti.kakhetian_hat", "group": "attire" },
+      { "slot": 3, "id": "kakheti.mtsvadi", "group": "dish" },
+      { "slot": 4, "id": "kakheti.kantsi", "group": "attire" },
+      { "slot": 5, "id": "kakheti.shoti", "group": "dish" },
+      { "slot": 6, "id": "kakheti.chokha_belt", "group": "attire" }
+    ],
+    "kartli": [
+      { "slot": 1, "id": "kartli.khabizgina", "group": "dish" },
+      { "slot": 2, "id": "kartli.kartlian_dress", "group": "attire" },
+      { "slot": 3, "id": "kartli.chakapuli", "group": "dish" },
+      { "slot": 4, "id": "kartli.chikhtikopi", "group": "attire" },
+      { "slot": 5, "id": "kartli.gori_apple", "group": "dish" },
+      { "slot": 6, "id": "kartli.dagger", "group": "attire" }
+    ],
+    "mtskheta_mtianeti": [
+      { "slot": 1, "id": "mtskheta_mtianeti.khinkali", "group": "dish" },
+      { "slot": 2, "id": "mtskheta_mtianeti.talavari", "group": "attire" },
+      { "slot": 3, "id": "mtskheta_mtianeti.mkhlovana", "group": "dish" },
+      { "slot": 4, "id": "mtskheta_mtianeti.shield", "group": "attire" },
+      { "slot": 5, "id": "mtskheta_mtianeti.dambalkhacho", "group": "dish" },
+      { "slot": 6, "id": "mtskheta_mtianeti.papakha", "group": "attire" }
+    ]
+  }
+}

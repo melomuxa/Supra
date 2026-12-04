@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "_comment": "Launch regions (owner Q30). Other 9 regions are appended in M7. Order of cities = journey order (owner spec section 2). Level file for a round: levels/<region>/<city>/round_NN.json, level id '<region>.<city>.NN'. Player-facing names live in the string table, never here.",
+  "round_template": [
+    { "round": 1, "round_type": "score", "default_band": "breather" },
+    { "round": 2, "round_type": "score", "default_band": "easy" },
+    { "round": 3, "round_type": "score", "default_band": "easy" },
+    { "round": 4, "round_type": "drop", "default_band": "medium" },
+    { "round": 5, "round_type": "drop", "default_band": "medium" },
+    { "round": 6, "round_type": "drop", "default_band": "medium" },
+    { "round": 7, "round_type": "clear", "default_band": "medium" },
+    { "round": 8, "round_type": "clear", "default_band": "medium" },
+    { "round": 9, "round_type": "clear", "default_band": "hard" },
+    { "round": 10, "round_type": "boss", "default_band": "finale" }
+  ],
+  "regions": [
+    {
+      "id": "kakheti", "order": 1, "obstacle": "grapevine",
+      "cities": [
+        { "id": "sagarejo", "rounds": 10 },
+        { "id": "gurjaani", "rounds": 10 },
+        { "id": "sighnaghi", "rounds": 10 },
+        { "id": "telavi", "rounds": 10 }
+      ]
+    },
+    {
+      "id": "kartli", "order": 2, "obstacle": "qvevri_clay",
+      "cities": [
+        { "id": "kaspi", "rounds": 10 },
+        { "id": "gori", "rounds": 10 },
+        { "id": "khashuri", "rounds": 10 },
+        { "id": "mtskheta", "rounds": 10 }
+      ]
+    },
+    {
+      "id": "mtskheta_mtianeti", "order": 3, "obstacle": "river_cobblestone",
+      "cities": [
+        { "id": "dusheti", "rounds": 10 },
+        { "id": "tianeti", "rounds": 10 },
+        { "id": "stepantsminda", "rounds": 10 }
+      ]
+    }
+  ]
+}

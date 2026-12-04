@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>სუფრა - UX prototype v1 (M1 update, low-fidelity, greyscale)</title>
+<!--
+  Low-fidelity clickable prototype, UX v0. Greyscale on purpose: the painter owns the palette.
+  v1: Georgian only. Visible text comes from client/data/i18n/strings.csv (ka column, embedded below as KA); keys missing from the table show as [key] and are listed in docs/ux/screens.md. No currency, shop or purchases. Never uppercase Georgian.
+  Self-contained: no external files, fonts, scripts or network requests.
+  Measurements follow docs/ux/tokens.json (pt = CSS px at the 390 x 844 reference frame).
+  The board is a static mock: swaps only change tiles and decrement moves/goals, there is no match logic.
+-->
+<style>
+:root{
+  --g0:#FFFFFF; --g50:#F5F5F5; --g100:#EBEBEB; --g200:#DADADA; --g300:#C4C4C4; --g400:#A6A6A6;
+  --g500:#808080; --g600:#666666; --g700:#4D4D4D; --g800:#333333; --g900:#1A1A1A; --g1000:#000000;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px;
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px;
+  --ts:1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Noto Sans Georgian","Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--g300);color:var(--g900);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+svg{display:block}
+.ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico.fill{fill:currentColor}
+.missing{outline:1px dotted var(--g500)}
+
+/* ---------- dev panel (not part of the design) ---------- */
+.stage{display:flex;height:100%;}
+.dev{width:290px;flex:none;background:var(--g100);border-right:2px solid var(--g600);padding:12px;overflow:auto;font-size:12px;line-height:1.4}
+.dev h1{font-size:14px;margin-bottom:4px}
+.dev h2{font-size:11px;text-transform:none;letter-spacing:.06em;color:var(--g700);margin:12px 0 4px}
+.dev p{color:var(--g700)}
+.dev .drow{display:flex;flex-wrap:wrap;gap:4px}
+.dev button.d{background:var(--g0);border:1px solid var(--g600);border-radius:6px;padding:5px 8px;font-size:12px;min-height:28px}
+.dev button.d.on{background:var(--g800);color:var(--g0)}
+.dev label{display:flex;gap:6px;align-items:center;margin:3px 0}
+.dev .note{background:var(--g0);border:1px dashed var(--g600);border-radius:6px;padding:8px;margin-top:6px;color:var(--g800)}
+.dev kbd{border:1px solid var(--g600);border-radius:3px;padding:0 3px;background:var(--g0)}
+.viewport{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;background:
+  repeating-linear-gradient(45deg,var(--g200) 0 10px,var(--g300) 10px 20px)}
+.scalebox{position:relative}
+.scaler{transform-origin:top left;position:absolute;left:0;top:0}
+
+/* ---------- device frame ---------- */
+.frame{position:relative;width:var(--fw,390px);height:var(--fh,844px);background:var(--g100);overflow:hidden;border-radius:40px;
+  outline:10px solid var(--g900);box-shadow:0 8px 24px rgba(0,0,0,.3);
+  --sat:47px;--sab:34px;font-size:16px;line-height:1.35;
+  /* type scale (pt) multiplied by the Text size setting */
+  --t-cap:calc(12px*var(--ts));--t-label:calc(14px*var(--ts));--t-body:calc(16px*var(--ts));--t-bodyl:calc(18px*var(--ts));
+  --t-title-s:calc(20px*var(--ts));--t-title:calc(24px*var(--ts));--t-head:calc(28px*var(--ts));--t-btn:calc(18px*var(--ts));
+  --t-hud:calc(32px*min(var(--ts),1.3));
+}
+.sysbar{position:absolute;left:0;right:0;top:0;height:var(--sat);z-index:60;pointer-events:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 8px;font-size:14px;font-weight:600;color:var(--g800)}
+.sysbar .pill{position:absolute;left:50%;top:11px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:var(--g900)}
+.frame.tablet .sysbar .pill{display:none}
+.frame.small .sysbar .pill{display:none}
+.homebar{position:absolute;left:0;right:0;bottom:0;height:var(--sab);z-index:60;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}
+.homebar i{display:block;width:134px;height:5px;border-radius:3px;background:var(--g900)}
+.frame.showsafe::before,.frame.showsafe::after{content:"";position:absolute;left:0;right:0;z-index:59;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(0,0,0,.28) 0 6px,rgba(0,0,0,.08) 6px 12px)}
+.frame.showsafe::before{top:0;height:var(--sat)}
+.frame.showsafe::after{bottom:0;height:var(--sab)}
+
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  background:repeating-linear-gradient(45deg,var(--g200) 0 8px,var(--g100) 8px 16px)}
+.screen.active{display:flex}
+.col{width:100%;max-width:430px;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--g100);position:relative;padding-top:var(--sat)}
+.col.pad-b{padding-bottom:var(--sab)}
+
+/* ---------- type ---------- */
+.t-cap{font-size:var(--t-cap);line-height:1.4;font-weight:500}
+.t-label{font-size:var(--t-label);line-height:1.45;font-weight:600}
+.t-body{font-size:var(--t-body);line-height:1.5}
+.t-bodyl{font-size:var(--t-bodyl);line-height:1.45}
+.t-title-s{font-size:var(--t-title-s);line-height:1.4;font-weight:600}
+.t-title{font-size:var(--t-title);line-height:1.35;font-weight:700}
+.t-head{font-size:var(--t-head);line-height:1.3;font-weight:700}
+.t-hud{font-size:var(--t-hud);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.sec{color:var(--g700)}
+.k{overflow-wrap:anywhere}
+.tag{display:inline-block;border:1px dashed var(--g600);border-radius:4px;padding:0 4px;font-size:10px;font-weight:700;color:var(--g700);background:var(--g50);vertical-align:middle;letter-spacing:0}
+
+/* ---------- buttons ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;min-height:48px;padding:10px 20px;border-radius:var(--r-lg);
+  font-size:var(--t-btn);font-weight:700;line-height:1.3;border:2px solid var(--g800);min-width:120px;max-width:100%;overflow-wrap:anywhere;flex-wrap:wrap;row-gap:0}
+.btn.l{min-height:56px;padding:12px 24px}
+.btn.primary{background:var(--g800);color:var(--g0);box-shadow:0 4px 0 var(--g1000)}
+.btn.primary:active{background:var(--g900);transform:translateY(2px);box-shadow:0 2px 0 var(--g1000)}
+.btn.secondary{background:var(--g200);color:var(--g900)}
+.btn.secondary:active{background:var(--g300)}
+.btn.tertiary{background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px;min-height:44px;font-size:var(--t-body);font-weight:600}
+.btn.destructive{background:var(--g0);color:var(--g900);border:3px double var(--g900)}
+.btn.sm{min-height:44px;min-width:88px;padding:8px 16px;font-size:var(--t-body);border-radius:var(--r-md)}
+.btn[disabled]{background:var(--g100);color:var(--g500);border:2px dashed var(--g500);box-shadow:none;cursor:not-allowed}
+.btn.block{width:100%}
+.btn small{flex:0 0 100%;font-size:var(--t-cap);font-weight:500;line-height:1.3}
+.icon-btn{width:48px;height:48px;border-radius:var(--r-md);display:grid;place-items:center;flex:none;border:2px solid var(--g800);background:var(--g0)}
+.icon-btn:active{background:var(--g200)}
+.icon-btn.plain{border-color:transparent;background:transparent}
+.close{position:absolute;top:8px;right:8px;width:48px;height:48px;display:grid;place-items:center;border-radius:12px;z-index:2}
+.col>.close{top:calc(var(--sat) + 4px)}
+.close span{width:36px;height:36px;border:2px solid var(--g800);background:var(--g0);border-radius:50%;display:grid;place-items:center}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--g1000);outline-offset:2px;box-shadow:0 0 0 2px var(--g0)}
+
+/* ---------- overlays ---------- */
+.overlay{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:var(--sat) 24px var(--sab)}
+.overlay.open{display:flex}
+.overlay.sheet-wrap{align-items:flex-end;padding:var(--sat) 0 0}
+.popup{position:relative;width:100%;max-width:342px;max-height:80%;overflow:auto;background:var(--g0);border:2px solid var(--g800);border-radius:var(--r-xl);padding:48px 24px 24px;
+  box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px}
+.sheet{position:relative;width:100%;max-width:430px;background:var(--g0);border:2px solid var(--g800);border-bottom:0;border-radius:24px 24px 0 0;padding:48px 24px calc(var(--sab) + 16px);
+  display:flex;flex-direction:column;gap:12px;max-height:80%;overflow:auto}
+.popup h2,.sheet h2{text-align:center}
+.stack{display:flex;flex-direction:column;gap:12px}
+.hrow{display:flex;align-items:center;gap:12px}
+.center{text-align:center}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 84px);z-index:30;min-height:48px;max-width:342px;width:calc(100% - 48px);padding:12px 16px;
+  background:var(--g900);color:var(--g0);border-radius:var(--r-md);display:none;align-items:center;gap:8px;font-size:var(--t-label)}
+.toast.show{display:flex}
+.banner{border:2px solid var(--g800);background:var(--g0);border-radius:var(--r-md);padding:8px 12px;display:flex;gap:8px;align-items:center;min-height:44px}
+.banner.dashed{border-style:dashed}
+
+/* ---------- splash / language ---------- */
+.splash-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;background:var(--g100)}
+.logo{width:160px;height:160px;border:3px dashed var(--g700);border-radius:32px;display:grid;place-items:center;text-align:center;padding:12px;background:var(--g50)}
+.bar{width:200px;height:10px;border:2px solid var(--g800);border-radius:6px;overflow:hidden;background:var(--g0)}
+.bar i{display:block;height:100%;width:0;background:var(--g800);animation:load 1.6s linear forwards}
+@keyframes load{to{width:100%}}
+.frame.rm .bar i{animation:none;width:100%}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;border:2px solid var(--g800);border-radius:var(--r-lg);background:var(--g0)}
+.opt[aria-pressed="true"]{border-width:4px;background:var(--g50)}
+.opt .chk{margin-left:auto;display:none}
+.opt[aria-pressed="true"] .chk{display:flex;align-items:center;gap:6px}
+
+/* ---------- map ---------- */
+.topbar{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;flex:none}
+.pill{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border:2px solid var(--g800);background:var(--g0);border-radius:22px;font-weight:700;font-size:var(--t-label)}
+.spacer{flex:1}
+.mapscroll{flex:1;min-height:0;overflow-y:auto;position:relative;background:var(--g100);scrollbar-width:none}
+.mapscroll::-webkit-scrollbar{display:none}
+.mapinner{position:relative;width:100%}
+.mapinner svg.path{position:absolute;left:0;top:0;width:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:var(--t-bodyl);border:3px solid var(--g800);background:var(--g0)}
+.node.done{background:var(--g800);color:var(--g0)}
+.node.cur{width:64px;height:64px;background:var(--g0);outline:4px double var(--g900);outline-offset:4px}
+.node.lock{border-style:dashed;border-color:var(--g500);color:var(--g600);background:var(--g50)}
+.stars{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);display:flex;gap:1px;white-space:nowrap;color:var(--g900)}
+.mapitem{position:absolute;left:0;right:0}
+.region{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--g300);border-top:2px solid var(--g800);border-bottom:2px solid var(--g800);height:64px}
+.region .orn{width:40px;height:40px;border:2px dashed var(--g700);border-radius:8px;flex:none;display:grid;place-items:center;font-size:9px;color:var(--g700)}
+.gate{margin:0 24px;border:2px solid var(--g800);border-radius:var(--r-lg);background:var(--g0);padding:10px 14px;display:flex;flex-direction:column;gap:6px;min-height:64px;justify-content:center;width:calc(100% - 48px)}
+.meter{height:10px;border:2px solid var(--g800);border-radius:6px;background:var(--g0);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--g800)}
+.cur-mark{position:absolute;left:50%;top:-30px;transform:translateX(-50%);animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-5px)}}
+.frame.rm .cur-mark{animation:none}
+.jump{position:absolute;right:16px;bottom:calc(64px + var(--sab) + 12px);z-index:5;display:none}
+.jump.show{display:grid}
+.tabbar{flex:none;display:flex;height:calc(64px + var(--sab));padding:0 0 var(--sab);border-top:2px solid var(--g800);background:var(--g0)}
+.tab{flex:1;min-width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;font-size:var(--t-cap);font-weight:600;color:var(--g700)}
+.tab[aria-current="page"]{color:var(--g1000);font-weight:700;box-shadow:inset 0 4px 0 var(--g900)}
+.badge{position:absolute;top:6px;left:calc(50% + 8px);min-width:22px;height:22px;border-radius:11px;background:var(--g900);color:var(--g0);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.hide-p2 [data-phase]{display:none!important}
+.offline-ind{display:none}
+.frame.offline .offline-ind{display:flex}
+
+/* ---------- gameplay ---------- */
+.hudtop{display:flex;align-items:center;min-height:64px;padding:8px 16px 0;gap:8px;flex:none}
+.moves{min-width:84px;text-align:center;border:3px solid var(--g800);border-radius:var(--r-lg);background:var(--g0);padding:2px 12px 4px;display:flex;flex-direction:column;align-items:center;position:relative}
+.moves.low{border-width:5px;border-style:double}
+.moves .t-cap{line-height:1.1}
+.moves .t-hud{line-height:1.05}
+.moves .warn{display:none;position:absolute;left:6px;bottom:6px;width:20px;height:20px;border-radius:50%;background:var(--g900);color:var(--g0);align-items:center;justify-content:center}
+.moves.low .warn{display:inline-flex}
+.goals{display:flex;justify-content:center;gap:8px;height:72px;padding:8px 12px;flex:none}
+.chip{min-width:72px;min-height:56px;border:2px solid var(--g800);border-radius:var(--r-md);background:var(--g0);display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;font-weight:700;font-size:var(--t-bodyl)}
+.chip.done{background:var(--g200);border-style:dashed}
+.boardzone{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px;position:relative}
+.scenery{position:absolute;inset:0;border:2px dashed var(--g500);margin:4px 12px;border-radius:var(--r-lg);display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-size:10px;color:var(--g600);z-index:0}
+.board{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:repeat(8,1fr);gap:0;background:var(--g200);border:3px solid var(--g800);border-radius:var(--r-lg);padding:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.board.dim .tile{opacity:.75}
+.tile{aspect-ratio:1;position:relative;display:grid;place-items:center;border-radius:10px;padding:2px;min-width:0}
+.tile svg{width:100%;height:100%}
+.tile.sel{transform:scale(1.08);z-index:2}
+.tile.sel::after{content:"";position:absolute;inset:0;border:4px solid var(--g1000);border-radius:10px;outline:2px solid var(--g0)}
+.tile .sym{position:absolute;right:2px;bottom:0;font-size:10px;font-weight:700;display:none;background:var(--g0);border:1px solid var(--g900);border-radius:3px;padding:0 2px;line-height:1.2}
+.frame.tilesyms .tile .sym{display:block}
+.tile.pop svg{animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+.frame.rm .tile.pop svg{animation:none}
+.hudbottom{display:flex;align-items:center;gap:16px;height:96px;padding:0 16px;flex:none}
+.boosters{display:flex;gap:12px;margin-left:auto}
+.slot{position:relative;width:64px;height:64px;border:2px solid var(--g800);border-radius:var(--r-lg);background:var(--g0);display:grid;place-items:center}
+.slot[aria-pressed="true"]{border-width:5px}
+.slot .cnt{position:absolute;right:-6px;top:-8px;min-width:22px;height:22px;border-radius:11px;background:var(--g900);color:var(--g0);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.slot.zero{border-style:dashed}
+.slot.zero .cnt{background:var(--g0);color:var(--g900);border:2px solid var(--g900)}
+.hint-banner{position:absolute;left:16px;right:16px;top:8px;z-index:6;display:none}
+.hint-banner.show{display:flex}
+.coach{position:absolute;inset:0;z-index:40;pointer-events:none;display:none}
+.coach.show{display:block}
+.coach .hole{position:absolute;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.6);outline:3px dashed var(--g0)}
+.coach .card{position:absolute;left:16px;right:16px;pointer-events:auto;background:var(--g0);border:2px solid var(--g800);border-radius:var(--r-lg);padding:12px 16px;display:flex;gap:12px;align-items:center}
+
+/* ---------- win / fail ---------- */
+.endbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 24px 8px;position:relative}
+.starrow{display:flex;gap:8px;align-items:flex-end}
+.starrow .s{width:64px;height:64px}
+.starrow .s:nth-child(2){width:80px;height:80px}
+.reward{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:2px solid var(--g800);border-radius:var(--r-md);background:var(--g0)}
+.endactions{flex:none;padding:12px 24px calc(var(--sab) + 12px);display:flex;flex-direction:column;gap:8px}
+
+/* ---------- settings & lists ---------- */
+.nav{display:flex;align-items:center;gap:8px;height:56px;padding:0 8px;flex:none}
+.list{flex:1;min-height:0;overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
+.list>*,.endbody>*{flex-shrink:0}
+.group{font-size:var(--t-label);font-weight:700;color:var(--g700);margin:12px 0 0}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:2px solid var(--g600);border-radius:var(--r-md);background:var(--g0);width:100%}
+.row[disabled]{border-style:dashed;color:var(--g600)}
+.row .grow{flex:1;min-width:0}
+.toggle{width:52px;height:32px;border:2px solid var(--g800);border-radius:16px;background:var(--g0);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--g800);transition:transform .15s}
+.toggle[aria-checked="true"]{background:var(--g800)}
+.toggle[aria-checked="true"]::after{transform:translateX(20px);background:var(--g0)}
+.frame.rm .toggle::after{transition:none}
+.toggle .st{position:absolute;top:50%;transform:translateY(-50%);font-size:10px;font-weight:700}
+.toggle[aria-checked="true"] .st.on{left:6px;color:var(--g0)}
+.toggle[aria-checked="false"] .st.off{right:6px;color:var(--g800)}
+.toggle .st{display:none}
+.toggle[aria-checked="true"] .st.on,.toggle[aria-checked="false"] .st.off{display:block}
+.seg{display:flex;flex-wrap:wrap;gap:0;border:2px solid var(--g800);border-radius:var(--r-md);overflow:hidden;width:100%}
+.seg button{flex:1;min-width:88px;min-height:48px;padding:8px 12px;text-align:center;font-weight:600;background:var(--g0);border-right:2px solid var(--g800)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--g800);color:var(--g0)}
+.seg button[aria-pressed="true"]::before{content:"\2713\00a0"}
+
+/* ---------- collection ---------- */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{border:2px solid var(--g800);border-radius:var(--r-md);background:var(--g0);padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:96px;text-align:center;position:relative;min-width:0}
+.card.locked{border-style:dashed;border-color:var(--g500);background:var(--g50);color:var(--g600)}
+.card .art{width:100%;aspect-ratio:1;border:2px dashed var(--g500);border-radius:8px;display:grid;place-items:center;background:var(--g100)}
+.card.worn{border-width:4px}
+.newlbl{position:absolute;top:4px;left:4px;background:var(--g900);color:var(--g0);font-size:11px;font-weight:700;border-radius:4px;padding:0 5px}
+.manne{height:260px;border:2px dashed var(--g600);border-radius:var(--r-lg);background:var(--g50);display:grid;place-items:center;position:relative}
+.ph-note{border:2px dashed var(--g600);border-radius:var(--r-md);padding:8px 12px;background:var(--g50);font-size:var(--t-label)}
+</style>
+</head>
+<body>
+<div class="stage">
+
+<!-- ================= DEV PANEL ================= -->
+<aside class="dev" aria-label="Prototype controls (not part of the design)">
+  <h1>სუფრა UX prototype v1 (M1 update)</h1>
+  <p>Low-fidelity, greyscale, clickable. Georgian text from strings.csv; dotted [key] = key missing from the table. Board is a static mock (no match logic).</p>
+
+  <h2>Jump to screen</h2>
+  <div class="drow" id="jumps"></div>
+
+  <h2>System</h2>
+  <div class="drow">
+    <button class="d" id="sysback" title="Android Back / iOS back-swipe">System Back</button>
+    <button class="d" id="restart">Restart prototype</button>
+  </div>
+
+  <h2>Device size</h2>
+  <div class="drow" id="sizes"></div>
+  <label><input type="checkbox" id="safe"> Show safe-area zones</label>
+
+  <h2>Scenario</h2>
+  <label><input type="checkbox" id="first"> First launch (welcome, tutorial coach mark)</label>
+  <label><input type="checkbox" id="p2" checked> Show M2-M4 elements (goal chips, boosters, lives, album tab) <span class="tag">M2+</span></label>
+  <label><input type="checkbox" id="off"> Offline</label>
+  <label><input type="checkbox" id="empty"> Collection empty</label>
+  <div class="drow" style="margin-top:4px" id="outcome">
+    <button class="d on" data-o="win">Play outcome: win</button>
+    <button class="d" data-o="fail">Play outcome: fail</button>
+  </div>
+  <div class="drow" style="margin-top:4px">
+    <button class="d" id="forcewin">Force win</button>
+    <button class="d" id="forcefail">Force fail</button>
+  </div>
+
+  <h2>Accessibility / text</h2>
+  <p>Reduce motion, Text size and Tile symbols live in the in-game Settings screen. There is no language switch. The text expansion check pads every string by about 40 % to stress layouts.</p>
+  <label><input type="checkbox" id="expand"> Force +40 % text expansion</label>
+
+  <h2>About this screen</h2>
+  <div class="note" id="note"></div>
+  <h2>Keys</h2>
+  <p><kbd>Esc</kbd> = System Back. Drag or tap-tap to swap tiles. Tab key moves focus (focus ring is always visible).</p>
+</aside>
+
+<!-- ================= FRAME ================= -->
+<div class="viewport" id="viewport">
+ <div class="scalebox" id="scalebox">
+  <div class="scaler" id="scaler">
+  <div class="frame" id="frame">
+    <div class="sysbar" aria-hidden="true"><span>9:41</span><span class="pill"></span><span>ka</span></div>
+    <div class="homebar" aria-hidden="true"><i></i></div>
+
+    <!-- S01 splash -->
+    <section class="screen" id="splash" data-screen="S01 Splash">
+      <div class="col" style="padding-top:0">
+        <button class="splash-body" id="splashbtn" aria-label="Continue">
+          <div class="logo"><div class="t-title k" data-k="ui.app_name"></div></div>
+          <div class="bar" role="progressbar" aria-label="Loading"><i></i></div>
+          <div class="t-label sec k" data-k="ui.loading"></div>
+        </button>
+      </div>
+    </section>
+
+    <!-- M1 dev level list -->
+    <section class="screen" id="dev" data-screen="M1 Dev level list">
+      <div class="col">
+        <div class="topbar"><h1 class="t-title-s">Dev levels</h1><span class="tag" style="margin-left:8px">M1</span></div>
+        <div class="list" id="devbody"></div>
+      </div>
+    </section>
+
+    <!-- S04 map -->
+    <section class="screen" id="map" data-screen="S04 Region map">
+      <div class="col">
+        <div class="topbar">
+          <div class="pill" id="lives" aria-label="Golden Khinkali"></div>
+          <div class="pill offline-ind" aria-label="Offline"><svg class="ico" width="22" height="22" viewBox="0 0 24 24"><path d="M6 17a4 4 0 010-8 5 5 0 019.500-1A4.500 4.500 0 0118 17H6z"/><path d="M3 3l18 18"/></svg><span class="t-cap k" data-k="ui.offline.short"></span></div>
+          <div class="spacer"></div>
+          <button class="icon-btn" id="gear" aria-label="Settings"><svg class="ico" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900L7 7M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100"/></svg></button>
+        </div>
+        <div class="mapscroll" id="mapscroll"><div class="mapinner" id="mapinner"></div></div>
+        <button class="icon-btn jump" id="jump" aria-label="Jump to current level"><svg class="ico" width="24" height="24" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <div class="tabbar" data-tabs="map"></div>
+      </div>
+    </section>
+
+    <!-- S07 gameplay -->
+    <section class="screen" id="play" data-screen="S07 Gameplay HUD">
+      <div class="col">
+        <div class="hudtop">
+          <div><div class="t-title-s" id="lvlno">7</div></div>
+          <div class="spacer"></div>
+          <div class="moves" id="moves"><span class="t-cap sec k" data-k="ui.hud.moves"></span><span class="t-hud" id="movesn">12</span><span class="warn t-cap" aria-hidden="true"><svg class="ico" width="16" height="16" viewBox="0 0 24 24"><path d="M12 4v10M12 18v2"/></svg></span></div>
+          <div class="spacer"></div>
+          <div style="text-align:right;min-width:72px"><div class="t-cap sec k" data-k="ui.hud.score"></div><div class="t-label" style="white-space:nowrap" aria-label="ქულა / მიზანი"><span id="scorev">0</span>/<span id="targetv">600</span></div></div>
+        </div>
+        <div class="goals" id="goals" data-phase="p2"></div>
+        <div class="boardzone" id="boardzone">
+          <div class="scenery k">[art.region_scenery] extra height on tall phones is scenery, not extra UI</div>
+          <div class="hint-banner banner" id="hintbanner"><span class="grow t-label k" data-k="ui.booster.pick_target" style="flex:1"></span><button class="btn sm secondary" id="hintcancel"><span class="k" data-k="ui.cancel"></span></button></div>
+          <div class="board" id="board" role="grid" aria-label="Board"></div>
+        </div>
+        <div class="hudbottom pad">
+          <button class="icon-btn" id="pausebtn" aria-label="Pause"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" style="stroke-width:3"><path d="M8 5v14M16 5v14"/></svg></button>
+          <div class="boosters" id="boosters"></div>
+        </div>
+        <div style="height:var(--sab);flex:none"></div>
+        <div class="coach" id="coach"><div class="hole" id="hole"></div><div class="card" id="coachcard"><svg class="ico" width="28" height="28" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/></svg><span class="t-body k" style="flex:1" data-k="ui.tutorial.step_1"></span><button class="btn sm tertiary" id="coachskip" style="min-width:0"><span class="k" data-k="ui.skip"></span></button></div></div>
+      </div>
+    </section>
+
+    <!-- S10 win -->
+    <section class="screen" id="win" data-screen="S10 Win">
+      <div class="col">
+        <div class="endbody" style="padding-top:24px">
+          <h1 class="t-head center k" data-k="ui.win.title"></h1>
+          <p class="t-bodyl center k" data-k="ui.win.praise"></p>
+          <div class="t-title" id="winscore"></div>
+          <div class="stack" style="width:100%">
+                        <div class="reward" data-phase="p2"><svg class="ico" width="28" height="28" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg><span class="t-body"><span class="k" data-k="booster.chokha_whip"></span></span><span class="spacer"></span><b>+1</b></div>
+            <div class="ph-note k" data-phase="p2"><span class="tag">M4</span> album reveal goes here: <span class="k" data-k="ui.album.new_item"></span></div>
+          </div>
+        </div>
+        <div class="endactions">
+          <button class="btn primary l block" id="winnext"><span class="k" data-k="ui.next_level"></span></button>
+          <div class="hrow"><button class="btn secondary block" id="winmap" style="flex:1"><span class="k" data-k="ui.map"></span></button><button class="btn tertiary" id="winreplay"><span class="k" data-k="ui.replay"></span></button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S11 fail -->
+    <section class="screen" id="fail" data-screen="S11 Fail">
+      <div class="col">
+        <button class="close" id="failx" aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <div class="endbody" style="padding-top:64px">
+          <h1 class="t-head center k" data-k="ui.fail.title"></h1>
+          <p class="t-body center sec k" data-k="ui.fail.goals_left"></p>
+          <div class="goals" id="failgoals" style="height:auto;flex-wrap:wrap"></div>
+          <p class="t-body center sec" id="failshort"></p>
+          <p class="t-cap center sec k" data-phase="p2" data-k="ui.fail.khinkali_lost"></p>
+        </div>
+        <div class="endactions">
+          <button class="btn primary l block" id="failretry"><span class="k" data-k="ui.retry"></span></button>
+          <button class="btn secondary block" id="failleave"><span class="k" data-k="ui.to_map"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- S13 settings -->
+    <section class="screen" id="settings" data-screen="S13 Settings">
+      <div class="col pad-b">
+        <div class="nav"><button class="icon-btn plain" id="setback" aria-label="Back"><svg class="ico" width="28" height="28" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="t-title-s k" data-k="ui.settings.title"></h1></div>
+        <div class="list">
+          <div class="group k" data-k="ui.settings.sound"></div>
+          <div class="row"><span class="grow t-body k" data-k="ui.settings.music"></span><button class="toggle" role="switch" aria-checked="true" aria-label="Music"><span class="st on">ON</span><span class="st off">OFF</span></button></div>
+          <div class="row"><span class="grow t-body k" data-k="ui.settings.sound"></span><button class="toggle" role="switch" aria-checked="true" aria-label="Effects"><span class="st on">ON</span><span class="st off">OFF</span></button></div>
+          <div class="row"><span class="grow t-body k" data-k="ui.settings.haptics"></span><button class="toggle" role="switch" aria-checked="true" aria-label="Haptics"><span class="st on">ON</span><span class="st off">OFF</span></button></div>
+
+          <div class="group k" data-k="ui.settings.accessibility"></div>
+          <div class="row"><span class="grow"><span class="t-body k" data-k="ui.settings.reduce_motion"></span><br><span class="t-cap sec k" data-k="ui.settings.reduce_motion.hint"></span></span><button class="toggle" role="switch" id="rmtoggle" aria-checked="false" aria-label="Reduce motion"><span class="st on">ON</span><span class="st off">OFF</span></button></div>
+          <div class="row" style="flex-direction:column;align-items:stretch"><span class="t-body k" data-k="ui.settings.text_size"></span>
+            <div class="seg" id="tsseg" role="group" aria-label="Text size"><button data-ts="1" aria-pressed="true"><span class="k" data-k="ui.text.normal"></span></button><button data-ts="1.25" aria-pressed="false"><span class="k" data-k="ui.text.large"></span></button><button data-ts="1.5" aria-pressed="false"><span class="k" data-k="ui.text.xlarge"></span></button></div>
+            <span class="t-body sec k" data-k="ui.settings.text_preview"></span></div>
+          <div class="row"><span class="grow"><span class="t-body k" data-k="ui.settings.tile_symbols"></span> <span class="tag">M2</span></span><button class="toggle" role="switch" id="symtoggle" aria-checked="false" aria-label="Tile symbols"><span class="st on">ON</span><span class="st off">OFF</span></button></div>
+
+          <div class="group k" data-k="ui.settings.about"></div>
+          <button class="row" id="aboutbtn"><span class="grow t-body k" data-k="ui.about.title"></span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="row" data-phase="p2" id="delbtn"><span class="grow t-body k" data-k="ui.settings.delete"></span> <span class="tag">P4</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- S23 about -->
+    <section class="screen" id="about" data-screen="S23 About and licences">
+      <div class="col pad-b">
+        <div class="nav"><button class="icon-btn plain" id="aboutback" aria-label="Back"><svg class="ico" width="28" height="28" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="t-title-s k" data-k="ui.about.title"></h1></div>
+        <div class="list">
+          <div class="row"><span class="grow t-body k" data-k="ui.about.version"></span><b>0.0.1 (1)</b></div>
+          <div class="row"><span class="grow t-body k" data-k="ui.about.credits"></span></div>
+          <div class="row" style="flex-direction:column;align-items:stretch"><span class="t-body k" data-k="ui.about.licences"></span><span class="t-cap sec k">[licence.ofl.text] SIL Open Font License 1.1 + copyright lines for every embedded font go here</span></div>
+          <div class="row"><span class="grow t-body k" data-k="ui.about.terms"></span></div>
+          <div class="row"><span class="grow t-body k" data-k="ui.about.privacy"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S14 collection -->
+    <section class="screen" id="collection" data-screen="S14 Collection hub (placeholder)">
+      <div class="col">
+        <div class="topbar"><h1 class="t-title-s k" data-k="ui.tab.collection"></h1><span class="tag" style="margin-left:8px">PLACEHOLDER P3</span></div>
+        <div style="padding:0 16px"><div class="seg" id="colseg" role="group" aria-label="Collection"><button data-col="recipes" aria-pressed="true"><span class="k" data-k="ui.collection.recipes"></span></button><button data-col="wardrobe" aria-pressed="false"><span class="k" data-k="ui.collection.wardrobe"></span></button></div></div>
+        <div class="list" id="colbody" style="padding-top:12px"></div>
+        <div class="tabbar" data-tabs="collection"></div>
+      </div>
+    </section>
+
+
+    <!-- popups -->
+    <div class="overlay" id="ov-level" data-name="S06 Level start popup" role="dialog" aria-modal="true" aria-label="Level start">
+      <div class="popup">
+        <button class="close" data-close aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <h2 class="t-title" id="lsno">7</h2>
+        <p class="t-bodyl center" id="lsgoal"></p>
+        <div class="goals" id="lsgoals" data-phase="p2" style="height:auto;flex-wrap:wrap;padding:0"></div>
+        <button class="btn primary l block" id="lsplay"><span class="k" data-k="ui.play"></span></button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-pause" data-name="S08 Pause menu" role="dialog" aria-modal="true" aria-label="Paused">
+      <div class="popup">
+        <button class="close" data-close aria-label="Resume"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <h2 class="t-title k" data-k="ui.paused"></h2>
+        <button class="btn primary l block" data-close><span class="k" data-k="ui.resume"></span></button>
+        <button class="btn secondary block" id="pSettings"><span class="k" data-k="ui.settings.title"></span></button>
+        <button class="btn secondary block" id="pQuit"><span class="k" data-k="ui.quit_level"></span></button>
+        <div class="t-cap sec center" id="pcap"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-confirm" data-name="S27 Confirm dialog" role="alertdialog" aria-modal="true" aria-label="Confirm">
+      <div class="popup">
+        <button class="close" data-close aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <h2 class="t-title-s k" id="cTitle"></h2>
+        <p class="t-body center sec k" id="cBody"></p>
+        <button class="btn destructive block" id="cOk"><span class="k" id="cOkLbl"></span></button>
+        <button class="btn secondary block" data-close><span class="k" data-k="ui.cancel"></span></button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-moves" data-name="S29 Extra moves offer (rewarded ad, once per round)" role="dialog" aria-modal="true" aria-label="Extra moves">
+      <div class="popup">
+        <button class="close" id="movesNo" aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <h2 class="t-title-s k" data-k="ui.fail.title"></h2>
+        <p class="t-body center sec" id="movesShort"></p>
+        <button class="btn primary l block" id="movesYes"><span class="k" data-k="ui.ad.watch_moves"></span><small class="k" data-k="ui.ad.label"></small></button>
+        <button class="btn tertiary block" id="movesDecline"><span class="k" data-k="ui.ad.no_thanks"></span></button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-lives" data-name="S12 Out of Golden Khinkali (rewarded ad)" role="dialog" aria-modal="true" aria-label="No khinkali">
+      <div class="popup">
+        <button class="close" data-close aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <h2 class="t-title-s k" data-k="ui.khinkali.empty.title"></h2>
+        <p class="t-body center sec k" data-k="ui.khinkali.empty.body"></p>
+        <p class="t-label center" id="livesTimer"></p>
+        <button class="btn primary l block" id="livesAd"><span class="k" data-k="ui.ad.watch_khinkali"></span><small class="k" data-k="ui.ad.label"></small></button>
+        <button class="btn tertiary block" data-close><span class="k" data-k="ui.close"></span></button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-gate" data-name="S28 Region gate sheet" role="dialog" aria-modal="true" aria-label="Region gate">
+      <div class="popup">
+        <button class="close" data-close aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <h2 class="t-title-s k" data-k="ui.gate.title"></h2>
+        <p class="t-body center sec k" data-k="ui.gate.requirement"></p>
+        <div class="meter"><i style="width:75%"></i></div>
+        <div class="t-label center k" data-k="ui.gate.progress"></div>
+        <button class="btn primary block" id="gateGo"><span class="k" data-k="ui.gate.go_to_level"></span></button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-recipe" data-name="S15 Recipe detail (placeholder)" role="dialog" aria-modal="true" aria-label="Recipe">
+      <div class="popup">
+        <button class="close" data-close aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <div class="card" style="min-height:140px"><div class="art" style="aspect-ratio:2/1">[art.recipe]</div></div>
+        <h2 class="t-title-s k" data-k="content.recipe.sample.name"></h2>
+        <div class="t-label sec center k" data-k="content.recipe.sample.region"></div>
+        <p class="t-body k" data-k="content.recipe.sample.story"></p>
+        <div class="ph-note k">[content.recipe.sample.ingredients] <span class="tag">UNVERIFIED</span></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-garment" data-name="S17 Garment info (placeholder)" role="dialog" aria-modal="true" aria-label="Garment">
+      <div class="popup">
+        <button class="close" data-close aria-label="Close"><span><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+        <h2 class="t-title-s k" data-k="ui.garment.locked.title"></h2>
+        <p class="t-body center sec k" data-k="ui.collection.locked_hint"></p>
+        <button class="btn primary block" id="garmentGo"><span class="k" data-k="ui.gate.go_to_level"></span></button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"><svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M12 8v5M12 16v1"/><circle cx="12" cy="12" r="9"/></svg><span id="toasttxt" class="k"></span></div>
+  </div>
+  </div>
+ </div>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ state ============ */
+var VP = {
+  reference:{w:390,h:844,sat:47,sab:34,label:"390 x 844 reference"},
+  small:{w:360,h:740,sat:24,sab:16,label:"360 x 740 small"},
+  large:{w:430,h:932,sat:59,sab:34,label:"430 x 932 large phone"},
+  tablet:{w:768,h:1024,sat:24,sab:20,label:"768 x 1024 tablet"}
+};
+var KA = {"title": "სუფრა", "ui.app_name": "სტუმრად საქართველოში", "ui.loading": "იტვირთება…", "ui.welcome": "მობრძანდი, სტუმარო! სუფრა გაშლილია.", "ui.play": "თამაში", "ui.continue": "გაგრძელება", "ui.back": "უკან", "ui.close": "დახურვა", "ui.cancel": "გაუქმება", "ui.on": "ჩართულია", "ui.off": "გამორთულია", "ui.settings": "პარამეტრები", "ui.settings.sound": "ხმოვანი ეფექტები", "ui.settings.music": "მუსიკა", "ui.settings.haptics": "ვიბრაცია", "ui.settings.reduce_motion": "ანიმაციის შემცირება", "ui.settings.text_size": "ტექსტის ზომა", "ui.hud.score": "ქულა", "ui.hud.moves": "სვლები", "ui.hud.target": "მიზანი", "ui.level": "დონე {n}", "ui.level_of": "დონე {n}/{total}", "ui.moves_left": "დარჩა {n} სვლა", "ui.level_start.goal_score": "დააგროვე {score} ქულა {moves} სვლაში", "ui.level_start.goal_collect": "შეაგროვე:", "ui.level_start.goal_drop": "ჩამოიტანე ქვედა რიგამდე:", "ui.level_start.goal_obstacles": "გაასუფთავე დაფა:", "ui.level_start.start": "დავიწყოთ!", "ui.goal.collect": "შეაგროვე {n} {item}", "ui.win.title": "დონე გავლილია!", "ui.win.praise": "ყოჩაღ!", "ui.win.score": "ქულა: {score}", "ui.win.first": "პირველი გამარჯვება — მობრძანდი სუფრასთან!", "ui.next_level": "შემდეგი დონე", "ui.city.complete": "ქალაქი გავლილია: {city}", "ui.city.landmark_revealed": "რუკაზე გამოჩნდა: {landmark}", "ui.fail.title": "სვლები ამოიწურა", "ui.fail.encourage": "ცოტა დაგაკლდა! კიდევ სცადე.", "ui.fail.points_short": "მიზნამდე დაგაკლდა {n} ქულა", "ui.fail.goals_left": "დარჩა შესაგროვებელი:", "ui.fail.khinkali_lost": "ამჯერად 1 ოქროს ხინკალი დაკარგე.", "ui.retry": "კიდევ სცადე", "ui.to_map": "რუკაზე დაბრუნება", "ui.paused": "პაუზა", "ui.resume": "გაგრძელება", "ui.quit_level": "დონის დატოვება", "ui.pause.quit_free": "ჯერ არცერთი სვლა არ გაგიკეთებია — შეგიძლია უფასოდ გახვიდე.", "ui.pause.quit_costs": "თუ ახლა გახვალ, ეს წაგებად ჩაითვლება და 1 ოქროს ხინკალს დაკარგავ.", "ui.board.shuffling": "შესაძლო სვლა აღარ ჩანს — სუფრას ხელახლა ვშლით!", "ui.hint": "მინიშნება", "ui.hint.idle": "აი, ერთი კარგი სვლა!", "ui.combo.1": "გემრიელია!", "ui.combo.2": "უგემრიელესია!", "ui.combo.3": "ნამდვილი ნადიმია!", "ui.tutorial.swap": "გაუცვალე ადგილები ორ მეზობელ ფიგურას, რომ ერთ რიგში სამი ერთნაირი დადგეს.", "ui.golden_khinkali": "ოქროს ხინკალი", "ui.khinkali.full": "ყველა ოქროს ხინკალი შენთანაა", "ui.khinkali.next_in": "შემდეგი ხინკალი: {time}", "ui.khinkali.empty.title": "ოქროს ხინკალი აღარ დაგრჩა", "ui.khinkali.empty.body": "ცოტა დაისვენე — ახალი ხინკალი მალე მოიხარშება.", "ui.map": "რუკა", "ui.map.locked": "ჩაკეტილია", "ui.map.coming_soon": "საქართველოს ახალი კუთხეები მალე დაემატება!", "ui.region.unlocked": "გაიხსნა ახალი კუთხე: {region}", "ui.region.start": "მოგზაურობის დაწყება", "ui.album": "ალბომი", "ui.album.dishes": "კერძები", "ui.album.attire": "სამოსი და ნივთები", "ui.album.new_item": "ალბომში დაემატა: {item}", "ui.album.empty": "ალბომი ჯერ ცარიელია. ითამაშე და შეავსე!", "ui.offline.short": "ინტერნეტთან კავშირი არ არის", "ui.error.generic": "რაღაც შეცდომა მოხდა. სცადე თავიდან.", "ui.privacy": "კონფიდენციალურობის პოლიტიკა", "ui.terms": "გამოყენების პირობები", "special.line": "ისარი", "special.line.desc": "მთელ რიგს ან სვეტს ასუფთავებს.", "special.mimino": "მიმინო", "special.mimino.desc": "მიფრინავს და იმ ფიგურას იღებს, რომელიც ყველაზე მეტად გჭირდება.", "special.qvevri_bomb": "ქვევრ-ბომბი", "special.qvevri_bomb.desc": "აფეთქდება და ირგვლივ ყველაფერს ასუფთავებს.", "special.tamada": "თამადა", "special.tamada.desc": "გაუცვალე ადგილი ნებისმიერ ფიგურასთან — დაფიდან ყველა მისნაირი გაქრება.", "booster.chokha_whip": "მათრახი", "booster.chokha_whip.desc": "ერთ არჩეულ ფიგურას აქრობს. სვლა არ იხარჯება.", "booster.mountain_wind": "მთის ქარი", "booster.mountain_wind.desc": "დაფას ურევს. სვლა არ იხარჯება.", "obstacle.grapevine": "ვაზი", "obstacle.clay_qvevri": "თიხის ქვევრი", "obstacle.river_cobblestone": "რიყის ქვა", "region.kakheti": "კახეთი", "region.kartli": "ქართლი", "region.mtskheta_mtianeti": "მცხეთა-მთიანეთი", "region.adjara": "აჭარა", "region.svaneti": "სვანეთი", "city.sagarejo": "საგარეჯო", "city.gurjaani": "გურჯაანი", "city.sighnaghi": "სიღნაღი", "city.telavi": "თელავი", "city.kaspi": "კასპი", "city.gori": "გორი", "city.khashuri": "ხაშური", "city.mtskheta": "მცხეთა", "city.dusheti": "დუშეთი", "city.tianeti": "თიანეთი", "city.stepantsminda": "სტეფანწმინდა", "landmark.sagarejo": "უჯარმის ციხე", "landmark.gurjaani": "გურჯაანის ყველაწმინდა", "landmark.sighnaghi": "სიღნაღის გალავანი", "landmark.telavi": "ბატონის ციხე", "landmark.kaspi": "სამთავისის ტაძარი", "landmark.gori": "გორის ციხე", "landmark.khashuri": "სურამის ციხე", "landmark.mtskheta": "სვეტიცხოველი", "landmark.dusheti": "ანანურის ციხე", "landmark.tianeti": "ბოჭორმის ციხე", "landmark.stepantsminda": "გერგეტის სამება", "tile.kakheti.churchkhela": "ჩურჩხელა", "tile.kakheti.mtsvadi": "მწვადი", "tile.kakheti.shoti": "შოთის პური", "tile.kakheti.kakhetian_hat": "კახური ქუდი", "tile.kakheti.kantsi": "ყანწი", "tile.kakheti.chokha_belt": "ჩოხის ქამარი", "tile.kartli.khabizgina": "ხაბიზგინა", "tile.kartli.chakapuli": "ჩაქაფული", "tile.kartli.gori_apple": "გორული ვაშლი", "tile.kartli.kartlian_dress": "ქართული კაბა", "tile.kartli.chikhtikopi": "ჩიხტიკოპი", "tile.kartli.dagger": "ხანჯალი", "tile.mtskheta_mtianeti.khinkali": "ხინკალი", "tile.mtskheta_mtianeti.mkhlovana": "მხლოვანი", "tile.mtskheta_mtianeti.dambalkhacho": "დამბალხაჭო", "tile.mtskheta_mtianeti.talavari": "ტალავარი", "tile.mtskheta_mtianeti.shield": "ფარი", "tile.mtskheta_mtianeti.papakha": "ფაფახი"};
+var S = {screen:"splash",lives:3,score:0,target:600,boost:[2,1],expand:false,ts:1,rm:false,syms:false,first:false,p2:true,offline:false,empty:false,
+         outcome:"win",size:"reference",vp:"reference",hist:[],popups:[],target:null,
+         level:{no:7,moves:12,movesLeft:12,goals:[],locked:false,sel:null,over:false},
+         page:0};
+
+var NOTES = {
+ splash:"S01. Native splash then logo. Progress bar only after 1.5 s in the real build. Tap to skip in this prototype. Reduce motion: static bar.",
+ map:"S04 (M4). Top bar: 3 Golden Khinkali + next-khinkali timer, offline indicator, gear. Node states differ by shape and icon, not colour. No currency, no shop.",
+ play:"S07 HUD. M1: level, score/target, moves, pause. M2: goal chips, boosters (Chokha Whip, Mountain Wind, no move cost). Board 8 x 9; at 360 pt a tile is about 41 pt, so tiles are swipe targets, with tap-tap as the alternative.",
+ win:"S10. Score text, praise, earned booster (M2), album item (M4). Primary action bottom, 56 pt. No stars, no coins.",
+ fail:"S11. States how many points short. Retry is primary; the Khinkali cost is stated in text (M3). Close X = back to map. The +5 moves rewarded offer appears before this screen, once per round (S29).",
+ settings:"S13. Sound, music, haptics, reduce motion, text size. No language row (Georgian only). Rows are at least 56 pt tall, toggles have a 48 pt hit area and ON/OFF text. Reduce motion starts from the OS preference. Text size scales the whole UI.",
+ about:"S23. Version, credits, open-source licence texts (SIL OFL for fonts).",
+ collection:"S14 Album (M4). One page per region, 3 dishes + 3 attire, locked = dashed silhouette. Placeholder. Recipes: collected card vs dashed locked silhouette. Wardrobe: preview + slot tabs + grid in the thumb zone. Tap a locked card for the info sheet.",
+ dev:"M1 dev level list: plain list of test levels for the developer; replaced by the map in M4."
+};
+
+var $ = function(s,r){return (r||document).querySelector(s)};
+var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var frame = $("#frame");
+
+/* ============ text keys ============ */
+var ALIAS={"ui.moves":"ui.hud.moves","ui.tab.map":"ui.map","ui.tab.collection":"ui.album","ui.quit_to_map":"ui.to_map","ui.try_again":"ui.retry","ui.leave":"ui.to_map","ui.settings.title":"ui.settings","ui.about.privacy":"ui.privacy","ui.about.terms":"ui.terms","ui.collection.recipes":"ui.album.dishes","ui.collection.empty":"ui.album.empty","ui.settings.effects":"ui.settings.sound","ui.settings.sound":"ui.settings.sound","ui.region.progress":null};
+function T(k,v){
+  var key=ALIAS[k]||k;var m=key.match(/^region\.(.+)\.name$/);if(m)key="region."+m[1];
+  var s=KA[key];if(s===undefined)return null;
+  if(v)for(var p in v)s=s.replace("{"+p+"}",v[p]);
+  return s;
+}
+function pad(str){
+  if(!S.expand) return str;
+  var n=Math.max(1,Math.ceil(str.length*0.4/2)), extra=[];
+  for(var i=0;i<n;i++) extra.push("\u00b7");
+  return str+" "+extra.join(" ");
+}
+function renderKeys(root){
+  $$("[data-k]",root).forEach(function(el){
+    var k=el.getAttribute("data-k");
+    var t=T(k);
+    el.textContent=pad(t===null?"["+k+"]":t);
+    if(t===null)el.classList.add("missing");
+  });
+}
+
+/* ============ icons / shapes ============ */
+var STAR='<polygon points="12,2 15,9 22,9.5 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9.5 9,9"/>';
+function star(filled,sz){return '<svg class="ico'+(filled?' fill':'')+'" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24">'+STAR+'</svg>';}
+var TILE = [
+ function(){return '<circle cx="20" cy="20" r="15" fill="#F5F5F5" stroke="#1A1A1A" stroke-width="2.5"/>';},
+ function(){return '<rect x="6" y="6" width="28" height="28" rx="5" fill="#A6A6A6" stroke="#1A1A1A" stroke-width="2.5"/><rect x="13" y="13" width="14" height="14" rx="2" fill="none" stroke="#1A1A1A" stroke-width="2"/>';},
+ function(){return '<polygon points="20,5 35,33 5,33" fill="#4D4D4D" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/>';},
+ function(){return '<polygon points="20,4 35,20 20,36 5,20" fill="#C4C4C4" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="3.5" fill="#1A1A1A"/>';},
+ function(){return '<polygon points="20,4 33,12 33,28 20,36 7,28 7,12" fill="#808080" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="6" fill="none" stroke="#F5F5F5" stroke-width="2"/>';},
+ function(){return '<path d="M15 5h10v10h10v10H25v10H15V25H5V15h10z" fill="#333333" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/>';}
+];
+function tileSVG(t,sz){return '<svg viewBox="0 0 40 40"'+(sz?' width="'+sz+'" height="'+sz+'"':'')+' aria-hidden="true">'+TILE[t]()+'</svg>';}
+var ICON = {
+ heart:'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+ check:'<path d="M4 12l5 5 11-11"/>',
+ map:'<path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+ bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ hammer:'<path d="M14 4l6 6-3 3-6-6zM12 9L4 17l3 3 8-8"/>',
+ shuffle:'<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+ bomb:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+ khinkali:'<path d="M12 3c1 3 1 4 0 5M5 13c0-4 3-6 7-6s7 2 7 6c0 4-3 7-7 7s-7-3-7-7zM9 11l3 3 3-3"/>',
+ down:'<path d="M12 4v12M7 11l5 5 5-5"/>'
+};
+function ico(n,sz,fill){return '<svg class="ico'+(fill?' fill':'')+'" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24">'+ICON[n]+'</svg>';}
+
+/* ============ router ============ */
+var screens = $$(".screen");
+function go(id,noHist){
+  if(!noHist && S.screen && S.screen!==id) S.hist.push(S.screen);
+  S.screen=id;
+  screens.forEach(function(s){s.classList.toggle("active",s.id===id);});
+  closeAllPopups(true);
+  hideToast();
+  $("#note").textContent=NOTES[id]||"";
+  $$("#jumps .d").forEach(function(b){b.classList.toggle("on",b.dataset.id===id);});
+  if(id==="map"){buildMap();scrollToCurrent();}
+  if(id==="collection") buildCollection();
+  if(id==="dev") buildDev();
+  if(id==="play") startPlayDisplay();
+  if(id==="win") buildWin();
+  if(id==="fail") buildFail();
+  if(id==="splash"){restartSplash();}
+}
+function back(){
+  if(S.popups.length){closePopup();return;}
+  if(S.screen==="play"){openPause();return;}
+  if(S.screen==="map"){toast("system.minimise_app");return;}
+  if(S.screen==="splash") return;
+  var prev=S.hist.pop();
+  if(!prev||prev==="splash"||prev==="win"||prev==="fail") prev="map";
+  go(prev,true);
+}
+
+/* ============ popups ============ */
+function openPopup(id){
+  var el=document.getElementById(id);
+  if(!el) return;
+  renderKeys(el);
+  if(S.popups.indexOf(id)<0) S.popups.push(id);
+  el.classList.add("open");
+  $("#note").textContent=(el.dataset.name||"")+" (popup). Close X is always visible, 44+ pt, top right. System Back closes it.";
+  var f=$("button,[tabindex]",el); if(f) f.focus({preventScroll:true});
+}
+function closePopup(){
+  var id=S.popups.pop();
+  if(!id) return;
+  document.getElementById(id).classList.remove("open");
+  $("#note").textContent=NOTES[S.screen]||"";
+}
+function closeAllPopups(silent){
+  S.popups.forEach(function(id){document.getElementById(id).classList.remove("open");});
+  S.popups=[];
+}
+function confirmDlg(titleKey,bodyKey,okKey,onOk){
+  $("#cTitle").setAttribute("data-k",titleKey);
+  $("#cBody").setAttribute("data-k",bodyKey);
+  $("#cOkLbl").setAttribute("data-k",okKey);
+  $("#cOk").onclick=function(){closePopup();onOk();};
+  openPopup("ov-confirm");
+}
+var toastT;
+function toast(k){
+  var t=$("#toast");$("#toasttxt").setAttribute("data-k",k);renderKeys(t);t.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(hideToast,3000);
+}
+function hideToast(){$("#toast").classList.remove("show");}
+
+/* ============ splash ============ */
+var splashT;
+function restartSplash(){
+  var bar=$("#splash .bar i");bar.style.animation="none";void bar.offsetWidth;bar.style.animation="";
+  clearTimeout(splashT);
+  splashT=setTimeout(function(){if(S.screen==="splash") afterSplash();},1800);
+}
+function afterSplash(){
+  clearTimeout(splashT);
+  if(S.first){S.level={no:1,moves:12,movesLeft:12,goals:[],locked:false,sel:null,over:false};S.tutorial=true;startLevel(1);toast("ui.welcome");} else {go("map");}
+}
+$("#splashbtn").onclick=afterSplash;
+
+/* ============ settings (no language switch: Georgian only) ============ */
+$$(".toggle").forEach(function(t){t.onclick=function(){
+  var on=t.getAttribute("aria-checked")!=="true";t.setAttribute("aria-checked",on);
+  if(t.id==="rmtoggle") setRM(on);
+  if(t.id==="symtoggle"){S.syms=on;frame.classList.toggle("tilesyms",on);}
+};});
+function setRM(on){S.rm=on;frame.classList.toggle("rm",on);$("#rmtoggle").setAttribute("aria-checked",on);}
+$$("#tsseg button").forEach(function(b){b.onclick=function(){
+  S.ts=parseFloat(b.dataset.ts);frame.style.setProperty("--ts",S.ts);
+  $$("#tsseg button").forEach(function(x){x.setAttribute("aria-pressed",x===b);});
+};});
+$("#setback").onclick=back;$("#aboutback").onclick=back;
+$("#aboutbtn").onclick=function(){go("about");};
+$("#gear").onclick=function(){go("settings");};
+$("#delbtn").onclick=function(){confirmDlg("ui.delete.title","ui.delete.body","ui.delete.confirm",function(){toast("ui.done");});};
+
+/* ============ tabbar ============ */
+function buildTabs(){
+  $$("[data-tabs]").forEach(function(tb){
+    var cur=tb.dataset.tabs;
+    var items=[["map","map","ui.tab.map"],["collection","grid","ui.tab.collection"]];
+    tb.innerHTML=items.map(function(it){
+      return '<button class="tab" data-go="'+it[0]+'"'+(it[0]===cur?' aria-current="page"':'')+' '+(it[0]!=="map"?'data-phase="p2"':'')+'>'+ico(it[1],28)+'<span class="k" data-k="'+it[2]+'"></span>'+(it[0]==="collection"&&!S.empty?'<span class="badge" aria-label="2 new">2</span>':'')+'</button>';
+    }).join("");
+    $$(".tab",tb).forEach(function(b){b.onclick=function(){go(b.dataset.go);};});
+  });
+}
+
+/* ============ map ============ */
+var LEVELS=[];var CURRENT=7;
+function buildMap(){
+  var inner=$("#mapinner");
+  var STEP=88,H0=48;
+  var items=[];var y=H0;  // y measured from the bottom
+  var regions=[{id:"kakheti",from:1,to:8},{id:"kartli",from:9,to:15},{id:"mtskheta_mtianeti",from:16,to:22}];
+  var pts=[];
+  regions.forEach(function(r,ri){
+    items.push({t:"region",id:r.id,y:y+36,h:64});y+=80;
+    for(var n=r.from;n<=r.to;n++){
+      var x=50+Math.sin(n*1.15)*24;
+      items.push({t:"node",n:n,x:x,y:y+30});pts.push({x:x,y:y+30,n:n});
+      y+=STEP;
+    }
+    if(ri<2){items.push({t:"gate",id:r.id,y:y+20,h:84,prog:(r.id==="kakheti"?(CURRENT-1)+"/"+(r.to):"0/"+(r.to-r.from+1))});y+=110;}
+  });
+  items.push({t:"soon",y:y+10,h:72});y+=100;
+  var H=y+40;
+  var html='<svg class="path" height="'+H+'" viewBox="0 0 100 '+H+'" preserveAspectRatio="none" aria-hidden="true">';
+  // path in two segments: solid up to current, dashed after
+  function d(from,to){var s="";for(var i=from;i<=to;i++){var p=pts[i];s+=(s===""?"M":"L")+p.x.toFixed(1)+" "+(H-p.y).toFixed(1)+" ";}return s;}
+  html+='<path d="'+d(0,CURRENT-1)+'" fill="none" stroke="#333" stroke-width="6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+  html+='<path d="'+d(CURRENT-1,pts.length-1)+'" fill="none" stroke="#808080" stroke-width="4" stroke-dasharray="2 10" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>';
+  html+='</svg>';
+  var stars=[3,2,3,1,2,3];
+  items.forEach(function(it){
+    if(it.t==="region"){
+      html+='<div class="mapitem region" style="top:'+(H-it.y-it.h/2)+'px"><div class="orn">[orn]</div><div><div class="t-title-s k" data-k="region.'+it.id+'.name"></div><div class="t-cap sec k" data-k="ui.region.progress"></div></div></div>';
+    } else if(it.t==="node"){
+      var st=it.n<CURRENT?"done":(it.n===CURRENT?"cur":"lock");
+      var inside=st==="lock"?ico("lock",24):it.n;
+      var starsHtml="";
+      if(false){var s=2;starsHtml='<span class="stars" aria-label="'+s+' of 3 stars">'+[0,1,2].map(function(i){return star(i<s,14);}).join("")+'</span>';}
+      html+='<button class="node '+st+'" data-n="'+it.n+'" style="left:'+it.x+'%;top:'+(H-it.y)+'px" aria-label="'+it.n+(st==="lock"?" locked":"")+'">'+inside+starsHtml+(st==="cur"?'<span class="cur-mark">'+ico("down",24)+'</span>':'')+'</button>';
+    } else if(it.t==="gate"){
+      html+='<div class="mapitem" style="top:'+(H-it.y-it.h/2)+'px"><button class="gate" data-gate="1">'+'<div class="hrow">'+ico("lock",22)+'<span class="t-label k" data-k="ui.gate.title"></span></div><div class="meter"><i style="width:'+(it.id==="kakheti"?75:0)+'%"></i></div><span class="t-cap sec">'+'<span class="k" data-k="ui.gate.progress"></span> '+it.prog+'</span></button></div>';
+    } else if(it.t==="soon"){
+      html+='<div class="mapitem" style="top:'+(H-it.y-it.h/2)+'px"><div class="ph-note center" style="margin:0 24px"><span class="k" data-k="ui.map.coming_soon"></span></div></div>';
+    }
+  });
+  inner.style.height=H+"px";
+  inner.innerHTML=html;
+  renderKeys(inner);
+  $$(".node",inner).forEach(function(b){b.onclick=function(){
+    var n=+b.dataset.n;
+    if(n>CURRENT){toast("ui.map.locked");return;}
+    openLevelStart(n);
+  };});
+  $$("[data-gate]",inner).forEach(function(b){b.onclick=function(){openPopup("ov-gate");};});
+  buildTabs();renderKeys($("#map"));renderLives();
+}
+function scrollToCurrent(smooth){
+  var sc=$("#mapscroll");var n=$('.node.cur');
+  if(!n) return;
+  var top=n.offsetTop-sc.clientHeight*0.6;
+  sc.scrollTo({top:top,behavior:(smooth&&!S.rm)?"smooth":"auto"});
+  setTimeout(updateJump,50);
+}
+function updateJump(){
+  var sc=$("#mapscroll"),n=$(".node.cur");if(!n)return;
+  var vis=n.offsetTop>sc.scrollTop && n.offsetTop<sc.scrollTop+sc.clientHeight-60;
+  $("#jump").classList.toggle("show",!vis);
+}
+$("#mapscroll").addEventListener("scroll",updateJump);
+$("#jump").onclick=function(){scrollToCurrent(true);};
+$("#gateGo").onclick=function(){closePopup();openLevelStart(CURRENT);};
+
+/* ============ lives (M3): 3 Golden Khinkali ============ */
+function renderLives(){
+  var h="";for(var i=0;i<3;i++)h+=ico("khinkali",22,i<S.lives);
+  h+='<span>'+S.lives+'/3</span>';
+  if(S.lives<3)h+='<span class="t-cap sec">'+(T("ui.khinkali.next_in",{time:"19:42"})||"")+'</span>';
+  $("#lives").innerHTML=h;
+  $("#lives").setAttribute("aria-label",(T("ui.golden_khinkali")||"")+" "+S.lives+"/3");
+}
+function loseLife(){S.lives=Math.max(0,S.lives-1);renderLives();}
+/* ============ level start + gameplay ============ */
+function goalsFor(){
+  return S.outcome==="win"
+   ? [{t:0,need:10,dec:2},{t:2,need:8,dec:2},{t:3,need:6,dec:1}]
+   : [{t:0,need:14,dec:1},{t:2,need:10,dec:1},{t:3,need:8,dec:0}];
+}
+function movesFor(){return S.outcome==="win"?12:6;}
+function fmtLevel(n){return T("ui.level",{n:n});}
+function goalChips(list,target){
+  target.innerHTML=list.map(function(g){
+    var done=g.left<=0;
+    return '<div class="chip'+(done?' done':'')+'" aria-label="goal">'+tileSVG(g.t,32)+(done?ico("check",24):'<span>'+g.left+'</span>')+'</div>';
+  }).join("");
+}
+function openLevelStart(n){
+  S.pending=n;
+  var gs=goalsFor().map(function(g){return {t:g.t,need:g.need,left:g.need,dec:g.dec};});
+  $("#lsno").textContent=fmtLevel(n);$("#lsgoal").textContent=T("ui.level_start.goal_score",{score:S.target,moves:movesFor()});
+  goalChips(gs,$("#lsgoals"));
+  openPopup("ov-level");
+}
+$("#lsplay").onclick=function(){closePopup();if(S.lives<=0){openLivesPopup();return;}startLevel(S.pending||CURRENT);};
+
+var seed=7;
+function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+function startLevel(n){
+  S.level.no=n;
+  S.level.moves=S.tutorial?12:movesFor();S.level.movesLeft=S.level.moves;
+  S.level.goals=goalsFor().map(function(g){return {t:g.t,need:g.need,left:g.need,dec:g.dec};});
+  S.level.locked=false;S.level.sel=null;S.level.over=false;S.level.swaps=0;S.level.adUsed=false;S.score=0;S.boost=[2,1];
+  // deterministic board 8 columns x 9 rows (owner cap) without initial runs of 3
+  seed=11+n;var b=[];
+  for(var r=0;r<9;r++)for(var c=0;c<8;c++){
+    var t;var tries=0;
+    do{t=Math.floor(rnd()*6);tries++;
+      var h=(c>=2&&b[r*8+c-1]===t&&b[r*8+c-2]===t);
+      var v=(r>=2&&b[(r-1)*8+c]===t&&b[(r-2)*8+c]===t);
+    }while((h||v)&&tries<20);
+    b.push(t);
+  }
+  S.level.board=b;
+  go("play");
+}
+function startPlayDisplay(){
+  $("#lvlno").textContent=fmtLevel(S.level.no);
+  renderBoard();renderHud();buildBoosters();
+  var coach=$("#coach");coach.classList.remove("show");
+  if(S.tutorial&&!S.coachDone){setTimeout(showCoach,60);}
+  $("#hintbanner").classList.remove("show");$("#board").classList.remove("dim");S.target=null;
+}
+function renderBoard(){
+  var el=$("#board");var b=S.level.board;
+  el.innerHTML=b.map(function(t,i){
+    return '<button class="tile'+(S.level.sel===i?' sel':'')+'" data-i="'+i+'" aria-label="Tile '+(i+1)+'">'+tileSVG(t)+'<span class="sym">'+(t+1)+'</span></button>';
+  }).join("");
+  $$(".tile",el).forEach(function(tl){
+    tl.addEventListener("pointerdown",onDown);
+    tl.addEventListener("click",function(){ if(S.dragged){S.dragged=false;return;} onTile(+tl.dataset.i);});
+  });
+}
+function renderHud(){
+  var L=S.level;
+  $("#movesn").textContent=L.movesLeft;$("#scorev").textContent=S.score;$("#targetv").textContent=S.target;
+  $("#moves").classList.toggle("low",L.movesLeft<=5);
+  goalChips(L.goals,$("#goals"));
+}
+function adjacent(a,b){
+  var ar=Math.floor(a/8),ac=a%8,br=Math.floor(b/8),bc=b%8;
+  return Math.abs(ar-br)+Math.abs(ac-bc)===1;
+}
+function onTile(i){
+  var L=S.level;if(L.locked)return;
+  if(S.target!==null){applyBooster(i);return;}
+  if(L.sel===null){L.sel=i;}
+  else if(L.sel===i){L.sel=null;}
+  else if(adjacent(L.sel,i)){doSwap(L.sel,i);return;}
+  else{L.sel=i;}
+  renderBoard();
+}
+var dragStart=null;
+function onDown(e){
+  var i=+e.currentTarget.dataset.i;dragStart={x:e.clientX,y:e.clientY,i:i};S.dragged=false;
+  var scale=S.scale||1;
+  function mv(ev){
+    if(!dragStart)return;
+    var dx=(ev.clientX-dragStart.x)/scale,dy=(ev.clientY-dragStart.y)/scale;
+    if(Math.max(Math.abs(dx),Math.abs(dy))>16){
+      var j=Math.abs(dx)>Math.abs(dy)?dragStart.i+(dx>0?1:-1):dragStart.i+(dy>0?8:-8);
+      var a=dragStart.i;dragStart=null;S.dragged=true;setTimeout(function(){S.dragged=false;},80);
+      cleanup();
+      if(j>=0&&j<72&&adjacent(a,j)&&!S.level.locked&&S.target===null) doSwap(a,j); else if(S.target!==null){S.dragged=false;}
+    }
+  }
+  function up(){dragStart=null;cleanup();}
+  function cleanup(){window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);}
+  window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);
+}
+function doSwap(a,b){
+  var L=S.level;
+  var t=L.board[a];L.board[a]=L.board[b];L.board[b]=t;L.sel=null;
+  L.movesLeft--;L.swaps++;
+  L.goals.forEach(function(g){
+    var dec=g.dec;
+    if(g.t===3 && S.outcome==="win" && L.swaps%2===0) dec=2;
+    g.left=Math.max(0,g.left-dec);
+  });
+  if(S.tutorial&&!S.coachDone){S.coachDone=true;$("#coach").classList.remove("show");}
+  renderBoard();renderHud();
+  [a,b].forEach(function(i){var el=$('.tile[data-i="'+i+'"]');if(el)el.classList.add("pop");});
+  S.score+=S.outcome==="win"?110:30;renderHud();
+  var allDone=S.score>=S.target;
+  if(allDone){L.locked=true;L.over="win";setTimeout(function(){if(S.screen==="play")go("win");},S.rm?200:650);}
+  else if(L.movesLeft<=0){outOfMoves();}
+}
+function outOfMoves(){
+  var L=S.level;L.locked=true;
+  if(!L.adUsed){setTimeout(function(){if(S.screen!=="play")return;$("#movesShort").textContent=T("ui.fail.points_short",{n:Math.max(0,S.target-S.score)});openPopup("ov-moves");},S.rm?100:500);}
+  else{L.over="fail";setTimeout(function(){if(S.screen==="play")failRound();},S.rm?200:650);}
+}
+function failRound(){loseLife();go("fail");}
+function buildBoosters(){
+  var items=[["hammer","booster.chokha_whip"],["shuffle","booster.mountain_wind"]];
+  var el=$("#boosters");
+  el.innerHTML=items.map(function(b,i){
+    var n=S.boost[i];
+    return '<button class="slot'+(n===0?' zero':'')+'" data-b="'+i+'" aria-pressed="false" '+(n===0?'aria-disabled="true" ':'')+'aria-label="'+(T(b[1])||b[1])+', '+n+'">'+ico(b[0],30)+'<span class="cnt">'+n+'</span></button>';
+  }).join("");
+  $$(".slot",el).forEach(function(s){s.onclick=function(){
+    var i=+s.dataset.b;
+    if(S.level.locked)return;
+    if(S.boost[i]===0){toast("booster.none_left");return;}
+    if(i===1){S.boost[1]--;shuffleBoard();return;}
+    if(S.target===i){cancelTarget();return;}
+    S.target=i;S.level.sel=null;renderBoard();
+    $$(".slot",el).forEach(function(x){x.setAttribute("aria-pressed",x===s);});
+    $("#hintbanner").classList.add("show");$("#board").classList.add("dim");renderKeys($("#hintbanner"));
+  };});
+}
+function shuffleBoard(){
+  var b=S.level.board;for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}
+  renderBoard();buildBoosters();toast("ui.board.shuffling");
+}
+function cancelTarget(){
+  S.target=null;$("#hintbanner").classList.remove("show");$("#board").classList.remove("dim");
+  $$("#boosters .slot").forEach(function(x){x.setAttribute("aria-pressed","false");});
+}
+function applyBooster(i){
+  var L=S.level;L.board[i]=Math.floor(Math.random()*6);
+  S.boost[S.target]--;buildBoosters();
+  cancelTarget();renderBoard();
+  var el=$('.tile[data-i="'+i+'"]');if(el)el.classList.add("pop");
+}
+$("#hintcancel").onclick=cancelTarget;
+function openPause(){
+  var moved=S.level.swaps>0;
+  $("#pcap").textContent=T(moved?"ui.pause.quit_costs":"ui.pause.quit_free")||"";
+  openPopup("ov-pause");
+}
+$("#pausebtn").onclick=openPause;
+$("#pQuit").onclick=function(){
+  var moved=S.level.swaps>0;
+  confirmDlg("ui.quit_level",moved?"ui.pause.quit_costs":"ui.pause.quit_free","ui.quit_level",function(){closeAllPopups();if(moved){failRoundSilent();}else go("map");});
+};
+function failRoundSilent(){loseLife();go("map");}
+$("#movesYes").onclick=function(){var L=S.level;L.adUsed=true;L.movesLeft=5;L.locked=false;closePopup();renderHud();toast("ui.ad.moves_added");};
+$("#movesDecline").onclick=function(){closePopup();S.level.over="fail";failRound();};
+$("#movesNo").onclick=$("#movesDecline").onclick;
+function openLivesPopup(){$("#livesTimer").textContent=T("ui.khinkali.next_in",{time:"19:42"})||"";openPopup("ov-lives");}
+$("#livesAd").onclick=function(){S.lives=Math.min(3,S.lives+1);renderLives();closePopup();toast("ui.ad.khinkali_added");};
+$("#pSettings").onclick=function(){closePopup();go("settings");};
+$$("[data-close]").forEach(function(b){b.addEventListener("click",function(){closePopup();});});
+
+function showCoach(){
+  var a=$('.tile[data-i="24"]'),b=$('.tile[data-i="25"]');
+  if(!a||!b)return;
+  var fr=frame.getBoundingClientRect(),ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+  var sc=S.scale||1;
+  var x=(Math.min(ra.left,rb.left)-fr.left)/sc-4,y=(ra.top-fr.top)/sc-4;
+  var w=(Math.max(ra.right,rb.right)-Math.min(ra.left,rb.left))/sc+8,h=(ra.height)/sc+8;
+  var hole=$("#hole");hole.style.left=x+"px";hole.style.top=y+"px";hole.style.width=w+"px";hole.style.height=h+"px";
+  var card=$("#coachcard");card.style.top=(y+h+16)+"px";
+  renderKeys($("#coach"));
+  $("#coach").classList.add("show");
+}
+$("#coachskip").onclick=function(){S.coachDone=true;$("#coach").classList.remove("show");};
+
+/* ============ win / fail ============ */
+function buildWin(){
+  $("#winscore").textContent=T("ui.win.score",{score:S.score})||"";
+  renderKeys($("#win"));
+}
+$("#winnext").onclick=function(){S.tutorial=false;CURRENT=Math.max(CURRENT,S.level.no+1);go("map");openLevelStart(Math.min(CURRENT,22));};
+$("#winmap").onclick=function(){S.tutorial=false;if(S.level.no>=CURRENT)CURRENT=S.level.no+1;go("map");};
+$("#winreplay").onclick=function(){S.tutorial=false;startLevel(S.level.no);};
+function buildFail(){
+  var gs=S.level.goals.filter(function(g){return g.left>0;});
+  goalChips(gs,$("#failgoals"));
+  $("#failshort").textContent=T("ui.fail.points_short",{n:Math.max(0,S.target-S.score)})||"";
+  renderKeys($("#fail"));
+}
+$("#failretry").onclick=function(){if(S.lives<=0){openLivesPopup();return;}startLevel(S.level.no);};
+$("#failleave").onclick=function(){go("map");};
+$("#failx").onclick=function(){go("map");};
+
+/* ============ album (M4): one page per region ============ */
+function buildCollection(){
+  buildTabs();
+  var body=$("#colbody");
+  var regs=["kakheti","kartli","mtskheta_mtianeti"];
+  $("#colseg").innerHTML=regs.map(function(r,i){return '<button data-reg="'+i+'" aria-pressed="'+(i===S.page)+'"><span class="k" data-k="region.'+r+'"></span></button>';}).join("");
+  $$("#colseg button").forEach(function(b){b.onclick=function(){S.page=+b.dataset.reg;buildCollection();};});
+  var h="";
+  if(S.empty){
+    h+='<div class="ph-note center k" data-k="ui.album.empty"></div>';
+  }
+  [["ui.album.dishes",["tile.kakheti.churchkhela","tile.kakheti.mtsvadi","tile.kakheti.shoti"],["tile.kartli.khabizgina","tile.kartli.chakapuli","tile.kartli.gori_apple"],["tile.mtskheta_mtianeti.khinkali","tile.mtskheta_mtianeti.mkhlovana","tile.mtskheta_mtianeti.dambalkhacho"]],
+   ["ui.album.attire",["tile.kakheti.kakhetian_hat","tile.kakheti.kantsi","tile.kakheti.chokha_belt"],["tile.kartli.kartlian_dress","tile.kartli.chikhtikopi","tile.kartli.dagger"],["tile.mtskheta_mtianeti.talavari","tile.mtskheta_mtianeti.shield","tile.mtskheta_mtianeti.papakha"]]].forEach(function(sec){
+    h+='<div class="group k" data-k="'+sec[0]+'"></div><div class="grid3">';
+    sec[S.page+1].forEach(function(key,i){
+      var own=!S.empty&&S.page===0&&i<2;
+      h+= own ? '<button class="card" data-recipe="1"><div class="art">[art]</div><span class="t-cap k" data-k="'+key+'"></span></button>'
+              : '<button class="card locked" data-locked="1"><div class="art">'+ico("lock",24)+'</div><span class="t-cap k" data-k="ui.map.locked"></span></button>';
+    });
+    h+='</div>';
+  });
+  body.innerHTML=h;renderKeys(body);renderKeys($("#collection"));
+  $$("[data-recipe]",body).forEach(function(b){b.onclick=function(){openPopup("ov-recipe");};});
+  $$("[data-locked]",body).forEach(function(b){b.onclick=function(){openPopup("ov-garment");};});
+}
+$("#garmentGo").onclick=function(){closePopup();go("map");};
+
+/* ============ M1 dev level list ============ */
+function buildDev(){
+  var h='<div class="ph-note">M1 dev level list: developer-only, replaced by the map in M4.</div>';
+  for(var n=1;n<=12;n++)h+='<button class="row" data-dl="'+n+'"><span class="grow t-body">'+fmtLevel(n)+'</span>'+ico("down",20)+'</button>';
+  $("#devbody").innerHTML=h;
+  $$("[data-dl]").forEach(function(b){b.onclick=function(){openLevelStart(+b.dataset.dl);};});
+}
+
+/* ============ dev panel ============ */
+var JUMPS=[["splash","S01"],["dev","M1 dev list"],["map","S04"],["play","S07"],["win","S10"],["fail","S11"],["settings","S13"],["about","S23"],["collection","S14"]];
+$("#jumps").innerHTML=JUMPS.map(function(j){return '<button class="d" data-id="'+j[0]+'">'+j[1]+' '+j[0]+'</button>';}).join("")+
+  '<button class="d" data-pop="ov-level">S06 level start</button><button class="d" data-pop="ov-pause">S08 pause</button><button class="d" data-pop="ov-confirm" data-conf="1">S27 confirm</button><button class="d" data-pop="ov-moves">S29 +5 moves</button><button class="d" data-pop="ov-lives">S12 no khinkali</button><button class="d" id="lifecycle">Lives: cycle 3-2-1-0</button><button class="d" data-pop="ov-gate">S28 gate</button>';
+$$("#jumps .d[data-id]").forEach(function(b){b.onclick=function(){
+  var id=b.dataset.id;
+  if(id==="play"&&!S.level.board){S.tutorial=false;startLevel(CURRENT);return;}
+  if(id==="win"){go("win");return;}
+  if(id==="fail"){if(!S.level.goals.length){startLevel(CURRENT);}go("fail");return;}
+  go(id);
+};});
+$$("#jumps .d[data-pop]").forEach(function(b){b.onclick=function(){
+  var p=b.dataset.pop;
+  if(p==="ov-level"){if(S.screen!=="map")go("map");openLevelStart(CURRENT);return;}
+  if(p==="ov-pause"){if(S.screen!=="play")startLevel(CURRENT);openPause();return;}
+  if(p==="ov-confirm"){confirmDlg("ui.quit.title","ui.quit.body","ui.quit_to_map",function(){});return;}
+  openPopup(p);
+};});
+$("#sysback").onclick=back;
+var lc=document.getElementById("lifecycle");if(lc)lc.onclick=function(){S.lives=(S.lives+3)%4;renderLives();};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")back();});
+$("#restart").onclick=function(){
+  CURRENT=7;S.lives=3;S.hist=[];S.tutorial=false;S.coachDone=false;S.level={no:7,moves:12,movesLeft:12,goals:[],locked:false,sel:null,over:false};
+  closeAllPopups();go("splash",true);
+};
+$("#safe").onchange=function(){frame.classList.toggle("showsafe",this.checked);};
+$("#first").onchange=function(){S.first=this.checked;S.coachDone=false;};
+$("#p2").onchange=function(){S.p2=this.checked;frame.classList.toggle("hide-p2",!this.checked);};
+$("#off").onchange=function(){S.offline=this.checked;frame.classList.toggle("offline",this.checked);};
+$("#empty").onchange=function(){S.empty=this.checked;if(S.screen==="collection")buildCollection();buildTabs();renderKeys(frame);renderLives();};
+$("#expand").onchange=function(){S.expand=this.checked;renderAll();};
+$$("#outcome .d").forEach(function(b){b.onclick=function(){
+  S.outcome=b.dataset.o;
+  $$("#outcome .d").forEach(function(x){x.classList.toggle("on",x===b);});
+  toast("ui.done");
+};});
+$("#forcewin").onclick=function(){if(!S.level.board){startLevel(CURRENT);}S.level.goals.forEach(function(g){g.left=0;});go("win");};
+$("#forcefail").onclick=function(){if(!S.level.board){startLevel(CURRENT);}S.level.movesLeft=0;go("fail");};
+$("#sizes").innerHTML=Object.keys(VP).map(function(k){return '<button class="d'+(k===S.vp?' on':'')+'" data-vp="'+k+'">'+VP[k].label+'</button>';}).join("");
+$$("#sizes .d").forEach(function(b){b.onclick=function(){setViewport(b.dataset.vp);};});
+
+function setViewport(k){
+  S.vp=k;var v=VP[k];
+  frame.classList.toggle('tablet',k==='tablet');frame.classList.toggle('small',k==='small');
+  frame.style.setProperty("--fw",v.w+"px");frame.style.setProperty("--fh",v.h+"px");
+  frame.style.setProperty("--sat",v.sat+"px");frame.style.setProperty("--sab",v.sab+"px");
+  $$("#sizes .d").forEach(function(x){x.classList.toggle("on",x.dataset.vp===k);});
+  fit();
+  if(S.screen==="map"){buildMap();scrollToCurrent();}
+}
+function fit(){
+  var v=VP[S.vp];var vw=$("#viewport").clientWidth-44,vh=$("#viewport").clientHeight-44;
+  var sc=Math.min(1,vw/v.w,vh/v.h);S.scale=sc;
+  $("#scaler").style.transform="scale("+sc+")";
+  $("#scalebox").style.width=(v.w*sc+20)+"px";$("#scalebox").style.height=(v.h*sc+20)+"px";
+  $("#scaler").style.left="10px";$("#scaler").style.top="10px";
+}
+window.addEventListener("resize",fit);
+
+function renderAll(){
+  renderKeys(frame);
+  renderLives();
+  if(S.screen==="map"){buildMap();}
+  if(S.screen==="collection")buildCollection();
+  
+  if(S.screen==="play"){renderHud();}
+  if(S.screen==="win")buildWin();
+  if(S.screen==="fail")buildFail();
+  S.popups.forEach(function(id){renderKeys(document.getElementById(id));});
+}
+
+/* ============ boot ============ */
+var mq=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)");
+if(mq&&mq.matches)setRM(true);
+buildTabs();renderKeys(frame);
+setViewport("reference");
+go("splash",true);
+})();
+</script>
+</body>
+</html>

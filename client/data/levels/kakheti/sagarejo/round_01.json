@@ -1,0 +1,65 @@
+{
+  "format_version": 2,
+  "id": "kakheti.sagarejo.01",
+  "region": "kakheti",
+  "city": "sagarejo",
+  "round": 1,
+  "round_type": "score",
+  "band": "tutorial",
+  "seed": 1001,
+  "refill": "safe",
+  "board": {
+    "cols": 7,
+    "rows": 8,
+    "grid": [
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????"
+    ]
+  },
+  "tile_pool": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "moves": 25,
+  "goals": [
+    {
+      "type": "score",
+      "target": 3500
+    }
+  ],
+  "stars": {
+    "two": 4500,
+    "three": 5000
+  },
+  "tutorial": {
+    "id": "ftue_swap",
+    "hint": {
+      "from": {
+        "x": 2,
+        "y": 1
+      },
+      "to": {
+        "x": 2,
+        "y": 2
+      }
+    }
+  },
+  "design": {
+    "target_pass_rate": 0.95,
+    "bot_pass_rate": {
+      "random": 0.67,
+      "casual": 0.94,
+      "mixed": 1.0,
+      "greedy": 1.0
+    },
+    "notes": "rules 0.2, specials off (M1). Bot sweep 100 seeds (greedy 40): pass@seed casual 0.91 vs sweep 0.94; casual avg moves left 7.8; casual with specials on 0.98 (M2 makes it easier: retune then)."
+  }
+}

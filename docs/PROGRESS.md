@@ -1,0 +1,89 @@
+# Progress
+
+**Current milestone:** **M1 Core gameplay ✅ done (2026-12-04)** — waiting for the owner's playtest. **Next:** M2 Specials and launch obstacles.
+**Play it on the Mac:** `godot --path client` (from the repo root). **Run all tests:** see `client/README.md` (99 tests).
+**Plan:** [TECHNICAL_PLAN.md](TECHNICAL_PLAN.md) · **Owner decisions pending:** [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) · **Game spec:** [design/owner-spec.md](design/owner-spec.md)
+
+## Milestones
+| Milestone | Status |
+|---|---|
+| M0 Kickoff — team, engine, first docs | ✅ Done 2026-12-03 |
+| M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 99/99 tests, soak + bot clean, 3 minor (S4) bugs; iOS Simulator check moved to M3 (needs Xcode, T2); owner playtest pending |
+| M2 Specials and launch obstacles | ⏸ Next |
+| M3 Golden Khinkali + saving | ⏸ |
+| M4 Map of Georgia + 430 levels | ⏸ |
+| M5 Art, audio, rewarded ads | ⏸ |
+| M6 Release prep | ⏸ |
+
+## Status by area
+| Area | Role | Latest deliverable | Status |
+|---|---|---|---|
+| Game spec | Owner | `docs/design/owner-spec.md` — 12 regions, 43 cities, 430 rounds, specials, Khinkali lives | ✅ Received 2026-12-03 |
+| Technical plan | Team Lead | `docs/TECHNICAL_PLAN.md` v1 | ✅ Done |
+| Team & rules | Team Lead | `CLAUDE.md`, 9 role agents | ✅ Done |
+| Engine / tools | Owner + Team Lead | Godot 4.7.2 (Homebrew), local git, GUT 9.7.1 chosen | ✅ Done |
+| Game design | game-designer | GDD v0, match rules v0.1 (R-001..R-152 + event list), level schema + 3 levels, economy v0, Python reference sim (57 rule tests pass), bot, level validator | ✅ P0 done — written before the owner spec; v0.2 reconcile is M1 task 1 |
+| Content | cultural-lead | Kakheti, Adjara, Svaneti bibles; naming standard; strings ka/en (75 keys); sensitivities | ✅ P0 done — ~54 facts + 14 spellings UNVERIFIED |
+| UX/UI | ux-ui-designer | Flows, 28 screens, clickable prototype, tokens, fonts | ✅ P0 done — HUD delta for owner spec in M1 |
+| QA | qa-tester | M1: coverage matrix, 20 extra tests incl. soak, bot run, test report, 3 S4 bugs | ✅ M1 done |
+| Backend | backend-developer | ADR-001 (Firebase behind own API), API contract, privacy notes | ✅ Done — **parked** (owner roadmap is offline) |
+| Art | painter | — | ⏸ M4 (map), M5 (art) |
+| Motion | animator | `motion.json` + motion spec v0 (M2 preview included) | ✅ M1 done |
+| Audio | audio-designer | — | ⏸ M5 |
+| Client | game-developer | Godot project: pure core, view, input, HUD, win/lose, dev level list, Georgian strings, CI workflow, screenshot mode | ✅ M1 done |
+
+## Session log
+
+### 2026-12-03 — Session 1: team setup, kickoff wave 1, owner spec
+**Setup**
+- Created the studio: `CLAUDE.md` and 9 role agents. Owner chose **Godot 4**; installed 4.7.2 via Homebrew; local git repo + `.gitignore` (nothing committed).
+- Owner set Team Lead rules: explicit model + effort per task, docs updated after every session (in `CLAUDE.md`).
+
+**Kickoff wave 1** (parallel; started before the effort rule — default effort)
+| Role | Model | Result |
+|---|---|---|
+| qa-tester | sonnet | ✅ `docs/qa/` — GUT 9.7.1 pinned to Godot 4.7.2; ~110 interruption cases; device matrix; release checklist |
+| backend-developer | opus | ✅ `docs/tech/` — Firebase behind our own `/v0` API, ~$0 up to 10k DAU; now parked |
+| ux-ui-designer | sonnet | ✅ `docs/ux/` — 16 flows, 28 screens, browser-checked prototype; 7-column cap; Noto Sans Georgian |
+| cultural-lead | opus | ✅ `docs/content/` — 3 region bibles with sources; 140-term naming standard; 75 ka/en strings; PEGI warning on alcohol |
+| game-designer | sonnet | ✅ `docs/design/` — GDD v0, match rules v0.1 with test IDs, level schema + 3 levels, economy v0; Python reference sim with 57 passing rule tests, bot (example pass rates in band), level validator. Drafted before the owner spec: 9×9 board, 30-level regions, coins/IAP proposals → all reconciled in M1. Delta vs owner spec already noted in `decisions.md` |
+
+**Owner spec received** — `docs/design/owner-spec.md` ("Tastes & Colors of Georgia"). Team Lead analysis:
+- Scope: 12 regions, 43 cities, **430 levels**, 72 tile designs, 11 regional obstacles, 4 specials, 2 free boosters, map with fog and 43 landmarks.
+- Designer draft vs owner spec: line/bomb/colour specials map to Dagger/Qvevri Bomb/Tamada; **Falcon (2×2) is new**; Qvevri Bomb is **3×3** (draft: 5×5); boosters become Chokha Whip + Mountain Wind (no move cost). Crate/lock/floor primitives already cover 6 of the 11 obstacles.
+- Gaps found: booster economy, Chili Pepper and Sea Wave rules, quitting vs lives, boss host count, a likely cultural error ("Krimanchuli horn"), "Dagger" name collision, alcohol items vs age rating, launch scope.
+- Backend **parked** (nothing in the owner roadmap needs a server).
+
+**Docs written/updated:** `TECHNICAL_PLAN.md` (new), `OPEN_QUESTIONS.md` (renumbered by milestone; Q2, Q3, Q4, Q14, Q18, Q20 answered from the spec; Q23–Q30 new), `CLAUDE.md` (title, source of truth, milestones, data ownership, tech table), `docs/design/owner-spec.md` (copy of the owner file).
+
+**Notes for M1**
+- Never auto-uppercase Georgian strings (Mtavruli glyph gaps).
+- Copy UX's game-design decisions into `docs/design/decisions.md` (designer reconcile task).
+
+**Owner answers (2026-12-03)**
+- Q1 alcohol: keep Qvevri/Kantsi/Tamada as cultural objects, no drinking shown; replace the Wine goblet.
+- Q15 board: max 8 × 9. Q23 boosters: earned only, no currency. Q14b quitting: free before the first move, a fail after it.
+- Q29: rename the 4-in-a-row special (Kartli tile keeps "Dagger"). Q24: Team Lead's Chili/Sea Wave proposals, owner reviews before build. Q28: cultural lead replaces "Krimanchuli horn". Q21: informal შენ. Q17: "Adjara".
+- Q6: iOS 16 / Android 9. Q12: private GitHub + Actions (owner creates the repo — action T1). Q13: owner's own phones.
+- **Q30: launch with 3 regions** (Kakheti, Kartli, Mtskheta-Mtianeti — ~110 levels); the other 9 as updates (new M7). Q25: 12 boss hosts. Q26: art by illustrator + AI-tool mix. Q19: collection album — yes.
+- Effect on the plan (TECHNICAL_PLAN v1.1): only Grapevine, Clay Qvevri and River Cobblestone are needed for launch; Sea Wave and Chili move after launch; the launch art set is ~40 pieces + the map.
+- Still open, none blocking M1: Q27 (music), Q22 (Georgian proofreader), Q5 (tablets), Q1-age, Q16 (markets), Q10 (analytics).
+- **Controlled randomness review** (owner asked about 5 grid-controller systems): no-initial-match fill ✅ and deadlock detection + auto-shuffle ✅ are already specified (R-021–R-023, R-140–R-144); data-driven JSON levels ✅ need extending for the owner spec; weighted spawning ⚠️ partial (uniform + `safe` refill only); DDA ❌ ruled out by the designer's draft → help-only assist proposed (Q33). Recorded as TECHNICAL_PLAN §2a (v1.3) and folded into the M1–M4 tasks.
+- **M1 wave 1 — cultural lead done:** `docs/content/owner-spec-review.md` (all 12 regions checked; 21 new UNVERIFIED items), `client/data/i18n/strings.csv` (moved there; 137 strings incl. all M1 UI text), 11 launch-city landmarks (avoiding Davit Gareji and the Stalin Museum). Owner then chose: title **სუფრა**, 4-in-a-row special **ისარი**, and approved fixes F1–F4 (Kalti → დამბალხაჭო, Wine goblet → კეცი, Krimanchuli horn → ლელოს ბურთი, Vardzia → Aspindza). Team Lead applied them to strings.csv, CLAUDE.md, TECHNICAL_PLAN and OPEN_QUESTIONS, and messaged the designer about the dambalkhacho tile id.
+- **M1 wave 1 — game designer done:** match rules **v0.2** (owner specials incl. Falcon from 2×2, 3×3 Qvevri Bomb, boosters, hint R-145, weighted draw), level format **v2** (`client/data/levels/<region>/<city>/round_NN.json`, `spawn` block), `client/data/` rules/regions/tiles/economy, **10 M1 levels** (Sagarejo, Gurjaani, Sighnaghi rounds 1–3 + Telavi round 1), no-currency economy. **Team Lead re-ran: 71/71 rule tests pass, 10/10 levels valid.** Casual bot pass rates 0.85–0.94 (in band); with specials on they reach 1.00 → retune moves in M2. Score per piece raised to 20 so the owner's "3,500 in 20 moves" target means something; Sagarejo 1 has 25 moves (tutorial band). Sighnaghi 2 opening seed is slightly easier than its average (0.99 vs 0.90). New owner questions Q34–Q37.
+- **M1 wave 2 started:** developer (opus/high), animator (sonnet/medium), UX (sonnet/low) in parallel; Team Lead fixed the `motion.json` key contract in both the developer's and animator's briefs.
+- **M1 wave 2:** animator ✅ `client/data/motion.json` + `docs/art/motion-spec.md` (typical turn with one cascade ≈ 1.07 s; all timings PLACEHOLDER). UX ✅ flows/screens/prototype updated to the owner decisions (Georgian only, Khinkali bar, boosters, +5-moves ad, album, no shop); `ui-kit.md`/`tokens.json`/accessibility doc still show the old board and shop → next UX pass. Flag for QA: 8-column tiles are ~41 pt on 360 pt phones. Developer stopped by a usage limit mid-task; on 2026-12-04 the Team Lead checked the work (core logic, services, GUT 9.7.1, Noto fonts, 57 tests: 55 pass, 2 fail; data files untouched; no network calls in scripts) and resumed the same agent.
+- **M1 developer done (2026-12-04):** Godot project in `client/` (pure `src/core`, view, input, EventPlayer on `motion.json`, HUD, win/lose, dev level list, Georgian-only strings, Noto fonts with OFL, app name სუფრა), `client/README.md`, `.github/workflows/tests.yml` (not run yet — no remote repo), screenshot mode. **Team Lead verified: 79/79 GUT tests (7,479 asserts) pass headless; core has no Node/Timer/await; screenshots show correct Georgian rendering.** Parity: all 10 starting boards equal the reference; the GDScript core matches 3,226 events from Python replays. Team Lead fixes: `ui.app_name` → სუფრა; UX tokens moved to `client/data/ux/tokens.json` (pointer at `docs/ux/tokens.md`) — tokens now load with no warning. Known difference: shuffle re-roll fallback reports changes against the pre-shuffle board (sim.py uses the last failed attempt) → designer aligns sim.py in M2. **Xcode is not installed** → iOS Simulator check moved to M3 (owner action T2).
+- **M1 QA done (qa-tester, sonnet/medium):** 20 extra tests in `client/tests/qa/` → **99/99 pass**. Soak: 400 games / 8,849 turns on all 10 levels, invariants checked every turn, 0 violations; 30 replays matched; 1,397 shuffles on crafted 4×4 boards, 0 violations. Bot: no soft-locks, casual pass rates 0.85–0.94. Bugs (all S4): 001 QA tests not in the default GUT config — **fixed by Team Lead, default command now runs all 99**; 002 cheer text low contrast over the board; 003 gurjaani.03 one point above its band, sighnaghi.02 seed 9 points easier. Reports: `docs/qa/m1-test-report.md`, `docs/qa/m1-coverage.md`.
+- **M1 exit:** core tests pass ✅ · GDScript = Python reference ✅ · bot no soft-locks ✅ · 10 levels playable on the Mac ✅ (all 10 headless; the real screen driven on gurjaani.02 — **owner playtest** is the final check) · iOS Simulator → moved to M3 (Xcode not installed, T2).
+
+**Carry-over to M2**
+- Developer: bug 002 (cheer text contrast); screenshot mode at narrow widths (360 pt); hint idle timer test hook.
+- Designer: bug 003 (retune gurjaani.03, pick a better sighnaghi.02 seed — and retune all moves once specials are on); align `sim.py` shuffle re-roll reporting with the GDScript core.
+- UX: update `ui-kit.md`, `client/data/ux/tokens.json`, accessibility doc to the owner decisions (8×9 board, no shop); stars depend on Q38.
+- QA: test the 41–42 pt tile size on the owner's phone (M3, with the export pipeline).
+- **Q32: everything the player sees is Georgian only** — no English option, no language switch. Applied to CLAUDE.md, the cultural-lead / UX / developer role files and TECHNICAL_PLAN v1.2. New Q31: the Georgian game title (cultural lead proposes options in M1).
+
+**Next**
+1. On the owner's go, M1 tasks per TECHNICAL_PLAN §7: designer reconcile (sonnet/medium) and cultural review of the owner item list (sonnet/medium) first, then developer core (opus/high), animator (sonnet/medium), QA (sonnet/medium), UX HUD delta (sonnet/low).
+2. Owner answers the M1–M2 questions (Q1, Q14b, Q15, Q23, Q24, Q28, Q29 are the important ones).

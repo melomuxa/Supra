@@ -1,0 +1,32 @@
+# Godot 4
+.godot/
+*.translation
+export.cfg
+export_credentials.cfg
+*.tmp
+
+# Builds
+build/
+*.apk
+*.aab
+*.ipa
+
+# Secrets
+.env
+.env.*
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+
+# Python (tools, backend)
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json

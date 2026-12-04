@@ -1,0 +1,51 @@
+{
+  "rules_version": "0.2",
+  "_comment": "Every tunable number used by docs/design/match-rules.md. The client and docs/design/tools/sim.py read this file; nothing here is hardcoded elsewhere. First guesses; tune with the bot and playtests. Reason for each number: docs/design/decisions.md.",
+  "features": {
+    "_comment": "Milestone gates. M1 ships with all three false. The Python reference and bot can run either way (bot.py --specials).",
+    "specials": false,
+    "boosters": false,
+    "blockers": false
+  },
+  "board": {
+    "min_dim": 4,
+    "max_cols": 8,
+    "max_rows": 9
+  },
+  "tile_pool": {
+    "min": 3,
+    "max": 6
+  },
+  "bomb_radius": 1,
+  "bomb_bomb_radius": 2,
+  "line_bomb_half_width": 1,
+  "falcon_falcon_targets": 3,
+  "crate_max_hp": 3,
+  "floor_max_hp": 3,
+  "whip_crate_damage": 3,
+  "ad_extra_moves": 5,
+  "hint_idle_ms": 5000,
+  "score": {
+    "piece": 20,
+    "crate_destroyed": 100,
+    "floor_removed": 40,
+    "lock_removed": 30,
+    "leftover_move": 100,
+    "cascade_step_pct": 50,
+    "cascade_cap_pct": 300
+  },
+  "weights": {
+    "min": 1,
+    "max": 20
+  },
+  "shuffle_max_attempts": 20,
+  "initial_board_max_attempts": 100,
+  "rng": {
+    "algorithm": "xorshift32",
+    "warmup_discards": 8,
+    "zero_seed_replacement": 625341585,
+    "misc_seed_xor": 2654435769,
+    "range_shift": 8
+  },
+  "cascade_step_limit": 100
+}

@@ -1,0 +1,40 @@
+# Headless GUT tests for the Godot client + the Python rules reference.
+# Pins: Godot 4.7.2 (checksum-verified), GUT 9.7.1 (vendored in client/addons/gut).
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gut:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.7.2"
+      GODOT_SHA512: "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          zip="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -sSfL -o "$zip" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${zip}"
+          echo "${GODOT_SHA512}  ${zip}" | sha512sum --check
+          unzip -q "$zip"
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Import project (builds the global class cache)
+        run: godot --headless --path client --import
+
+      - name: GUT unit tests
+        run: godot --headless --path client -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+
+      - name: Python reference acceptance cases
+        run: python3 docs/design/tools/test_rules.py
+
+      - name: Golden replays are up to date with the reference
+        run: |
+          python3 client/tests/tools/gen_golden.py
+          git diff --exit-code -- client/tests/fixtures/golden_replays.json

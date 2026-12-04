@@ -1,0 +1,54 @@
+{
+  "format_version": 2,
+  "id": "kakheti.gurjaani.03",
+  "region": "kakheti",
+  "city": "gurjaani",
+  "round": 3,
+  "round_type": "score",
+  "band": "easy",
+  "seed": 1013,
+  "refill": "random",
+  "board": {
+    "cols": 8,
+    "rows": 9,
+    "grid": [
+      ".??????.",
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      ".??????."
+    ]
+  },
+  "tile_pool": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "moves": 26,
+  "goals": [
+    {
+      "type": "score",
+      "target": 4250
+    }
+  ],
+  "stars": {
+    "two": 5110,
+    "three": 5640
+  },
+  "design": {
+    "target_pass_rate": 0.88,
+    "bot_pass_rate": {
+      "random": 0.71,
+      "casual": 0.94,
+      "mixed": 1.0,
+      "greedy": 1.0
+    },
+    "notes": "rules 0.2, specials off (M1). Bot sweep 100 seeds (greedy 40): pass@seed casual 0.89 vs sweep 0.94; casual avg moves left 7.0; casual with specials on 1.00 (M2 makes it easier: retune then)."
+  }
+}

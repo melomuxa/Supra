@@ -1,0 +1,46 @@
+; Engine configuration file.
+; Godot 4.7 project for სუფრა (internal working name "Tastes & Colors of Georgia").
+; Portrait, base viewport 390x844, stretch per docs/ux/tokens.json (canvas_items + expand).
+
+config_version=5
+
+[application]
+
+config/name="სუფრა"
+config/description="Match-3 journey through the regions of Georgia."
+run/main_scene="res://src/ui/main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0.92, 0.92, 0.92, 1)
+
+[autoload]
+
+I18n="*res://src/services/i18n.gd"
+GameData="*res://src/services/game_data.gd"
+
+[display]
+
+window/size/viewport_width=390
+window/size/viewport_height=844
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[editor_plugins]
+
+enabled=PackedStringArray()
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/fallback="ka"
+locale/test="ka"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.92, 0.92, 0.92, 1)

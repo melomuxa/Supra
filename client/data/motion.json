@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "_comment": "Owner: animator. PLACEHOLDER values for M1, tune on device. Ease = <transition>_<in|out|in_out>. Spec: docs/art/motion-spec.md",
+  "swap": { "ms": 140, "ease": "quad_out" },
+  "swap_reject": { "ms": 220, "ease": "sine_in_out" },
+  "clear": { "ms": 150, "ease": "back_in", "stagger_ms": 12 },
+  "fall": { "ms_per_cell": 55, "min_ms": 110, "ease": "quad_in", "bounce_px": 5, "bounce_ms": 90 },
+  "spawn": { "ease": "quad_in" },
+  "cascade_step_pause_ms": 50,
+  "shuffle": { "ms": 380, "ease": "cubic_in_out" },
+  "hint": { "pulse_ms": 700, "scale": 1.08 },
+  "score_popup": { "ms": 520, "rise_px": 36 },
+  "result_popup_delay_ms": 350,
+  "reduce_motion": { "time_scale": 0.5, "bounce": false, "shake": false },
+
+  "extra": {
+    "clear_stagger_cap_ms": 60,
+    "clear_end_scale": 0.0,
+    "clear_overshoot_scale": 1.12,
+    "invalid_swap_nudge_px": 10,
+    "swap_squash": 0.06,
+    "cascade_pitch_steps_max": 5,
+    "cascade_pop_scale_per_step": 0.03,
+    "cascade_pop_scale_cap": 0.15,
+    "no_moves_banner_ms": 600,
+    "shake_max_px": 6,
+    "shake_ms": 160,
+    "particles_max_on_screen": 120,
+    "particles_per_cleared_tile": 4,
+    "reduce_motion_popup_crossfade_ms": 100,
+    "input_unlock": "input_ready"
+  }
+}

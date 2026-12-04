@@ -1,0 +1,135 @@
+key,ka,en,notes
+title,სუფრა,Supra,Game title — owner's choice (Q31, 2026-12-03). Store-name uniqueness UNVERIFIED.
+ui.app_name,სუფრა,Supra (game title),Owner's choice (Q31, 2026-12-03). Never auto-uppercase.
+ui.loading,იტვირთება…,Loading…,Single ellipsis character U+2026.
+ui.welcome,"მობრძანდი, სტუმარო! სუფრა გაშლილია.","Welcome, guest! The table is set.",First launch. Informal შენ throughout.
+ui.play,თამაში,Play,Button.
+ui.continue,გაგრძელება,Continue,
+ui.back,უკან,Back,
+ui.close,დახურვა,Close,
+ui.cancel,გაუქმება,Cancel,
+ui.on,ჩართულია,On,Toggle state.
+ui.off,გამორთულია,Off,Toggle state.
+ui.settings,პარამეტრები,Settings,
+ui.settings.sound,ხმოვანი ეფექტები,Sound effects,Toggle.
+ui.settings.music,მუსიკა,Music,Toggle.
+ui.settings.haptics,ვიბრაცია,Haptics,Toggle. Plain 'vibration' is what Georgian phones use. needs native proofread.
+ui.settings.reduce_motion,ანიმაციის შემცირება,Reduce motion,Accessibility toggle. Alt: მოძრაობის შემცირება. needs native proofread.
+ui.settings.text_size,ტექსტის ზომა,Text size,Accessibility (if UX keeps it).
+ui.hud.score,ქულა,Score,HUD label.
+ui.hud.moves,სვლები,Moves,HUD label above the counter.
+ui.hud.target,მიზანი,Target,HUD label above the target score.
+ui.level,დონე {n},Level {n},{n} = round number in the city (1–10). Owner calls them rounds; დონე is the usual ka game word.
+ui.level_of,დონე {n}/{total},Level {n}/{total},e.g. დონე 7/10.
+ui.moves_left,დარჩა {n} სვლა,{n} moves left,"ka noun after a number stays singular, so one form for all n."
+ui.level_start.goal_score,დააგროვე {score} ქულა {moves} სვლაში,Score {score} points in {moves} moves,"Rounds 1–3. Suffixes sit on the nouns, not on placeholders."
+ui.level_start.goal_collect,შეაგროვე:,Collect:,Followed by item icons + numbers.
+ui.level_start.goal_drop,ჩამოიტანე ქვედა რიგამდე:,Bring down to the bottom row:,Rounds 4–6 ingredient drop; followed by item icons. needs native proofread.
+ui.level_start.goal_obstacles,გაასუფთავე დაფა:,Clear the board of:,Rounds 7–9; followed by obstacle icons. needs native proofread.
+ui.level_start.start,დავიწყოთ!,Let's go!,Button.
+ui.goal.collect,შეაგროვე {n} {item},Collect {n} {item},"{item} = tile name key, nominative singular (შეაგროვე 30 ჩურჩხელა)."
+ui.win.title,დონე გავლილია!,Level complete!,
+ui.win.praise,ყოჩაღ!,Well done!,Short cheer under the title.
+ui.win.score,ქულა: {score},Score: {score},
+ui.win.first,პირველი გამარჯვება — მობრძანდი სუფრასთან!,Your first win. Welcome to the table!,Table = სუფრა with food; no drinking implied. needs native proofread.
+ui.next_level,შემდეგი დონე,Next level,Button.
+ui.city.complete,ქალაქი გავლილია: {city},City complete: {city},Colon form so no case suffix is glued to {city}.
+ui.city.landmark_revealed,რუკაზე გამოჩნდა: {landmark},Now on the map: {landmark},Map reveal (M4). {landmark} = landmark.* key. needs native proofread.
+ui.fail.title,სვლები ამოიწურა,Out of moves,
+ui.fail.encourage,ცოტა დაგაკლდა! კიდევ სცადე.,So close! Try again.,
+ui.fail.points_short,მიზნამდე დაგაკლდა {n} ქულა,{n} points short of the target,needs native proofread.
+ui.fail.goals_left,დარჩა შესაგროვებელი:,Still to collect:,Followed by goal icons + numbers.
+ui.fail.khinkali_lost,ამჯერად 1 ოქროს ხინკალი დაკარგე.,You lost 1 Golden Khinkali this time.,"M3. Plain cost, no guilt. needs native proofread."
+ui.retry,კიდევ სცადე,Try again,Button.
+ui.to_map,რუკაზე დაბრუნება,Back to map,Button.
+ui.paused,პაუზა,Paused,
+ui.resume,გაგრძელება,Resume,Same ka as ui.continue (intended).
+ui.quit_level,დონის დატოვება,Leave level,Confirm button (never just 'OK').
+ui.pause.quit_free,ჯერ არცერთი სვლა არ გაგიკეთებია — შეგიძლია უფასოდ გახვიდე.,"You haven't moved yet, so leaving is free.",Owner Q14b. needs native proofread.
+ui.pause.quit_costs,"თუ ახლა გახვალ, ეს წაგებად ჩაითვლება და 1 ოქროს ხინკალს დაკარგავ.",Leaving now counts as a loss and costs 1 Golden Khinkali.,Owner Q14b. needs native proofread.
+ui.board.shuffling,შესაძლო სვლა აღარ ჩანს — სუფრას ხელახლა ვშლით!,No moves possible. We're setting the table again!,No-moves auto-shuffle. Avoids 'სვლა აღარ დარჩა' (would read as out-of-moves). needs native proofread.
+ui.hint,მინიშნება,Hint,Label.
+ui.hint.idle,"აი, ერთი კარგი სვლა!",Here's a good move!,Shown with the idle hint highlight.
+ui.combo.1,გემრიელია!,Tasty!,"Cascade callout, small."
+ui.combo.2,უგემრიელესია!,Delicious!,"Cascade callout, medium."
+ui.combo.3,ნამდვილი ნადიმია!,A real feast!,"Cascade callout, big. No toasts or drinking words."
+ui.tutorial.swap,"გაუცვალე ადგილები ორ მეზობელ ფიგურას, რომ ერთ რიგში სამი ერთნაირი დადგეს.",Swap two neighbouring pieces to line up three of a kind.,'ფიგურა' = board piece (naming-standard). needs native proofread.
+ui.golden_khinkali,ოქროს ხინკალი,Golden Khinkali,Life unit (owner §5). Count: '3 ოქროს ხინკალი' (singular after number).
+ui.khinkali.full,ყველა ოქროს ხინკალი შენთანაა,All Golden Khinkali are yours,M3. needs native proofread.
+ui.khinkali.next_in,შემდეგი ხინკალი: {time},Next khinkali in {time},M3. {time} = mm:ss; colon so no suffix on the placeholder.
+ui.khinkali.empty.title,ოქროს ხინკალი აღარ დაგრჩა,No Golden Khinkali left,M3.
+ui.khinkali.empty.body,ცოტა დაისვენე — ახალი ხინკალი მალე მოიხარშება.,Rest a moment — a fresh khinkali is boiling.,M3. Playful: khinkali are boiled. needs native proofread.
+ui.map,რუკა,Map,
+ui.map.locked,ჩაკეტილია,Locked,
+ui.map.coming_soon,საქართველოს ახალი კუთხეები მალე დაემატება!,More regions of Georgia are coming soon!,Region = კუთხე.
+ui.region.unlocked,გაიხსნა ახალი კუთხე: {region},New region unlocked: {region},
+ui.region.start,მოგზაურობის დაწყება,Start the journey,Region intro button.
+ui.album,ალბომი,Album,Collection album (owner Q19).
+ui.album.dishes,კერძები,Dishes,Album section.
+ui.album.attire,სამოსი და ნივთები,Attire and objects,"Album section; covers garments and cultural items (kantsi, shield). needs native proofread."
+ui.album.new_item,ალბომში დაემატა: {item},Added to your album: {item},
+ui.album.empty,ალბომი ჯერ ცარიელია. ითამაშე და შეავსე!,Your album is empty. Play to fill it!,
+ui.offline.short,ინტერნეტთან კავშირი არ არის,You're offline,
+ui.error.generic,რაღაც შეცდომა მოხდა. სცადე თავიდან.,Something went wrong. Please try again.,
+ui.privacy,კონფიდენციალურობის პოლიტიკა,Privacy policy,
+ui.terms,გამოყენების პირობები,Terms of use,
+special.line,ისარი,Arrow,"4-in-a-row line clear — owner's choice ისარი (Q29, 2026-12-03); the Kartli attire tile keeps Dagger."
+special.line.desc,მთელ რიგს ან სვეტს ასუფთავებს.,Clears a whole row or column.,needs native proofread.
+special.mimino,მიმინო,Sparrowhawk (Mimino),"2x2 special. მიმინო = sparrowhawk, not falcon (en gloss fixed)."
+special.mimino.desc,"მიფრინავს და იმ ფიგურას იღებს, რომელიც ყველაზე მეტად გჭირდება.",Flies off and takes the piece you need most.,needs native proofread.
+special.qvevri_bomb,ქვევრ-ბომბი,Qvevri Bomb,"L/T special. Breaks into clay dust, no liquid. needs native proofread (compound)."
+special.qvevri_bomb.desc,აფეთქდება და ირგვლივ ყველაფერს ასუფთავებს.,Bursts and clears everything around it.,3x3 area; needs native proofread.
+special.tamada,თამადა,Feast Tamada,"5-in-a-row. Owner Q1: a host, never shown with drinking; no toast words anywhere."
+special.tamada.desc,გაუცვალე ადგილი ნებისმიერ ფიგურასთან — დაფიდან ყველა მისნაირი გაქრება.,Swap it with any piece to clear every piece of that kind.,needs native proofread.
+booster.chokha_whip,მათრახი,Chokha Whip,Optional longer flavour name: ჩოხოსნის მათრახი.
+booster.chokha_whip.desc,ერთ არჩეულ ფიგურას აქრობს. სვლა არ იხარჯება.,Removes one piece you choose. Costs no move.,needs native proofread.
+booster.mountain_wind,მთის ქარი,Mountain Wind,
+booster.mountain_wind.desc,დაფას ურევს. სვლა არ იხარჯება.,Shuffles the board. Costs no move.,
+obstacle.grapevine,ვაზი,Grapevine,"Kakheti. Art: no wine, no cross-shaped vine."
+obstacle.clay_qvevri,თიხის ქვევრი,Clay Qvevri,"Kartli. Empty clay jar; breaks into shards, no liquid."
+obstacle.river_cobblestone,რიყის ქვა,River Cobblestone,Mtskheta-Mtianeti.
+region.kakheti,კახეთი,Kakheti,Launch region 1.
+region.kartli,ქართლი,Kartli,Launch region 2.
+region.mtskheta_mtianeti,მცხეთა-მთიანეთი,Mtskheta-Mtianeti,Launch region 3 (administrative region name).
+region.adjara,აჭარა,Adjara,Post-launch. en spelling Adjara (owner Q17).
+region.svaneti,სვანეთი,Svaneti,Post-launch.
+city.sagarejo,საგარეჯო,Sagarejo,Kakheti 1.
+city.gurjaani,გურჯაანი,Gurjaani,Kakheti 2.
+city.sighnaghi,სიღნაღი,Sighnaghi,Kakheti 3.
+city.telavi,თელავი,Telavi,Kakheti 4.
+city.kaspi,კასპი,Kaspi,Kartli 1.
+city.gori,გორი,Gori,Kartli 2.
+city.khashuri,ხაშური,Khashuri,Kartli 3.
+city.mtskheta,მცხეთა,Mtskheta,"Kartli 4. Admin. capital of Mtskheta-Mtianeti, historically capital of Kartli — owner note in owner-spec-review.md §B."
+city.dusheti,დუშეთი,Dusheti,Mtskheta-Mtianeti 1.
+city.tianeti,თიანეთი,Tianeti,Mtskheta-Mtianeti 2.
+city.stepantsminda,სტეფანწმინდა,Stepantsminda,Mtskheta-Mtianeti 3.
+landmark.sagarejo,უჯარმის ციხე,Ujarma Fortress,"Not Davit Gareji (border, sensitivities §1.3)."
+landmark.gurjaani,გურჯაანის ყველაწმინდა,Gurjaani Kvelatsminda,Two-domed church.
+landmark.sighnaghi,სიღნაღის გალავანი,Sighnaghi town walls,
+landmark.telavi,ბატონის ციხე,Batonis Tsikhe,Erekle II's fortress-palace.
+landmark.kaspi,სამთავისის ტაძარი,Samtavisi Cathedral,Municipality UNVERIFIED (near Igoeti).
+landmark.gori,გორის ციხე,Gori Fortress,Never the Stalin Museum.
+landmark.khashuri,სურამის ციხე,Surami Fortress,
+landmark.mtskheta,სვეტიცხოველი,Svetitskhoveli Cathedral,
+landmark.dusheti,ანანურის ციხე,Ananuri Fortress,
+landmark.tianeti,ბოჭორმის ციხე,Bochorma Fortress,
+landmark.stepantsminda,გერგეტის სამება,Gergeti Trinity Church,Drawn under Mount Kazbegi (მყინვარწვერი).
+tile.kakheti.churchkhela,ჩურჩხელა,Churchkhela,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile).
+tile.kakheti.mtsvadi,მწვადი,Mtsvadi,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Never mention wine.
+tile.kakheti.shoti,შოთის პური,Shoti bread,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile).
+tile.kakheti.kakhetian_hat,კახური ქუდი,Kakhetian hat,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Looks UNVERIFIED.
+tile.kakheti.kantsi,ყანწი,Kantsi (horn),"Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Romanization is qantsi; id kept. Empty horn, never with drink (owner-spec-review §E)."
+tile.kakheti.chokha_belt,ჩოხის ქამარი,Chokha belt,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Alt: ვერცხლის ქამარი. needs native proofread.
+tile.kartli.khabizgina,ხაბიზგინა,Khabizgina,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Spelling UNVERIFIED (variant ხაბიძგინა). Of Ossetian origin.
+tile.kartli.chakapuli,ჩაქაფული,Chakapuli,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Never mention wine.
+tile.kartli.gori_apple,გორული ვაშლი,Gori apple,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). needs native proofread.
+tile.kartli.kartlian_dress,ქართული კაბა,Kartlian dress,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). ka uses the established garment name.
+tile.kartli.chikhtikopi,ჩიხტიკოპი,Chikhtikopi headdress,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). One word vs ჩიხტი-კოპი: needs native proofread.
+tile.kartli.dagger,ხანჯალი,Dagger,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Always sheathed (owner Q18).
+tile.mtskheta_mtianeti.khinkali,ხინკალი,Khinkali,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile).
+tile.mtskheta_mtianeti.mkhlovana,მხლოვანი,Mkhlovani,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Correct form mkhlovani; spelling and region UNVERIFIED.
+tile.mtskheta_mtianeti.dambalkhacho,დამბალხაჭო,Dambalkhacho cheese,"Owner-approved replacement for Kalti cheese (2026-12-03). Pshavi/Tianeti, national heritage 2014."
+tile.mtskheta_mtianeti.talavari,ტალავარი,Khevsur talavari,"Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Cross motifs small, inside the embroidery."
+tile.mtskheta_mtianeti.shield,ფარი,Shield,"Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Khevsur round buckler, shown alone."
+tile.mtskheta_mtianeti.papakha,ფაფახი,Papakha hat,Tile id follows owner-spec item name in tiles.json style (designer writing tiles.json in parallel; Team Lead to reconcile). Romanization papakhi; id kept.

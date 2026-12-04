@@ -1,0 +1,53 @@
+{
+  "format_version": 2,
+  "id": "kakheti.sagarejo.02",
+  "region": "kakheti",
+  "city": "sagarejo",
+  "round": 2,
+  "round_type": "score",
+  "band": "easy",
+  "seed": 1004,
+  "refill": "random",
+  "board": {
+    "cols": 8,
+    "rows": 8,
+    "grid": [
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      "????????",
+      "????????"
+    ]
+  },
+  "tile_pool": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "moves": 23,
+  "goals": [
+    {
+      "type": "score",
+      "target": 3500
+    }
+  ],
+  "stars": {
+    "two": 4410,
+    "three": 5000
+  },
+  "design": {
+    "target_pass_rate": 0.88,
+    "bot_pass_rate": {
+      "random": 0.79,
+      "casual": 0.85,
+      "mixed": 1.0,
+      "greedy": 1.0
+    },
+    "notes": "rules 0.2, specials off (M1). Bot sweep 100 seeds (greedy 40): pass@seed casual 0.93 vs sweep 0.85; casual avg moves left 6.8; casual with specials on 1.00 (M2 makes it easier: retune then)."
+  }
+}

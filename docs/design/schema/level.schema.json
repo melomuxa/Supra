@@ -1,0 +1,422 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "level.schema.json",
+  "title": "Level (format_version 2)",
+  "description": "A Match-3 level. Pure data: no code, no player-facing text (the game is Georgian only; all text lives in the string table). Semantic rules JSON Schema cannot express are S-01..S-22 in docs/design/level-format.md, enforced by docs/design/tools/validate_levels.py. Files live at client/data/levels/<region>/<city>/round_NN.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "id",
+    "region",
+    "city",
+    "round",
+    "round_type",
+    "band",
+    "seed",
+    "board",
+    "tile_pool",
+    "moves",
+    "goals",
+    "stars"
+  ],
+  "properties": {
+    "format_version": {
+      "const": 2
+    },
+    "id": {
+      "description": "'<region>.<city>.<NN>' = region slug, city slug, round zero-padded to 2. Equals the path.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,31}\\.[a-z][a-z0-9_]{1,31}\\.[0-9]{2}$"
+    },
+    "region": {
+      "description": "Region slug, resolves to the theme (tile art, backdrop) in the content bible.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,31}$"
+    },
+    "band": {
+      "description": "Difficulty band, see level-format.md.",
+      "enum": [
+        "tutorial",
+        "easy",
+        "medium",
+        "hard",
+        "breather",
+        "finale"
+      ]
+    },
+    "seed": {
+      "description": "32-bit seed for the fill and misc RNG streams (match-rules.md section 2).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "refill": {
+      "description": "'random' = refill drawn by the weighted draw over the whole pool; 'safe' = candidates exclude kinds that complete a match by themselves (tutorial / breather levels).",
+      "enum": [
+        "random",
+        "safe"
+      ]
+    },
+    "board": {
+      "$ref": "#/definitions/board"
+    },
+    "tile_pool": {
+      "description": "Normal tile kinds in play (slots 1..6). client/data/tiles.json maps slot -> item for the level's region.",
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/definitions/kind"
+      }
+    },
+    "moves": {
+      "description": "Move limit. Only accepted swaps consume moves.",
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 99
+    },
+    "goals": {
+      "description": "All goals must be met to win.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/definitions/goal"
+      }
+    },
+    "blockers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "floor": {
+          "description": "Rows of the floor layer under pieces: '.' none, '1'..'3' hit points. Same size as board.grid.",
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 9,
+          "items": {
+            "type": "string",
+            "pattern": "^[.1-3]{4,8}$"
+          }
+        },
+        "locks": {
+          "description": "Cells whose starting tile is locked (cannot be swapped; first clear removes the lock instead of the tile).",
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/definitions/cell"
+          }
+        }
+      }
+    },
+    "pieces": {
+      "description": "Preset special pieces. The cell must be '?' in board.grid. Line/bomb need 'kind'; color_burst must not have one.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y",
+          "special"
+        ],
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "special": {
+            "enum": [
+              "line_h",
+              "line_v",
+              "bomb",
+              "color_burst",
+              "falcon"
+            ]
+          },
+          "kind": {
+            "$ref": "#/definitions/kind"
+          }
+        }
+      }
+    },
+    "stars": {
+      "description": "Score thresholds. Winning = 1 star; score >= two = 2 stars; score >= three = 3 stars.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "two",
+        "three"
+      ],
+      "properties": {
+        "two": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1000000
+        },
+        "three": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1000000
+        }
+      }
+    },
+    "tutorial": {
+      "description": "Optional FTUE hook. 'id' keys the tutorial script/strings (owned by ux-ui-designer and cultural-lead); 'hint' is the scripted first move.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ftue_[a-z0-9_]{2,32}$"
+        },
+        "hint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "$ref": "#/definitions/cell"
+            },
+            "to": {
+              "$ref": "#/definitions/cell"
+            }
+          }
+        }
+      }
+    },
+    "design": {
+      "description": "Designer metadata. The game ignores it at runtime; tools read it.",
+      "type": "object",
+      "properties": {
+        "target_pass_rate": {
+          "description": "Human first-attempt pass rate target (0..1); calibrate in playtests.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bot_pass_rate": {
+          "description": "Last measured bot pass rates (tools/bot.py, seed sweep).",
+          "type": "object",
+          "properties": {
+            "random": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "mixed": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "greedy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "city": {
+      "description": "City slug from client/data/regions.json.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,31}$"
+    },
+    "round": {
+      "description": "1..10 inside the city (owner spec section 3).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "round_type": {
+      "description": "score (rounds 1-3), drop (4-6), clear (7-9), boss (10). Must match the round (S-17).",
+      "enum": [
+        "score",
+        "drop",
+        "clear",
+        "boss"
+      ]
+    },
+    "spawn": {
+      "description": "Refill / initial-fill spawn control. All keys optional; default = uniform draw.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weights": {
+          "description": "Static per-kind weights, aligned with tile_pool (same length, order). Integers 1..20. Omitted = all 1 = uniform.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 6,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "goal_bias": {
+          "description": "RESERVED for M2 (goal-aware bias). Must be absent until specified (S-19).",
+          "type": "object"
+        },
+        "ingredients": {
+          "description": "RESERVED for M2 (ingredient spawning for drop rounds). Must be absent until specified (S-19).",
+          "type": "object"
+        }
+      }
+    },
+    "assist": {
+      "description": "RESERVED for M2 (help-only DDA: opt-out flag, vetted seed pool). Must be absent until specified (S-19).",
+      "type": "object"
+    }
+  },
+  "definitions": {
+    "kind": {
+      "description": "Normal tile kind slot.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cols",
+        "rows",
+        "grid"
+      ],
+      "properties": {
+        "cols": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 8
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 9
+        },
+        "grid": {
+          "description": "Rows top to bottom. '.' hole, '?' random tile, '1'..'6' fixed tile of that kind, 'a' 'b' 'c' crate with 1 / 2 / 3 hit points.",
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 9,
+          "items": {
+            "type": "string",
+            "pattern": "^[.?1-6abc]{4,8}$"
+          }
+        }
+      }
+    },
+    "goal": {
+      "oneOf": [
+        {
+          "title": "collect_tile",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "kind",
+            "count"
+          ],
+          "properties": {
+            "type": {
+              "const": "collect_tile"
+            },
+            "kind": {
+              "$ref": "#/definitions/kind"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            }
+          }
+        },
+        {
+          "title": "clear_blocker",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "blocker"
+          ],
+          "properties": {
+            "type": {
+              "const": "clear_blocker"
+            },
+            "blocker": {
+              "enum": [
+                "floor",
+                "crate",
+                "lock"
+              ]
+            },
+            "count": {
+              "description": "Omit = all blockers of that kind present at start.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          }
+        },
+        {
+          "title": "score",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "target"
+          ],
+          "properties": {
+            "type": {
+              "const": "score"
+            },
+            "target": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 1000000
+            }
+          }
+        }
+      ]
+    }
+  }
+}
