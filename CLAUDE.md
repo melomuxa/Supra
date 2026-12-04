@@ -32,6 +32,8 @@ Added beyond the original request: **game designer** (someone must own rules, le
 
 ## Folder layout
 ```
+.claude/agents/          the role agents
+.claude/skills/          project skills the agents use (frontend-design → ux-ui-designer)
 docs/PROGRESS.md         status board + session log (Team Lead)
 docs/OPEN_QUESTIONS.md   decisions waiting on the owner (Team Lead)
 docs/TECHNICAL_PLAN.md   architecture + milestones (Team Lead)

@@ -102,3 +102,6 @@ Team Lead, no agents (small, hard-to-delegate: needed the simulator).
 - **Findings:** bug 004 (S4) — level list does not scroll when a drag starts on a button (temporary list, replaced by the map in M4); the board uses only the top ~2/3 on tall screens (UX/M4); simulator is slow (software GL), so no performance conclusions.
 - Not checked: 360 pt narrow width, real iPhone performance, Android (T3).
 - **Next:** owner playtest of the 10 Kakheti levels (Q38 stars) and a go on M2 (specials + launch obstacles); decide bundle id (owner) before any device build.
+
+### 2026-12-04 — Session 3: skills folder
+Owner asked for a skills folder and for the designer to use the design skill. Team Lead (no agents; haiku-class edits done directly) created `.claude/skills/` with a copy of the owner's `frontend-design` skill (`SKILL.md` + `LICENSE.txt`, from `~/.claude/skills/`) and set `skills: frontend-design` plus a rule in `.claude/agents/ux-ui-designer.md` (plan → check against the brief → build → critique; keep portrait, Georgian only, the art bible and Godot-buildable tokens). `game-designer` is unchanged (rules, levels, economy — not visual). `CLAUDE.md` folder layout updated.
