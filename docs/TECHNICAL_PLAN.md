@@ -145,7 +145,7 @@ Model/effort per task follows the table in CLAUDE.md. Exit criteria are what QA 
 | Test cases from match rules; review the developer's tests; bot run on M1 levels | qa-tester | sonnet / medium |
 | HUD delta for the owner spec (Khinkali bar, booster bar, +5-moves offer); remove the language screen and switch (Georgian only) | ux-ui-designer | sonnet / low |
 
-**Exit:** 10 Kakheti score levels playable on the Mac (Godot) — the iOS Simulator check moves to M3, when the export pipeline is set up and Xcode is installed (owner action T2); all core rule tests pass headless; the GDScript core matches the Python test vectors; the bot finds no soft-locks.
+**Exit:** 10 Kakheti score levels playable on the Mac (Godot) — the iOS Simulator check was done early on 2026-12-04 (Xcode installed, T2 ✅; `docs/tech/mobile-builds.md`); all core rule tests pass headless; the GDScript core matches the Python test vectors; the bot finds no soft-locks.
 
 ### M2 — Specials and obstacles (owner Phase 2)
 - Designer: final special/combo table, rules for the 3 launch obstacles, detailed Chili Pepper and Sea Wave proposals for owner review, ingredient-drop and boss-order goals, goal-aware spawn bias, ingredient spawning, DDA assist spec (sonnet / medium).
@@ -155,7 +155,7 @@ Model/effort per task follows the table in CLAUDE.md. Exit criteria are what QA 
 **Exit:** each special and obstacle has tests and one demo level; no unwinnable demo level in bot runs.
 
 ### M3 — Golden Khinkali and saving (owner Phase 3)
-- Developer: lives + timer, save/load, resume at round, fail streak + DDA assist (§2a), ads stub flows (sonnet / medium; opus / high for the assist logic). **Export pipeline:** Godot export templates, iOS (Simulator + device, needs Xcode — T2) and Android presets; first run on the iOS Simulator and the owner's phones. Spike: AdMob plugin maturity on Godot 4.7, research only (sonnet / low).
+- Developer: lives + timer, save/load, resume at round, fail streak + DDA assist (§2a), ads stub flows (sonnet / medium; opus / high for the assist logic). **Export pipeline:** iOS Simulator preset ✅ (2026-12-04, custom arm64 simulator template — `docs/tech/mobile-builds.md`); still to do: iOS device preset with real bundle id/signing, Android preset (needs Android Studio, T3), first run on the owner's phones. Spike: AdMob plugin maturity on Godot 4.7, research only (sonnet / low).
 - UX: lives, out-of-lives and +5-moves screens (sonnet / low). QA: interruption tests (kill during save, clock changes) (sonnet / medium).
 
 **Exit:** progress and lives survive kill/restart and clock changes; tests green.

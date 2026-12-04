@@ -9,6 +9,7 @@ var _game: GameScreen
 func _ready() -> void:
 	theme = UiTheme.build()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE  # see GameScreen._ready: let touches reach the board
 	_game = GameScreen.new()
 	_game.visible = false
 	add_child(_game)

@@ -9,6 +9,7 @@ config_version=5
 config/name="სუფრა"
 config/description="Match-3 journey through the regions of Georgia."
 run/main_scene="res://src/ui/main.tscn"
+config/icon="res://assets/PLACEHOLDER_app_icon.png"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.92, 0.92, 0.92, 1)
 
@@ -42,5 +43,6 @@ locale/test="ka"
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.ios_simulator="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.92, 0.92, 0.92, 1)

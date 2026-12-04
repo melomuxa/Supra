@@ -6,7 +6,7 @@ Each question has a recommendation, so "OK" is a valid answer. **Needed by** = t
 | # | Action | Needed by |
 |---|---|---|
 | T1 | Create a **private GitHub repo** for the game and send the Team Lead its URL. The workflow file is ready (`.github/workflows/tests.yml`); nothing is pushed without your OK. | M1 |
-| T2 | Install **Xcode** from the Mac App Store (large download) when convenient. Only the command-line tools are installed now, so iOS Simulator and iPhone builds aren't possible yet. Until then the game is checked on the Mac. | M3 |
+| T3 | To test on **Android**: install **Android Studio** (free; gives the SDK + emulator) and a JDK 17 — say OK and the Team Lead sets up the Android preset and runs it (`docs/tech/mobile-builds.md`). Optional until M3. | M3 |
 
 ## Still open
 | # | Question | Raised by | Recommendation | Needed by |
@@ -37,6 +37,7 @@ Each question has a recommendation, so "OK" is a valid answer. **Needed by** = t
 | A1 | Engine | Godot 4 | 2026-12-03 |
 | A2 | Install Godot via Homebrew | Yes — 4.7.2 installed | 2026-12-03 |
 | A3 | Local git repo | Yes — initialised, nothing committed | 2026-12-03 |
+| T2 | Install Xcode | Done — Xcode 27.2 + iOS 27.2 simulator; the game runs in the iPhone 18 Pro simulator (see `docs/tech/mobile-builds.md`) | 2026-12-04 |
 | Q2 | Ads | **Rewarded ads only**: +1 Golden Khinkali when out; +5 moves once per round (owner spec §5) | 2026-12-03 |
 | Q3 | Abkhazia and the map | **Abkhazia is a playable region** with 4 cities (owner spec §2.10); map uses internationally recognised borders | 2026-12-03 |
 | Q14 | Lives | **3 Golden Khinkali**, −1 only on fail, +1 per 20 min, timer runs while closed (owner spec §5) | 2026-12-03 |

@@ -1,14 +1,14 @@
 # Progress
 
 **Current milestone:** **M1 Core gameplay ✅ done (2026-12-04)** — waiting for the owner's playtest. **Next:** M2 Specials and launch obstacles.
-**Play it on the Mac:** `godot --path client` (from the repo root). **Run all tests:** see `client/README.md` (99 tests).
+**Play it on the Mac:** `godot --path client` (from the repo root). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (99 tests).
 **Plan:** [TECHNICAL_PLAN.md](TECHNICAL_PLAN.md) · **Owner decisions pending:** [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) · **Game spec:** [design/owner-spec.md](design/owner-spec.md)
 
 ## Milestones
 | Milestone | Status |
 |---|---|
 | M0 Kickoff — team, engine, first docs | ✅ Done 2026-12-03 |
-| M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 99/99 tests, soak + bot clean, 3 minor (S4) bugs; iOS Simulator check moved to M3 (needs Xcode, T2); owner playtest pending |
+| M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 99/99 tests, soak + bot clean, 3 minor (S4) bugs; **iOS Simulator run done 2026-12-04** (found + fixed a touch bug); owner playtest pending |
 | M2 Specials and launch obstacles | ⏸ Next |
 | M3 Golden Khinkali + saving | ⏸ |
 | M4 Map of Georgia + 430 levels | ⏸ |
@@ -87,3 +87,11 @@
 **Next**
 1. On the owner's go, M1 tasks per TECHNICAL_PLAN §7: designer reconcile (sonnet/medium) and cultural review of the owner item list (sonnet/medium) first, then developer core (opus/high), animator (sonnet/medium), QA (sonnet/medium), UX HUD delta (sonnet/low).
 2. Owner answers the M1–M2 questions (Q1, Q14b, Q15, Q23, Q24, Q28, Q29 are the important ones).
+
+### 2026-12-04 — Session 2: iOS Simulator
+Owner installed Xcode (T2 ✅). Team Lead (no agents used; opus-class work done directly) set up the iOS export pipeline and ran the game on the iPhone 18 Pro simulator.
+- Downloaded Godot 4.7.2 export templates (1.28 GB, owner OK). **Finding:** the official iOS simulator template is Intel-only and the iOS 27 simulator rejects Intel apps → compiled an arm64 simulator template from the official 4.7.2 source (2.5 min, owner OK for the 47.7 MB source + scons in a virtualenv). Simulator builds have no Metal/Vulkan, so a `ios_simulator` feature tag switches the renderer to `gl_compatibility` for the simulator only.
+- Added `client/export_presets.cfg` (iOS + iOS Simulator; placeholder bundle id `ge.supra.dev`, team id `0000000000`), `client/assets/PLACEHOLDER_app_icon.png` + `config/icon`, and `docs/tech/mobile-builds.md` (runbook + Android answer).
+- **Bug found by the simulator and fixed:** full-screen `Main`/`GameScreen` Controls swallowed real touches, so the board ignored swipes on any touch screen (invisible with a mouse). `mouse_filter = IGNORE` on both (`client/src/ui/main.gd`, `game_screen.gd`). Verified: a swipe scores (120, moves 25→24, cascade plays); 99/99 GUT tests pass.
+- Not verified yet: popups on touch, other screen sizes, device performance, Android (not installed — T3). Nothing committed.
+- **Next:** owner playtest in the simulator/Mac; developer adds a touch-input regression test (synthetic `InputEventScreenTouch` through the real Control tree) and checks pause/win/lose popups on touch; decide bundle id (owner) before any device build.

@@ -36,6 +36,9 @@ var _bottom_inset: float = 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# A full-screen Control with the default STOP filter swallows real touches (InputEventScreenTouch)
+	# before BoardView._unhandled_input sees them: found on the iOS Simulator, invisible with a mouse.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
 	resized.connect(_layout)
 
