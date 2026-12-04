@@ -78,4 +78,7 @@ Rules:
 
 | ID | Title | Severity | Priority | Component | Status | Owner |
 |---|---|---|---|---|---|---|
-| *(none yet; QA adds a row when a bug is filed and updates it on each status change)* | | | | | | |
+| 001 | QA tests not in the default GUT config | S4 | P3 | build | open (fixed by Team Lead per PROGRESS, file not updated) | game-developer |
+| 002 | Cheer text low contrast over the board | S4 | P3 | ui | open | game-developer |
+| 003 | gurjaani.03 / sighnaghi.02 slightly off their difficulty band | S4 | P3 | level-data | open | game-designer |
+| 004 | Level list does not scroll when a drag starts on a button | S4 | P3 | ui | open | game-developer |

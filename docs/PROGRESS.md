@@ -1,14 +1,14 @@
 # Progress
 
 **Current milestone:** **M1 Core gameplay ✅ done (2026-12-04)** — waiting for the owner's playtest. **Next:** M2 Specials and launch obstacles.
-**Play it on the Mac:** `godot --path client` (from the repo root). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (99 tests).
+**Play it on the Mac:** `godot --path client` (from the repo root). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (101 tests).
 **Plan:** [TECHNICAL_PLAN.md](TECHNICAL_PLAN.md) · **Owner decisions pending:** [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) · **Game spec:** [design/owner-spec.md](design/owner-spec.md)
 
 ## Milestones
 | Milestone | Status |
 |---|---|
 | M0 Kickoff — team, engine, first docs | ✅ Done 2026-12-03 |
-| M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 99/99 tests, soak + bot clean, 3 minor (S4) bugs; **iOS Simulator run done 2026-12-04** (found + fixed a touch bug); owner playtest pending |
+| M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 101/101 tests, soak + bot clean, 4 minor (S4) bugs; **iOS Simulator run done 2026-12-04** (found + fixed a touch bug, regression test added, 3 device sizes checked); owner playtest pending |
 | M2 Specials and launch obstacles | ⏸ Next |
 | M3 Golden Khinkali + saving | ⏸ |
 | M4 Map of Georgia + 430 levels | ⏸ |
@@ -93,5 +93,12 @@ Owner installed Xcode (T2 ✅). Team Lead (no agents used; opus-class work done 
 - Downloaded Godot 4.7.2 export templates (1.28 GB, owner OK). **Finding:** the official iOS simulator template is Intel-only and the iOS 27 simulator rejects Intel apps → compiled an arm64 simulator template from the official 4.7.2 source (2.5 min, owner OK for the 47.7 MB source + scons in a virtualenv). Simulator builds have no Metal/Vulkan, so a `ios_simulator` feature tag switches the renderer to `gl_compatibility` for the simulator only.
 - Added `client/export_presets.cfg` (iOS + iOS Simulator; placeholder bundle id `ge.supra.dev`, team id `0000000000`), `client/assets/PLACEHOLDER_app_icon.png` + `config/icon`, and `docs/tech/mobile-builds.md` (runbook + Android answer).
 - **Bug found by the simulator and fixed:** full-screen `Main`/`GameScreen` Controls swallowed real touches, so the board ignored swipes on any touch screen (invisible with a mouse). `mouse_filter = IGNORE` on both (`client/src/ui/main.gd`, `game_screen.gd`). Verified: a swipe scores (120, moves 25→24, cascade plays); 99/99 GUT tests pass.
-- Not verified yet: popups on touch, other screen sizes, device performance, Android (not installed — T3). Nothing committed.
-- **Next:** owner playtest in the simulator/Mac; developer adds a touch-input regression test (synthetic `InputEventScreenTouch` through the real Control tree) and checks pause/win/lose popups on touch; decide bundle id (owner) before any device build.
+- Committed as 38b54dc (pipeline, touch fix, runbook).
+
+### 2026-12-04 — Session 2b: touch regression test and device sizes
+Team Lead, no agents (small, hard-to-delegate: needed the simulator).
+- **Regression test:** `client/tests/unit/test_touch_input.gd` — synthetic `InputEventScreenTouch`/`ScreenDrag` through the real `Main` scene in a `SubViewport` (swipe and tap-tap each spend one move). It fails (2 of 101) against the old UI files and passes with the fix: **101/101**. Test technique (push_input, SubViewport, why not `Input.parse_input_event`) is in `docs/tech/mobile-builds.md`.
+- **Checked on touch in the simulator:** pause → resume / leave, win → next level, lose → retry (iPhone 18 Pro); list + game + swipe on iPhone 17e and iPad mini. All fine. Level data used for the win/lose runs was edited temporarily and restored (git clean).
+- **Findings:** bug 004 (S4) — level list does not scroll when a drag starts on a button (temporary list, replaced by the map in M4); the board uses only the top ~2/3 on tall screens (UX/M4); simulator is slow (software GL), so no performance conclusions.
+- Not checked: 360 pt narrow width, real iPhone performance, Android (T3).
+- **Next:** owner playtest of the 10 Kakheti levels (Q38 stars) and a go on M2 (specials + launch obstacles); decide bundle id (owner) before any device build.

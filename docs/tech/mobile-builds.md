@@ -35,10 +35,14 @@ Presets live in `client/export_presets.cfg`: **iOS** (device, official template)
 Debug prints: `print()` goes to the unified log, not the console. Read it with
 `xcrun simctl spawn <UDID> log show --last 3m --info --debug --predicate 'process == "supra"'`.
 
-### What the first simulator run found
-- **Real bug (fixed): touches never reached the board.** `Main` and `GameScreen` are full-screen `Control`s with Godot's default mouse filter (Stop). On a touch screen the GUI takes every `InputEventScreenTouch` before `BoardView._unhandled_input` sees it, so no swipe or tap on the board did anything. With a mouse on the Mac it was invisible. Fix: `mouse_filter = IGNORE` on both roots. After the fix a swipe scores (120 points, moves 25→24, cascade plays) and the 99 GUT tests still pass.
+### What the simulator runs found
+- **Real bug (fixed): touches never reached the board.** `Main` and `GameScreen` are full-screen `Control`s with Godot's default mouse filter (Stop). On a touch screen the GUI takes every `InputEventScreenTouch` before `BoardView._unhandled_input` sees it, so no swipe or tap on the board did anything. With a mouse on the Mac it was invisible. Fix: `mouse_filter = IGNORE` on both roots. After the fix a swipe scores (120 points, moves 25→24, cascade plays).
+- **Regression test:** `client/tests/unit/test_touch_input.gd` (2 tests, 101 in total) sends synthetic touches through the real `Main` scene (swipe and tap-tap) and fails on the old UI files. Technique notes for later UI tests: use `Viewport.push_input(event, true)` (Godot 4.7 runs the whole pipeline; `push_unhandled_input` is deprecated and GUT counts the engine error as a failure); `Input.parse_input_event` does not reach the window under `--headless`; host the scene in a `SubViewport`, because GUT's own results overlay sits on the root viewport and takes the touches.
+- **Verified on touch (iPhone 18 Pro 402×874 pt):** swipe, pause → resume / leave popups, win popup → next level, lose popup → retry. **iPhone 17e** and **iPad mini (756×1158 pt)**: list and game screen lay out correctly and a swipe scores on both (iPad: 120 points, moves 25→24).
 - Georgian text renders correctly (Noto Sans Georgian), safe area/dynamic island respected on the list and game screens.
-- Not checked yet: pause/win/lose popups on touch, other screen sizes (iPhone SE class, iPad), frame rate (the simulator's GL is not representative), real-device touch size (QA, 41–42 pt tiles).
+- **Layout notes for M4/UX:** the board is sized by width, so on tall phones (17e) and the iPad it leaves a blank lower third; fine for the M1 placeholder UI, to be designed with the real HUD (boosters, goals). On a win the score includes the leftover-moves bonus (120 + 24 × 100 = 2520 on Sagarejo 1).
+- **Minor (S4, bug 004):** in the temporary level list a drag that starts on a button does not scroll the list (the button takes the touch); it scrolls when the drag starts between buttons. The list is replaced by the map in M4.
+- Not checked yet: a narrow 360 pt width, frame rate on a real iPhone (the simulator's software GL is slow and not representative), real-device touch size (QA, 41–42 pt tiles), Android.
 
 ## Android — answer to "how do we test it, do we need different code?"
 
