@@ -7,13 +7,19 @@ const UI_KEYS: Array[String] = ["title", "ui.hud.score", "ui.hud.moves", "ui.hud
 	"ui.level", "ui.paused", "ui.resume", "ui.quit_level", "ui.retry", "ui.back",
 	"ui.win.title", "ui.win.praise", "ui.win.score", "ui.next_level", "ui.fail.title",
 	"ui.fail.encourage", "ui.fail.points_short", "ui.board.shuffling", "ui.hint.idle",
-	"ui.combo.1", "ui.combo.2", "ui.combo.3", "ui.play"]
+	"ui.combo.1", "ui.combo.2", "ui.combo.3", "ui.play",
+	# M2 booster bar, whip target mode, special names
+	"booster.chokha_whip", "booster.mountain_wind", "ui.booster.pick_target", "ui.booster.none_left",
+	"ui.cancel", "special.line", "special.qvevri_bomb", "special.mimino", "special.tamada"]
 
 
 func test_rules_load_without_errors() -> void:
 	var r := DataLoader.load_rules()
 	assert_true(r.is_valid(), str(r.errors))
-	assert_false(r.feature_specials, "M1 ships with specials off")
+	assert_true(r.feature_specials and r.feature_boosters and r.feature_blockers,
+			"M2 ships with every gate on (M1 behaviour is pinned per game in tests)")
+	assert_eq(r.vine_cap_default, 8)
+	assert_true(r.vine_cut_score > 0 and r.ingredient_max_on_board_default > 0)
 	assert_eq(r.rules_version, "0.2")
 
 
@@ -22,19 +28,41 @@ func test_rules_missing_key_is_reported() -> void:
 	assert_false(r.is_valid())
 
 
+## Every round_NN.json under data/levels (what the designer's validator checks) is in the level
+## list, in journey order, and valid with the shipped rules.
 func test_all_level_files_valid() -> void:
 	var levels := DataLoader.list_levels()
-	assert_eq(levels.size(), 10)
+	assert_true(levels.size() >= 14, "10 M1 levels + the M2 obstacle levels")
+	var listed: Array = []
+	for entry in levels:
+		listed.append(entry["path"])
+	var on_disk := _level_files("res://data/levels")
+	on_disk.sort()
+	var sorted_listed := listed.duplicate()
+	sorted_listed.sort()
+	assert_eq(sorted_listed, on_disk, "every level file is reachable from regions.json")
 	for entry in levels:
 		var lv := DataLoader.load_level(entry["path"], H.rules())
 		assert_true(lv.is_valid(), "%s: %s" % [entry["path"], str(lv.errors)])
 		assert_eq(lv.id, "%s.%s.%02d" % [entry["region"], entry["city"], entry["round"]])
 
 
+func _level_files(dir_path: String) -> Array:
+	var out: Array = []
+	for sub in DirAccess.get_directories_at(dir_path):
+		out.append_array(_level_files(dir_path.path_join(sub)))
+	for f in DirAccess.get_files_at(dir_path):
+		if f.begins_with("round_") and f.ends_with(".json"):
+			out.append(dir_path.path_join(f))
+	return out
+
+
 func test_level_rejects_m2_content_while_features_off() -> void:
+	var m1 := H.rules().with_features(false, false, false)
 	var d := H.level_dict(5, 5, [1, 2, 3], 1)
 	d["board"]["grid"] = ["??a??", "?????", "?????", "?????", "?????"]
-	assert_false(LevelData.from_dict(d, H.rules()).is_valid())
+	assert_false(LevelData.from_dict(d, m1).is_valid())
+	assert_true(LevelData.from_dict(d, H.rules_m2()).is_valid())
 	d = H.level_dict(5, 5, [1, 2, 3], 1, {"format_version": 1})
 	assert_false(LevelData.from_dict(d, H.rules()).is_valid())
 
@@ -104,9 +132,15 @@ func test_motion_json_has_every_contract_key() -> void:
 	for path in ["swap.ms", "swap_reject.ms", "clear.ms", "clear.stagger_ms", "fall.ms_per_cell",
 			"fall.min_ms", "fall.bounce_px", "fall.bounce_ms", "cascade_step_pause_ms", "shuffle.ms",
 			"hint.pulse_ms", "hint.scale", "score_popup.ms", "score_popup.rise_px",
-			"result_popup_delay_ms", "reduce_motion.time_scale"]:
+			"result_popup_delay_ms", "reduce_motion.time_scale",
+			"special.created_ms", "special.activate_ms", "special.flash_ms", "special.falcon_flight_ms",
+			"special.convert_ms", "special.label_ms", "special.label_rise_px", "special.created_pop_scale",
+			"combo.ms", "blocker.hit_ms", "blocker.clear_ms", "blocker.hit_scale", "booster.whip_ms",
+			"obstacle.vine_grow_ms", "obstacle.vine_cut_ms", "obstacle.telegraph_pulse_ms",
+			"obstacle.telegraph_alpha_min", "obstacle.ingredient_bounce_px", "obstacle.ingredient_exit_ms"]:
 		m.num(path)
-	for path in ["swap.ease", "swap_reject.ease", "clear.ease", "fall.ease", "spawn.ease", "shuffle.ease"]:
+	for path in ["swap.ease", "swap_reject.ease", "clear.ease", "fall.ease", "spawn.ease", "shuffle.ease",
+			"special.ease", "obstacle.ease"]:
 		m.trans_type(path)
 	assert_eq(m.warnings.size(), 0, str(m.warnings))
 

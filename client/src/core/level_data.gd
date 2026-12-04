@@ -1,11 +1,19 @@
 class_name LevelData
 extends RefCounted
-## Typed, validated view of one level file (docs/design/level-format.md v2).
+## Typed, validated view of one level file (docs/design/level-format.md v3; v2 files read as before).
 ## JSON numbers arrive as floats; everything is normalised to int here.
 ## The designer's validate_levels.py is the full validator; this checks what the client relies on.
 
-const FORMAT_VERSION: int = 2
-const RESERVED_SPAWN_KEYS: Array[String] = ["goal_bias", "ingredients"]
+## The format versions this client implements (level-format.md S-23: v3 = obstacles.md content).
+const FORMAT_VERSIONS: Array[int] = [2, 3]
+const FORMAT_VERSION: int = 3
+const RESERVED_SPAWN_KEYS: Array[String] = ["goal_bias"]
+const INGREDIENT_CHARS := "ijk"
+const ITEM_MAX: int = 3
+const BLOCKER_GOALS: Array[String] = ["floor", "crate", "lock", "vine"]
+const GOAL_TYPES: Array[String] = ["score", "collect_tile", "clear_blocker", "drop_ingredient", "vine_limit"]
+
+var format_version: int = 0
 
 var id: String = ""
 var region: String = ""
@@ -31,10 +39,18 @@ var has_tutorial_hint: bool = false
 var tutorial_id: String = ""
 var tutorial_hint_from: Vector2i = Vector2i.ZERO
 var tutorial_hint_to: Vector2i = Vector2i.ZERO
-## M2 content: preset specials, floor layers, locks. Rejected while the features are off (S-20).
+## M2 content: preset specials ({x, y, kind, special}), floor layers (grid of '.' / 1..3),
+## locks, and crates in `grid` (a/b/c). Rejected while the features are off (S-20).
 var pieces: Array[Dictionary] = []
 var floor_grid: PackedStringArray = PackedStringArray()
 var locks: Array[Vector2i] = []
+## v3 (obstacles.md): Grapevine start cells (R-230) and cap (-1 = not given; R-235).
+var vines: Array[Vector2i] = []
+var vine_cap: int = -1
+## v3: spawn.ingredients present (R-217). Entries {after_move, x, item}; ing_max -1 = default.
+var has_ing_spawn: bool = false
+var ing_schedule: Array[Dictionary] = []
+var ing_max: int = -1
 var errors: PackedStringArray = PackedStringArray()
 
 
@@ -49,8 +65,9 @@ func is_valid() -> bool:
 
 
 func _parse(d: Dictionary, rules: RulesConfig) -> void:
-	if int(d.get("format_version", -1)) != FORMAT_VERSION:
-		errors.append("format_version must be %d" % FORMAT_VERSION)
+	format_version = int(d.get("format_version", -1))
+	if not FORMAT_VERSIONS.has(format_version):
+		errors.append("format_version must be one of %s" % str(FORMAT_VERSIONS))
 	id = str(d.get("id", ""))
 	region = str(d.get("region", ""))
 	city = str(d.get("city", ""))
@@ -117,6 +134,18 @@ func _parse(d: Dictionary, rules: RulesConfig) -> void:
 		floor_grid.append(str(row))
 	for lk in blk.get("locks", []):
 		locks.append(_cell(lk))
+	for v in blk.get("vines", []):
+		vines.append(_cell(v))
+	if blk.has("vine_cap"):
+		vine_cap = int(blk["vine_cap"])
+	if spawn.has("ingredients"):
+		var si: Dictionary = spawn["ingredients"]
+		has_ing_spawn = true
+		for e in si.get("schedule", []):
+			ing_schedule.append({"after_move": int(e.get("after_move", 0)), "x": int(e.get("x", -1)),
+					"item": int(e.get("item", 0))})
+		if si.has("max_on_board"):
+			ing_max = int(si["max_on_board"])
 	for p in d.get("pieces", []):
 		pieces.append({"x": int(p["x"]), "y": int(p["y"]), "kind": int(p.get("kind", 0)),
 				"special": str(p["special"])})
@@ -129,11 +158,125 @@ func _parse(d: Dictionary, rules: RulesConfig) -> void:
 		errors.append("blockers present while features.blockers is false (S-20)")
 	if not rules.feature_specials and not pieces.is_empty():
 		errors.append("preset pieces present while features.specials is false (S-20)")
+	var v3 := uses_v3()
+	if v3 and format_version != 3:
+		errors.append("ingredients / Grapevine / drop_ingredient / vine_limit need format_version 3 (S-23)")
+	if v3 and not rules.feature_blockers:
+		errors.append("ingredients and vines present while features.blockers is false (S-20)")
+	_check_m2_content(rules)
+	_check_v3_content(rules)
+
+
+## The M2 fields the client relies on (level-format.md S-04..S-06); the designer's validator
+## remains the full check.
+func _check_m2_content(rules: RulesConfig) -> void:
+	if not floor_grid.is_empty():
+		if floor_grid.size() != rows:
+			errors.append("blockers.floor must have %d rows (S-04)" % rows)
+		for y in mini(floor_grid.size(), rows):
+			var row := floor_grid[y]
+			if row.length() != cols:
+				errors.append("blockers.floor row %d must have %d columns (S-04)" % [y, cols])
+				continue
+			for x in cols:
+				var ch := row[x]
+				if ch == ".":
+					continue
+				if not ch.is_valid_int() or int(ch) < 1 or int(ch) > rules.floor_max_hp:
+					errors.append("blockers.floor (%d,%d) must be . or 1..%d (S-04)" % [x, y, rules.floor_max_hp])
+				elif y < grid.size() and grid[y][x] == ".":
+					errors.append("blockers.floor (%d,%d) on a hole (S-04)" % [x, y])
+	var seen: Dictionary = {}
+	for lk in locks:
+		if not _in_grid(lk) or not ("?123456".contains(grid[lk.y][lk.x])):
+			errors.append("lock (%d,%d) must be on a ? or fixed-tile cell (S-05)" % [lk.x, lk.y])
+		if seen.has(lk):
+			errors.append("duplicate lock (%d,%d) (S-05)" % [lk.x, lk.y])
+		seen[lk] = true
+	for p in pieces:
+		var c := Vector2i(int(p["x"]), int(p["y"]))
+		var sp: String = p["special"]
+		if not Piece.SPECIALS.has(sp):
+			errors.append("preset piece (%d,%d): unknown special '%s' (S-06)" % [c.x, c.y, sp])
+		if not _in_grid(c) or grid[c.y][c.x] != "?":
+			errors.append("preset piece (%d,%d) must be on a ? cell (S-06)" % [c.x, c.y])
+		if sp == Piece.BURST:
+			if int(p["kind"]) != 0:
+				errors.append("preset color_burst (%d,%d) has no kind (S-06)" % [c.x, c.y])
+		elif not tile_pool.has(int(p["kind"])):
+			errors.append("preset piece (%d,%d) kind must be in tile_pool (S-06)" % [c.x, c.y])
+
+
+## Does the file use any v3 feature (S-23)?
+func uses_v3() -> bool:
+	if has_ing_spawn or not vines.is_empty() or vine_cap >= 0:
+		return true
+	for row in grid:
+		for ch in row:
+			if INGREDIENT_CHARS.contains(ch):
+				return true
+	for g in goals:
+		if g["type"] in ["drop_ingredient", "vine_limit"]:
+			return true
+		if g["type"] == "clear_blocker" and g.get("blocker", "") == "vine":
+			return true
+	return false
+
+
+## The v3 fields the client relies on (S-25, S-26, S-30 basics, goal shapes); the designer's
+## validator remains the full check.
+func _check_v3_content(rules: RulesConfig) -> void:
+	for g in goals:
+		var t: String = g["type"]
+		if not GOAL_TYPES.has(t):
+			errors.append("unknown goal type '%s'" % t)
+		elif t == "clear_blocker" and not BLOCKER_GOALS.has(str(g.get("blocker", ""))):
+			errors.append("clear_blocker: unknown blocker '%s'" % str(g.get("blocker", "")))
+		elif t == "drop_ingredient" and g.has("item") and (int(g["item"]) < 1 or int(g["item"]) > ITEM_MAX):
+			errors.append("drop_ingredient.item must be 1..%d" % ITEM_MAX)
+		elif t == "vine_limit":
+			if not g.has("max"):
+				errors.append("vine_limit needs max")
+			elif vines.is_empty():
+				errors.append("vine_limit needs blockers.vines (S-30)")
+	var seen: Dictionary = {}
+	for v in vines:
+		if not _in_grid(v) or not ("?123456".contains(grid[v.y][v.x])):
+			errors.append("vine (%d,%d) must be on a ? or fixed-tile cell (S-25)" % [v.x, v.y])
+		if seen.has(v) or locks.has(v):
+			errors.append("vine (%d,%d) overlaps another vine or a lock (S-25)" % [v.x, v.y])
+		seen[v] = true
+	if vine_cap >= 0 and vines.is_empty():
+		errors.append("vine_cap without blockers.vines (S-25)")
+	if not vines.is_empty() and vines.size() > effective_vine_cap(rules):
+		errors.append("%d initial vines exceed vine_cap %d (S-25)" % [vines.size(), effective_vine_cap(rules)])
+	for e in ing_schedule:
+		var x: int = e["x"]
+		if x < 0 or x >= cols:
+			errors.append("spawn.ingredients: column %d outside the board (S-26)" % x)
+		if int(e["item"]) < 1 or int(e["item"]) > ITEM_MAX:
+			errors.append("spawn.ingredients: item must be 1..%d" % ITEM_MAX)
+		if int(e["after_move"]) < 0:
+			errors.append("spawn.ingredients: after_move must be >= 0")
+	if has_ing_spawn and ing_max == 0:
+		errors.append("spawn.ingredients.max_on_board must be >= 1")
+
+
+func effective_vine_cap(rules: RulesConfig) -> int:
+	return vine_cap if vine_cap >= 0 else rules.vine_cap_default
+
+
+func effective_ing_max(rules: RulesConfig) -> int:
+	return ing_max if ing_max >= 0 else rules.ingredient_max_on_board_default
+
+
+func _in_grid(c: Vector2i) -> bool:
+	return c.y >= 0 and c.y < grid.size() and c.x >= 0 and c.x < grid[c.y].length()
 
 
 static func _normalise_goal(g: Dictionary) -> Dictionary:
 	var out: Dictionary = {"type": str(g.get("type", ""))}
-	for key in ["target", "kind", "count"]:
+	for key in ["target", "kind", "count", "item", "max"]:
 		if g.has(key):
 			out[key] = int(g[key])
 	if g.has("blocker"):

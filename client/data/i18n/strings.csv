@@ -85,6 +85,8 @@ booster.chokha_whip,მათრახი,Chokha Whip,Optional longer flavour na
 booster.chokha_whip.desc,ერთ არჩეულ ფიგურას აქრობს. სვლა არ იხარჯება.,Removes one piece you choose. Costs no move.,needs native proofread.
 booster.mountain_wind,მთის ქარი,Mountain Wind,
 booster.mountain_wind.desc,დაფას ურევს. სვლა არ იხარჯება.,Shuffles the board. Costs no move.,
+ui.booster.pick_target,"შეეხე ფიგურას, რომელიც უნდა გაქრეს.",Tap the piece you want to remove.,"Chokha Whip target-mode banner (UX S07/F07). UNVERIFIED: added by game-developer, needs cultural-lead copy and native proofread."
+ui.booster.none_left,ეს დამხმარე აღარ გაქვს.,You have none of this helper left.,"Tap on an empty booster slot (UX F07). UNVERIFIED: added by game-developer, needs cultural-lead copy and native proofread."
 obstacle.grapevine,ვაზი,Grapevine,"Kakheti. Art: no wine, no cross-shaped vine."
 obstacle.clay_qvevri,თიხის ქვევრი,Clay Qvevri,"Kartli. Empty clay jar; breaks into shards, no liquid."
 obstacle.river_cobblestone,რიყის ქვა,River Cobblestone,Mtskheta-Mtianeti.

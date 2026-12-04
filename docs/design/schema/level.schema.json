@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "level.schema.json",
-  "title": "Level (format_version 2)",
-  "description": "A Match-3 level. Pure data: no code, no player-facing text (the game is Georgian only; all text lives in the string table). Semantic rules JSON Schema cannot express are S-01..S-22 in docs/design/level-format.md, enforced by docs/design/tools/validate_levels.py. Files live at client/data/levels/<region>/<city>/round_NN.json.",
+  "title": "Level (format_version 2 or 3)",
+  "description": "A Match-3 level. Pure data: no code, no player-facing text (the game is Georgian only; all text lives in the string table). Semantic rules JSON Schema cannot express are S-01..S-30 in docs/design/level-format.md, enforced by docs/design/tools/validate_levels.py. Files live at client/data/levels/<region>/<city>/round_NN.json.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,7 +22,11 @@
   ],
   "properties": {
     "format_version": {
-      "const": 2
+      "description": "2 = M1/M2 wave-0 content; 3 = adds ingredients, Grapevine and the goals drop_ingredient / vine_limit (obstacles.md). A file that uses a v3 feature must say 3 (S-23).",
+      "enum": [
+        2,
+        3
+      ]
     },
     "id": {
       "description": "'<region>.<city>.<NN>' = region slug, city slug, round zero-padded to 2. Equals the path.",
@@ -107,6 +111,20 @@
           "items": {
             "$ref": "#/definitions/cell"
           }
+        },
+        "vines": {
+          "description": "v3. Cells whose starting tile is covered by a Grapevine (R-230). Each must be a '?' or fixed-tile cell.",
+          "type": "array",
+          "maxItems": 24,
+          "items": {
+            "$ref": "#/definitions/cell"
+          }
+        },
+        "vine_cap": {
+          "description": "v3. Maximum number of vines on the board; the spread stops at the cap (R-235). Default rules.json obstacles.vine_cap_default.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
         }
       }
     },
@@ -277,8 +295,51 @@
           "type": "object"
         },
         "ingredients": {
-          "description": "RESERVED for M2 (ingredient spawning for drop rounds). Must be absent until specified (S-19).",
-          "type": "object"
+          "description": "v3. Scheduled ingredient spawns (R-217). Each entry enters as the topmost refilled piece of column x once 'after_move' swaps have been made.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schedule"
+          ],
+          "properties": {
+            "schedule": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "after_move",
+                  "x",
+                  "item"
+                ],
+                "properties": {
+                  "after_move": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "item": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  }
+                }
+              }
+            },
+            "max_on_board": {
+              "description": "Scheduled spawns wait while this many ingredients are on the board. Default rules.json obstacles.ingredient_max_on_board_default.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            }
+          }
         }
       }
     },
@@ -334,13 +395,13 @@
           "maximum": 9
         },
         "grid": {
-          "description": "Rows top to bottom. '.' hole, '?' random tile, '1'..'6' fixed tile of that kind, 'a' 'b' 'c' crate with 1 / 2 / 3 hit points.",
+          "description": "Rows top to bottom. '.' hole, '?' random tile, '1'..'6' fixed tile of that kind, 'a' 'b' 'c' crate with 1 / 2 / 3 hit points (b = Clay Qvevri), 'i' 'j' 'k' ingredient item 1 / 2 / 3 (v3).",
           "type": "array",
           "minItems": 4,
           "maxItems": 9,
           "items": {
             "type": "string",
-            "pattern": "^[.?1-6abc]{4,8}$"
+            "pattern": "^[.?1-6abcijk]{4,8}$"
           }
         }
       }
@@ -386,8 +447,10 @@
               "enum": [
                 "floor",
                 "crate",
-                "lock"
-              ]
+                "lock",
+                "vine"
+              ],
+              "description": "'vine' is v3 (R-242): omit count = cut back every vine, the target grows with each spread."
             },
             "count": {
               "description": "Omit = all blockers of that kind present at start.",
@@ -413,6 +476,50 @@
               "type": "integer",
               "minimum": 100,
               "maximum": 1000000
+            }
+          }
+        },
+        {
+          "title": "drop_ingredient",
+          "description": "v3 (R-218). Bring ingredients to the bottom row. Omit count = all that exist (initial + scheduled); omit item = any item.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "drop_ingredient"
+            },
+            "item": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          }
+        },
+        {
+          "title": "vine_limit",
+          "description": "v3 (R-243). A condition, not a counter: complete while at most 'max' vines are on the board.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "max"
+          ],
+          "properties": {
+            "type": {
+              "const": "vine_limit"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 23
             }
           }
         }

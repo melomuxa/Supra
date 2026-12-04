@@ -28,7 +28,7 @@
     3,
     4
   ],
-  "moves": 25,
+  "moves": 21,
   "goals": [
     {
       "type": "score",
@@ -36,8 +36,8 @@
     }
   ],
   "stars": {
-    "two": 4500,
-    "three": 5000
+    "two": 4640,
+    "three": 5340
   },
   "tutorial": {
     "id": "ftue_swap",
@@ -55,11 +55,11 @@
   "design": {
     "target_pass_rate": 0.95,
     "bot_pass_rate": {
-      "random": 0.67,
-      "casual": 0.94,
+      "random": 0.79,
+      "casual": 0.95,
       "mixed": 1.0,
       "greedy": 1.0
     },
-    "notes": "rules 0.2, specials off (M1). Bot sweep 100 seeds (greedy 40): pass@seed casual 0.91 vs sweep 0.94; casual avg moves left 7.8; casual with specials on 0.98 (M2 makes it easier: retune then)."
+    "notes": "rules 0.3, retuned for specials ON (M2, wave 1). Bot sweep 100 seeds: casual 0.95 (pass@seed 0.89), casual avg moves left 8.0; specials OFF (M1 build): random 0.55 casual 0.77 mixed 1.00 greedy 1.00. Stars = casual-on winning-score median / 85th percentile. Was moves 25, seed 1001, stars 4500/5000 (specials-off tuning)."
   }
 }

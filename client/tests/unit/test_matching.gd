@@ -116,10 +116,11 @@ func test_T101_shape_priority_without_squares() -> void:
 
 func test_T102_m1_gate_squares_and_specials_off() -> void:
 	var sq: Array[String] = ["3 4 3 4 3", "4 1 1 3 4", "2 1 2 1 2", "3 4 3 4 3", "4 3 4 3 4"]
-	var g := H.from_ascii(sq)
+	var m1 := {"specials": false, "boosters": false, "blockers": false}
+	var g := H.from_ascii(sq, {"features": m1})
 	assert_eq(g.swap_reason(Vector2i(3, 2), Vector2i(2, 2)), "no_match", "a 2x2 is not a match in M1")
 	g = H.from_ascii(["1 1 3 1 2", "3 4 1 4 3", "4 3 4 3 4", "3 4 3 4 3", "4 3 4 3 4"],
-			{"script": [2, 3, 4, 2, 2, 3, 4, 2, 2, 3, 4, 2]})
+			{"script": [2, 3, 4, 2, 2, 3, 4, 2, 2, 3, 4, 2], "features": m1})
 	var e := g.swap(Vector2i(2, 1), Vector2i(2, 0))
 	assert_eq(H.ev(e, "special_created").size(), 0)
 	assert_null(H.ev(e, "matched")[0]["groups"][0]["creates"])

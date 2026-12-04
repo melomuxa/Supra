@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Validate level files (format v2): JSON Schema + semantic rules S-01..S-22 (level-format.md).
+"""Validate level files (format v2 and v3): JSON Schema + semantic rules S-01..S-30 (level-format.md).
 
-    python3 docs/design/tools/validate_levels.py [files...]     (default: client/data/levels/*/*/round_*.json)
+    python3 docs/design/tools/validate_levels.py [--m2] [files...]
+        default files: client/data/levels/*/*/round_*.json and client/data/levels_m2/*/*/round_*.json
+        --m2 (and every file under levels_m2/) validates as if rules.json features were all on.
 
 Uses `jsonschema` if it is installed; otherwise a built-in minimal JSON Schema
 (draft-07 subset) validator. The fallback raises on any schema keyword it does not
@@ -18,6 +20,7 @@ sys.path.insert(0, HERE)
 SCHEMA_PATH = os.path.join(HERE, "..", "schema", "level.schema.json")
 DATA = os.path.join(HERE, "..", "..", "..", "client", "data")
 LEVELS_GLOB = os.path.join(DATA, "levels", "*", "*", "round_*.json")
+LEVELS_M2_GLOB = os.path.join(DATA, "levels_m2", "*", "*", "round_*.json")   # M2 demo levels (not in the client list)
 
 # ------------------------------------------------------------------ mini JSON Schema
 ANNOTATIONS = {"$schema", "$id", "title", "description", "default", "examples", "$comment", "definitions"}
@@ -115,8 +118,10 @@ def schema_errors(level, schema):
 
 
 # ------------------------------------------------------------------ semantic rules
-def semantic_errors(lv, path=None):
+def semantic_errors(lv, path=None, m2=False):
     from sim import Game, K
+    m2 = m2 or bool(path and "levels_m2" in os.path.normpath(path).split(os.sep))
+    ob = K.get("obstacles", {})
     errs = []
     with open(os.path.join(DATA, "regions.json")) as f:
         reg = json.load(f)
@@ -182,10 +187,11 @@ def semantic_errors(lv, path=None):
             errs.append("S-06 %s at (%d,%d) needs a kind in tile_pool" % (p["special"], x, y))
     # S-07
     n_crate = sum(r.count("a") + r.count("b") + r.count("c") for r in grid)
-    present = {"floor": n_floor, "crate": n_crate, "lock": len(locks)}
+    vines = lv.get("blockers", {}).get("vines", [])
+    present = {"floor": n_floor, "crate": n_crate, "lock": len(locks), "vine": len(vines)}
     kinds_seen = set()
     for g in lv["goals"]:
-        key = (g["type"], g.get("kind"), g.get("blocker"))
+        key = (g["type"], g.get("kind"), g.get("blocker"), g.get("item"))
         if key in kinds_seen:
             errs.append("S-07 duplicate goal %r" % (key,))
         kinds_seen.add(key)
@@ -218,20 +224,20 @@ def semantic_errors(lv, path=None):
             errs.append("S-18 spawn.weights must have one entry per tile_pool kind")
         if any(not K["weights"]["min"] <= v <= K["weights"]["max"] for v in w):
             errs.append("S-18 spawn.weights outside rules.json weights range")
-    # S-19 reserved fields
+    # S-19 reserved fields (spawn.ingredients was specified in v3: obstacles.md R-217)
     for key, val in (("spawn.goal_bias", lv.get("spawn", {}).get("goal_bias")),
-                     ("spawn.ingredients", lv.get("spawn", {}).get("ingredients")),
                      ("assist", lv.get("assist"))):
         if val is not None:
             errs.append("S-19 %s is reserved for M2 and must be absent" % key)
     # S-20 milestone feature gates
-    if not K["features"]["blockers"] and (n_crate or n_floor or locks):
+    if not (K["features"]["blockers"] or m2) and (n_crate or n_floor or locks):
         errs.append("S-20 blockers are not enabled in rules.json features")
-    if not K["features"]["specials"] and lv.get("pieces"):
+    if not (K["features"]["specials"] or m2) and lv.get("pieces"):
         errs.append("S-20 preset special pieces need features.specials")
     # S-22 score rounds: exactly one score goal (owner spec section 3)
     if lv["round_type"] == "score" and [g["type"] for g in lv["goals"]] != ["score"]:
         errs.append("S-22 a score round has exactly one goal, of type score")
+    errs += obstacle_errors(lv, K, ob, m2, n_crate, vines, locks, playable)
     # S-10 / S-09 need the reference generation
     if errs:
         return errs
@@ -265,10 +271,105 @@ def semantic_errors(lv, path=None):
     return errs
 
 
+def obstacle_errors(lv, K, ob, m2, n_crate, vines, locks, playable):
+    """S-23..S-30: format v3 content (obstacles.md): ingredients, Grapevine, new goals, round shape."""
+    errs = []
+    b = lv["board"]
+    cols, rows, grid = b["cols"], b["rows"], b["grid"]
+    bl = lv.get("blockers", {})
+    sched = lv.get("spawn", {}).get("ingredients", {}).get("schedule", [])
+    ing_cells = [(x, y, "ijk".index(ch) + 1) for y, r in enumerate(grid) for x, ch in enumerate(r) if ch in "ijk"]
+    goals = lv["goals"]
+    uses_v3 = bool(ing_cells or vines or "vine_cap" in bl or sched or any(
+        g["type"] in ("drop_ingredient", "vine_limit")
+        or (g["type"] == "clear_blocker" and g["blocker"] == "vine") for g in goals))
+    # S-23 version gate, S-20 feature gate
+    if uses_v3 and lv["format_version"] != 3:
+        errs.append("S-23 ingredients / Grapevine / drop_ingredient / vine_limit need format_version 3")
+    if uses_v3 and not (K["features"]["blockers"] or m2):
+        errs.append("S-20 ingredients and vines need rules.json features.blockers")
+    # S-24 every crate (Qvevri) touches a non-crate playable cell, so a clear next to it can happen
+    for y, r in enumerate(grid):
+        for x, ch in enumerate(r):
+            if ch in "abc":
+                nb = [grid[ny][nx] for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+                      if 0 <= nx < cols and 0 <= ny < rows]
+                if not any(c not in ".abc" for c in nb):
+                    errs.append("S-24 crate at (%d,%d) has no non-crate playable neighbour" % (x, y))
+    # S-25 Grapevine
+    if vines:
+        seen = set()
+        lockset = {(l["x"], l["y"]) for l in locks}
+        for v in vines:
+            c = (v["x"], v["y"])
+            if not (0 <= c[0] < cols and 0 <= c[1] < rows) or grid[c[1]][c[0]] not in "?123456":
+                errs.append("S-25 vine at (%d,%d) must sit on '?' or a fixed tile" % c)
+                continue
+            if c in seen or c in lockset or any((p["x"], p["y"]) == c for p in lv.get("pieces", [])):
+                errs.append("S-25 vine at (%d,%d) overlaps another vine/lock/preset piece" % c)
+            seen.add(c)
+            nb = [grid[ny][nx] for nx, ny in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1))
+                  if 0 <= nx < cols and 0 <= ny < rows]
+            if not any(ch in "?123456" for ch in nb):
+                errs.append("S-25 vine at (%d,%d) has no tile neighbour, it could never be cut" % c)
+        cap = bl.get("vine_cap", ob.get("vine_cap_default", 8))
+        if len(vines) > cap:
+            errs.append("S-25 %d initial vines exceed vine_cap %d" % (len(vines), cap))
+        lim = playable * ob.get("vine_cap_max_pct", 25) // 100
+        if cap > lim:
+            errs.append("S-25 vine_cap %d exceeds %d%% of the %d playable cells (%d): the level could become unwinnable"
+                        % (cap, ob.get("vine_cap_max_pct", 25), playable, lim))
+    elif "vine_cap" in bl:
+        errs.append("S-25 vine_cap without blockers.vines")
+    # S-26 ingredient geometry: single-segment columns, nothing starts on the exit row
+    cols_used = {x for x, _, _ in ing_cells} | {e["x"] for e in sched}
+    for x in sorted(cols_used):
+        if not 0 <= x < cols:
+            errs.append("S-26 ingredient column %d is outside the board" % x)
+            continue
+        ys = [y for y in range(rows) if grid[y][x] != "."]
+        if not ys or ys[-1] - ys[0] + 1 != len(ys):
+            errs.append("S-26 column %d is split by a hole: ingredients need one segment per column" % x)
+    for x, y, it in ing_cells:
+        if y == rows - 1 or (y + 1 < rows and grid[y + 1][x] == "."):
+            errs.append("S-26 ingredient at (%d,%d) starts on its exit (bottom) cell" % (x, y))
+    for e in sched:
+        if e["after_move"] > lv["moves"]:
+            errs.append("S-26 scheduled ingredient after_move %d is beyond the %d moves" % (e["after_move"], lv["moves"]))
+    # S-27 drop goals are satisfiable from the supply
+    for g in goals:
+        if g["type"] != "drop_ingredient":
+            continue
+        it = g.get("item")
+        have = sum(1 for _, _, i in ing_cells if it in (None, i)) + sum(1 for e in sched if it in (None, e["item"]))
+        if have == 0:
+            errs.append("S-27 drop_ingredient goal but no matching ingredient is ever on the board")
+        elif g.get("count", have) > have:
+            errs.append("S-27 drop_ingredient count %d > %d ingredients supplied" % (g["count"], have))
+    # S-28 / S-29 round shape (owner spec section 3)
+    types = {g["type"] + (":" + g["blocker"] if g["type"] == "clear_blocker" else "") for g in goals}
+    rt = lv["round_type"]
+    if rt == "drop" and "drop_ingredient" not in types:
+        errs.append("S-28 a drop round needs a drop_ingredient goal")
+    if rt == "clear" and not any(t.startswith(("clear_blocker", "drop_ingredient", "vine_limit")) for t in types):
+        errs.append("S-29 a clear round needs a clear_blocker, drop_ingredient or vine_limit goal")
+    # S-30 vine_limit
+    for g in goals:
+        if g["type"] == "vine_limit":
+            cap = bl.get("vine_cap", ob.get("vine_cap_default", 8))
+            if not vines:
+                errs.append("S-30 vine_limit needs blockers.vines")
+            elif g["max"] >= cap:
+                errs.append("S-30 vine_limit.max %d must be below vine_cap %d" % (g["max"], cap))
+    return errs
+
+
 def main(argv):
     with open(SCHEMA_PATH) as f:
         schema = json.load(f)
-    files = argv or sorted(glob.glob(LEVELS_GLOB))
+    m2 = "--m2" in argv
+    argv = [a for a in argv if a != "--m2"]
+    files = argv or sorted(glob.glob(LEVELS_GLOB)) + sorted(glob.glob(LEVELS_M2_GLOB))
     bad = 0
     try:
         import jsonschema  # noqa: F401
@@ -282,7 +383,7 @@ def main(argv):
             lv = json.load(f)
         errs = schema_errors(lv, schema)
         if not errs:
-            errs = semantic_errors(lv, path)
+            errs = semantic_errors(lv, path, m2)
             if lv["id"] in ids:
                 errs.append("duplicate id " + lv["id"])
             ids.add(lv["id"])

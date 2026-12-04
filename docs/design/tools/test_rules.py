@@ -740,7 +740,7 @@ class TestV02(unittest.TestCase):
     def test_T120_hint_is_pure_and_deterministic(self):
         lv = {"id": "t", "seed": 41, "board": {"cols": 8, "rows": 9, "grid": ["????????"] * 9},
               "tile_pool": [1, 2, 3, 4, 5], "moves": 20, "goals": [{"type": "score", "target": 9999}]}
-        g = Game(lv, record=False)
+        g = Game(lv, record=False, specials=False)
         s0, m0, board0, ev0 = g.fill_rng.s, g.misc_rng.s, g.ascii(), g.moves_left
         h = g.hint()
         self.assertEqual(h, g.hint())
@@ -777,6 +777,375 @@ class TestV02(unittest.TestCase):
         self.assertTrue(g.has_valid_move() and not g.find_runs())
         g.status = "lost"
         self.assertEqual(ev(g.wind(), "booster_rejected")[0]["booster"], "wind")
+
+
+# ---------------------------------------------------------------- obstacles.md (M2 wave 1)
+def SCRIPT():
+    return [(i % 4) + 1 for i in range(400)]
+
+
+def vine_game(vine_cells=((5, 6),), goals=None, cap=8, script=None, extra=None):
+    """7x7 checker board with two crafted horizontal swaps at the top (rows 0 and 2) and vines
+    at the bottom right: swap (2,0)<->(3,0) and (2,2)<->(3,2) each make a 3-run far from the vines."""
+    toks = {(1, 0): "1", (2, 0): "3", (3, 0): "1", (4, 0): "1",
+            (1, 2): "1", (2, 2): "3", (3, 2): "1", (4, 2): "1"}
+    for c in vine_cells:
+        toks[c] = "%d~" % ((c[0] + 2 * c[1]) % 4 + 1)
+    toks.update(extra or {})
+    return Game.from_ascii(pattern(7, toks), goals=goals, vine_cap=cap, seed=7,
+                           script=script or SCRIPT())
+
+
+class TestObstacles(unittest.TestCase):
+    # ---- Clay Qvevri (R-200..R-203)
+    def test_T200_qvevri_is_a_hp2_crate_from_grid_char_b(self):
+        lv = {"id": "t", "seed": 5, "board": {"cols": 7, "rows": 8,
+              "grid": ["???????"] * 3 + ["???b???"] + ["???????"] * 4},
+              "tile_pool": [1, 2, 3, 4], "moves": 20,
+              "goals": [{"type": "clear_blocker", "blocker": "crate"}]}
+        g = Game(lv, record=False)
+        self.assertEqual((g.piece((3, 3)).hp, g.goals[0]["count"]), (2, 1))
+
+    def test_T201_qvevri_needs_two_separate_steps(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "c2"}),
+                            goals=[{"type": "clear_blocker", "blocker": "crate"}], script=SCRIPT())
+        e1 = g.whip((3, 2))                      # a clear next to it: hp 2 -> 1
+        self.assertEqual([d["hp_after"] for d in ev(e1, "blocker_damaged")], [1])
+        self.assertEqual(g.status, "playing")
+        e2 = g.whip((3, 4))                      # a second clear next to it: destroyed
+        self.assertEqual(len(ev(e2, "blocker_cleared")), 1)
+        self.assertEqual(g.status, "won")
+
+    def test_T202_qvevri_swap_match_next_to_it_hits_once(self):
+        rows = ["2 3 4 2 3", "3 1 2 3 4", "4 1 c2 4 2", "1 4 1 3 4", "2 3 4 2 3"]
+        g = Game.from_ascii(rows, script=SCRIPT(), goals=[{"type": "clear_blocker", "blocker": "crate"}])
+        e = g.swap((0, 3), (1, 3))               # vertical 1-1-1 in column 1, touching the crate
+        self.assertEqual([d["hp_after"] for d in ev(e, "blocker_damaged")], [1])
+        self.assertEqual(g.piece((2, 2)).hp, 1)
+
+    # ---- ingredient / River Cobblestone (R-210..R-219)
+    def test_T210_ingredient_is_not_matchable_but_can_be_swapped_sideways(self):
+        g = Game.from_ascii(pattern(7, {(2, 3): "i1", (3, 3): "i1", (4, 3): "i1"}), script=SCRIPT())
+        self.assertEqual(g.find_runs(), [])
+        self.assertEqual(g.find_squares(), [])
+        self.assertEqual(g.swap_reason((2, 3), (2, 4)), "no_match")      # nothing for the tile to match
+        rows = ["2 3 4 2 3", "3 4 2 3 4", "1 i1 1 2 3", "4 1 3 4 2", "2 3 4 2 3"]
+        g = Game.from_ascii(rows, script=SCRIPT())
+        # the tile 1 at (1,3) moves up into the ingredient's cell and completes 1-1-1 in row 2
+        self.assertIsNone(g.swap_reason((1, 2), (1, 3)))
+        g.swap((1, 2), (1, 3))
+        self.assertEqual(g.turn, 1)
+
+    def test_T211_burst_plus_ingredient_is_rejected(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "*", (4, 3): "i1"}), script=SCRIPT())
+        self.assertEqual(g.swap_reason((3, 3), (4, 3)), "no_match")
+        g = Game.from_ascii(pattern(7, {(3, 3): "2H", (4, 3): "i1"}), script=SCRIPT())
+        self.assertEqual(g.swap_reason((3, 3), (4, 3)), "no_match")
+
+    def test_T212_ingredient_is_immune_to_every_effect_and_to_the_whip(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "i1", (2, 3): "1B"}), script=SCRIPT())
+        self.assertEqual(ev(g.whip((3, 3)), "booster_rejected")[0]["booster"], "whip")
+        e = g.whip((2, 3))                                  # the bomb's 3x3 covers (3, 3)
+        self.assertEqual(len(g.ingredients()), 1)
+        self.assertEqual(ev(e, "ingredient_dropped"), [])
+        g = Game.from_ascii(pattern(7, {(3, 3): "i1", (1, 1): "*", (2, 1): "*"}), script=SCRIPT(),
+                            goals=[{"type": "drop_ingredient"}])
+        g.swap((1, 1), (2, 1))                              # burst+burst hits every cell but not it
+        self.assertEqual(g.status, "won")                   # ... and it falls to the bottom row
+
+    def test_T213_ingredient_exits_on_the_bottom_row_in_event_order(self):
+        g = Game.from_ascii(pattern(7, {(3, 5): "i1"}), script=SCRIPT(),
+                            goals=[{"type": "drop_ingredient", "count": 1},
+                                   {"type": "score", "target": 10 ** 9}])
+        e = g.whip((3, 6))
+        kinds = [x["type"] for x in e]
+        i = kinds.index("ingredient_dropped")
+        self.assertEqual(kinds[i - 1], "tiles_fell")
+        self.assertEqual(kinds[i + 1], "goal_progress")
+        self.assertEqual(e[i]["cell"], [3, 6])
+        self.assertEqual(g.goals[0]["progress"], 1)
+        self.assertFalse(any(g.piece(c).ing for c in g.cells()))
+        self.assertEqual(g.score, P)             # R-214: no score for the drop itself, only the cleared tile
+
+    def test_T214_stacked_ingredients_drop_in_one_gravity_loop(self):
+        g = Game.from_ascii(pattern(7, {(3, 5): "i1", (3, 4): "i2"}), script=SCRIPT(),
+                            goals=[{"type": "drop_ingredient"}])
+        self.assertEqual(g.goals[0]["count"], 2)
+        e = g.whip((3, 6))
+        self.assertEqual([x["item"] for x in ev(e, "ingredient_dropped")], [1, 2])
+        self.assertEqual(g.status, "won")
+
+    def test_T215_drop_goal_by_item(self):
+        g = Game.from_ascii(pattern(7, {(3, 5): "i1", (2, 5): "i2"}), script=SCRIPT(),
+                            goals=[{"type": "drop_ingredient", "item": 2}])
+        self.assertEqual(g.goals[0]["count"], 1)
+        g.whip((3, 6))
+        self.assertEqual(g.goals[0]["progress"], 0)       # item 1 dropped, not counted
+        g.whip((2, 6))
+        self.assertEqual(g.status, "won")
+
+    def test_T216_shuffle_never_moves_an_ingredient(self):
+        g = Game.from_ascii(pattern(7, {(3, 1): "i1", (4, 2): "i2"}), script=SCRIPT())
+        before = {c: g.piece(c).ing for c in g.cells() if g.piece(c).ing}
+        e = g.wind()
+        self.assertEqual({c: g.piece(c).ing for c in g.cells() if g.piece(c).ing}, before)
+        self.assertEqual(ev(e, "shuffled")[0]["mode"], "permute")
+
+    def test_T217_scheduled_spawn_enters_as_the_topmost_refill(self):
+        sched = [{"after_move": 0, "x": 3, "item": 2}]
+        g = Game.from_ascii(pattern(7), script=SCRIPT(), schedule=sched, ing_max=2,
+                            goals=[{"type": "drop_ingredient"}])
+        self.assertEqual(g.goals[0]["count"], 1)          # schedule counts for the default target
+        fill = g.fill_rng.s
+        e = g.whip((3, 6))                                # column 3 refills: topmost new piece = item 2
+        sp = [t for s_ in ev(e, "tiles_spawned") for t in s_["tiles"] if t.get("ingredient")]
+        self.assertEqual([(t["cell"], t["ingredient"], t["kind"]) for t in sp], [([3, 0], 2, 0)])
+        self.assertEqual(g.fill_rng.s, fill)              # script consumed, fill stream untouched
+        self.assertTrue(g.ing_schedule[0]["done"])
+
+    def test_T218_schedule_waits_for_its_move_and_respects_max_on_board(self):
+        sched = [{"after_move": 3, "x": 3, "item": 1}, {"after_move": 0, "x": 4, "item": 1}]
+        g = Game.from_ascii(pattern(7, {(1, 2): "i1"}), script=SCRIPT(), schedule=sched, ing_max=1)
+        g.whip((3, 6))
+        self.assertFalse(g.ing_schedule[0]["done"])       # not due yet (0 swaps made)
+        g.whip((4, 6))
+        self.assertFalse(g.ing_schedule[1]["done"])       # board already holds ing_max = 1
+
+    def test_T219_falcon_unblocks_the_lowest_ingredient(self):
+        g = Game.from_ascii(pattern(7, {(3, 2): "i1", (5, 4): "i1", (1, 1): "1F"}), script=SCRIPT(),
+                            goals=[{"type": "drop_ingredient"}])
+        self.assertEqual(g.falcon_pick(), (5, 5))         # nearest the bottom, the piece right below it
+        g.b[5][5].locked = True                           # a locked piece cannot be removed by one hit
+        self.assertEqual(g.falcon_pick(), (3, 3))         # next ingredient
+        g2 = Game.from_ascii(pattern(7, {(3, 2): "i1", (3, 3): "c2"}), script=SCRIPT(),
+                             goals=[{"type": "drop_ingredient"}])
+        self.assertNotEqual(g2.falcon_pick(), (3, 3))     # hp 2 crate would not free it
+
+    # ---- Grapevine (R-230..R-243)
+    def test_T230_vined_tile_is_not_matchable_swappable_and_falls(self):
+        g = Game.from_ascii(pattern(7, {(1, 3): "1", (2, 3): "1~", (3, 3): "1"}), script=SCRIPT(),
+                            vine_cap=8)
+        self.assertEqual(g.find_runs(), [])                # the vined 1 does not join 1-1
+        self.assertEqual(g.swap_reason((2, 3), (2, 4)), "immovable")
+        self.assertEqual(g.swap_reason((2, 2), (2, 3)), "immovable")
+        vid = g.piece((2, 3)).id
+        g.whip((2, 5))                                     # two cells below: not adjacent, no cut
+        self.assertEqual(g.piece((2, 4)).id, vid)          # it fell one cell and kept its vine
+        self.assertTrue(g.piece((2, 4)).vine)
+
+    def test_T231_telegraph_then_spread_one_turn_later(self):
+        g = vine_game()
+        cands = [(5, 5), (4, 6), (6, 6)]
+        misc = sim.Rng(g.seed ^ sim.K["rng"]["misc_seed_xor"])
+        want1 = cands[misc.rand_int(3)]
+        e1 = g.swap((2, 0), (3, 0))
+        t1 = ev(e1, "vine_telegraph")
+        self.assertEqual([t["cell"] for t in t1], [list(want1)])
+        self.assertEqual(ev(e1, "vine_spread"), [])        # nothing spreads on turn 1
+        self.assertEqual(len(g.vines()), 1)
+        fill = g.fill_rng.s
+        e2 = g.swap((2, 2), (3, 2))                        # no cut this turn
+        sp = ev(e2, "vine_spread")
+        self.assertEqual([s_["cell"] for s_ in sp], [list(want1)])
+        self.assertTrue(g.piece(want1).vine)
+        self.assertEqual(len(g.vines()), 2)
+        self.assertEqual(len(ev(e2, "vine_telegraph")), 1)  # the next target is shown at once
+        self.assertEqual(g.fill_rng.s, fill)                # script refill: the fill stream is untouched
+
+    def test_T232_vine_step_draws_only_from_misc_and_is_deterministic(self):
+        a, b = vine_game(), vine_game()
+        for gm in (a, b):
+            gm.swap((2, 0), (3, 0))
+            gm.swap((2, 2), (3, 2))
+        self.assertEqual(a.ascii(), b.ascii())
+        self.assertEqual(a.sprout, b.sprout)
+        self.assertEqual(a.misc_rng.s, b.misc_rng.s)
+        self.assertNotEqual(a.misc_rng.s, sim.Rng(a.seed ^ sim.K["rng"]["misc_seed_xor"]).s)
+
+    def test_T233_a_cut_this_turn_postpones_the_spread(self):
+        g = vine_game(extra={(5, 5): "4"})
+        g.swap((2, 0), (3, 0))
+        sprout = g.sprout
+        self.assertIsNotNone(sprout)
+        g.vine_cut_turn = False
+        # clear a tile next to the vine with a whip (no turn), then swap: the swap itself cuts nothing,
+        # so cut-ness is injected the way R-238 sets it
+        g.vine_cut_turn = True
+        before = len(g.vines())
+        g._vine_step()
+        self.assertEqual(len(g.vines()), before)           # postponed
+        self.assertEqual(g.sprout, sprout)                 # and the telegraph stays
+        g.vine_cut_turn = False
+        g._vine_step()
+        self.assertEqual(len(g.vines()), before + 1)
+
+    def test_T234_adjacent_clear_cuts_the_vine_and_the_tile_stays(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "2~"}),
+                            goals=[{"type": "clear_blocker", "blocker": "vine"}],
+                            vine_cap=8, script=SCRIPT())
+        self.assertEqual((g.goals[0]["count"], g.vine_total), (1, 1))
+        tile_id = g.piece((3, 3)).id
+        e = g.whip((3, 2))                                  # vacates the cell above the vine
+        cut = [x for x in ev(e, "blocker_cleared") if x["blocker"] == "vine"]
+        self.assertEqual([c["cell"] for c in cut], [[3, 3]])
+        self.assertEqual(g.piece((3, 4)).id if g.piece((3, 4)).id == tile_id else g.piece((3, 3)).id, tile_id)
+        self.assertFalse(any(g.piece(c).vine for c in g.cells()))
+        self.assertEqual(g.status, "won")                   # cut-all goal done, tile still on the board
+
+    def test_T235_special_effect_cuts_without_removing_the_tile_or_counting_it(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "2~", (3, 1): "1H"}),
+                            goals=[{"type": "collect_tile", "kind": 2, "count": 99},
+                                   {"type": "clear_blocker", "blocker": "vine"}],
+                            vine_cap=8, script=SCRIPT())
+        vid = g.piece((3, 3)).id
+        e = g.whip((3, 1))                                  # line_h row 1: its neighbours vacate
+        self.assertFalse(g.piece((3, 3)).vine if g.piece((3, 3)) and g.piece((3, 3)).id == vid else False)
+        # a direct hit: bomb covering the vined cell
+        g = Game.from_ascii(pattern(7, {(3, 3): "2~", (3, 4): "2B"}), vine_cap=8, script=SCRIPT(),
+                            goals=[{"type": "collect_tile", "kind": 2, "count": 99}])
+        vid = g.piece((3, 3)).id
+        g.whip((3, 4))
+        ids = [g.piece(c).id for c in g.cells() if g.piece(c).id == vid]
+        self.assertEqual(len(ids), 1)                       # still on the board
+        self.assertFalse(g.vines())
+
+    def test_T236_cap_stops_the_spread_and_the_telegraph(self):
+        g = vine_game(vine_cells=((5, 6), (4, 6)), cap=2)
+        e = g.swap((2, 0), (3, 0))
+        self.assertEqual(ev(e, "vine_telegraph"), [])
+        e = g.swap((2, 2), (3, 2))
+        self.assertEqual(ev(e, "vine_spread"), [])
+        self.assertEqual(len(g.vines()), 2)
+
+    def test_T237_sprout_is_void_when_its_vines_are_gone(self):
+        g = vine_game()
+        g.swap((2, 0), (3, 0))
+        self.assertIsNotNone(g.sprout)
+        for c in g.vines():
+            g.piece(c).vine = False                         # all adjacent vines removed
+        g._vine_step()
+        self.assertIsNone(g.sprout)
+
+    def test_T238_only_plain_tiles_are_covered(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "2~", (3, 2): "1B", (3, 4): "c2", (2, 3): "i1",
+                                        (4, 3): "1!"}), vine_cap=8, script=SCRIPT())
+        self.assertEqual([c for c in g.cells() if g._spreadable(c)], [])
+
+    def test_T239_whip_removes_vine_and_tile_and_counts_a_cut(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "2~"}),
+                            goals=[{"type": "clear_blocker", "blocker": "vine"}],
+                            vine_cap=8, script=SCRIPT())
+        e = g.whip((3, 3))
+        self.assertEqual(g.status, "won")
+        self.assertEqual(sum(len(c["tiles"]) for c in ev(e, "tiles_cleared")), 1)
+
+    def test_T240_shuffle_and_burst_line_leave_vined_tiles_alone(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "2~", (1, 1): "*", (2, 1): "2H"}), vine_cap=8,
+                            script=SCRIPT())
+        pos = (3, 3)
+        g.wind()
+        self.assertTrue(g.piece(pos).vine and g.piece(pos).kind == 2)
+        g.swap((1, 1), (2, 1))                              # burst + line of kind 2
+        self.assertTrue(all(not (p := g.piece(c)).vine or p.special is None for c in g.cells()))
+
+    def test_T241_falcon_goes_for_a_vine_next_to_the_sprout(self):
+        g = Game.from_ascii(pattern(7, {(1, 1): "2~", (5, 5): "4~", (1, 3): "1F"}),
+                            goals=[{"type": "clear_blocker", "blocker": "vine"}], vine_cap=8,
+                            script=SCRIPT())
+        self.assertEqual(g.falcon_pick(), (1, 1))           # no sprout: first in row-major order
+        g.sprout = (5, 4)
+        self.assertEqual(g.falcon_pick(), (5, 5))           # prefers the vine next to the telegraph
+
+    def test_T242_cut_all_goal_target_grows_with_each_spread(self):
+        g = vine_game(goals=[{"type": "clear_blocker", "blocker": "vine"}])
+        self.assertEqual(g.goals[0]["count"], 1)
+        g.swap((2, 0), (3, 0))
+        e = g.swap((2, 2), (3, 2))
+        self.assertEqual(g.goals[0]["count"], 2)
+        gp = [x for x in ev(e, "goal_progress") if x["goal_type"] == "clear_blocker"]
+        self.assertEqual((gp[-1]["step"], gp[-1]["target"], gp[-1]["completed"]), (0, 2, False))
+
+    def test_T243_vine_limit_is_a_condition_goal(self):
+        g = Game.from_ascii(pattern(7, {(3, 3): "2~", (3, 4): "1~", (3, 5): "4~"}),
+                            goals=[{"type": "vine_limit", "max": 2}], vine_cap=8, script=SCRIPT())
+        self.assertEqual((g.goals[0]["progress"], g.goals[0]["done"]), (3, False))
+        e = g.whip((3, 2))                                  # cuts the vine at (3,3)
+        self.assertEqual(g.status, "won")
+        gp = ev(e, "goal_progress")[0]
+        self.assertEqual((gp["current"], gp["target"], gp["completed"]), (2, 2, True))
+
+    def test_T131_shuffled_event_is_relative_to_the_on_screen_board(self):
+        """R-142/R-143: moves / changes describe on-screen board -> final board, also after failed
+        attempts and for the re-roll fallback."""
+        def check(g):
+            before = {g.piece(c).id: (c, g.piece(c).kind) for c in g.cells()}
+            sh = ev(g.wind(), "shuffled")[0]
+            after = {g.piece(c).id: (c, g.piece(c).kind) for c in g.cells()}
+            self.assertEqual(sorted(before), sorted(after))
+            if sh["mode"] == "permute":
+                moved = {m["id"]: m for m in sh["moves"]}
+                for i, (c, k) in before.items():
+                    if i in moved:
+                        self.assertEqual(tuple(moved[i]["from"]), c)
+                        self.assertEqual(tuple(moved[i]["to"]), after[i][0])
+                    else:
+                        self.assertEqual(c, after[i][0])
+            else:
+                ch = {m["id"]: m for m in sh["changes"]}
+                for i, (c, k) in before.items():
+                    self.assertEqual(after[i][0], c)               # nothing moves in a re-roll
+                    if i in ch:
+                        self.assertEqual((tuple(ch[i]["cell"]), ch[i]["kind"]), (c, after[i][1]))
+                        self.assertNotEqual(k, after[i][1])
+                    else:
+                        self.assertEqual(k, after[i][1])
+            return sh
+        seen_late = False
+        for seed in range(1, 60):
+            lv = {"id": "t", "seed": seed, "board": {"cols": 4, "rows": 5, "grid": ["????"] * 5},
+                  "tile_pool": [1, 2, 3], "moves": 20, "goals": [{"type": "score", "target": 99999}]}
+            sh = check(Game(lv, record=True))
+            seen_late = seen_late or sh.get("attempt", 1) > 1
+        old = sim.K["shuffle_max_attempts"]
+        sim.K["shuffle_max_attempts"] = 0              # force the re-roll fallback
+        try:
+            lv["seed"] = 5
+            self.assertEqual(check(Game(lv, record=True))["mode"], "reroll")
+        finally:
+            sim.K["shuffle_max_attempts"] = old
+
+    def test_T250_soak_m2_demo_levels(self):
+        """Random play over every client/data/levels file: no exception, board stable after every turn,
+        ids unique, vines <= cap, no kind outside the pool, no ingredient left on a bottom cell."""
+        import glob
+        import json
+        import random
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "client", "data",
+                            "levels", "*", "*", "round_*.json")
+        files = sorted(glob.glob(root))
+        if not files:
+            self.skipTest("no client/data/levels files")
+        for f in files:
+            lv = json.load(open(f))
+            for seed_off in range(3):
+                g = Game(lv, seed=lv["seed"] + seed_off, record=False, specials=True)
+                rnd = random.Random(seed_off)
+                while g.status == "playing":
+                    mv = g.legal_swaps()
+                    self.assertTrue(mv, f)
+                    g.swap(*rnd.choice(mv))
+                    self.assertFalse(g.has_match(), f)
+                    ids = [g.piece(c).id for c in g.cells()]
+                    self.assertEqual(len(ids), len(set(ids)))
+                    self.assertTrue(all(g.piece(c) is not None for c in g.cells()))
+                    self.assertTrue(all(g.piece(c).kind in g.pool or g.piece(c).kind == 0 for c in g.cells()))
+                    if g.vine_on:
+                        self.assertLessEqual(len(g.vines()), g.vine_cap)
+                    for x in range(g.cols):
+                        for (y0, y1) in g.segments(x):
+                            self.assertFalse(g.b[y1][x].ing, f)
+                    if g.status == "playing":
+                        self.assertTrue(g.has_valid_move(), f)
 
 
 if __name__ == "__main__":

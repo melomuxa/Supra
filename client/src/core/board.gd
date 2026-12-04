@@ -97,12 +97,13 @@ func segments(x: int) -> Array[Vector2i]:
 	return _segments[x]
 
 
-## Matchable kind at (x, y), or 0 (R-005: not crates, not color_burst, not empty).
+## Matchable kind at (x, y), or 0 (R-005: not crates, not color_burst, not empty; obstacles.md
+## R-210 / R-230: not ingredients, not vined tiles).
 func mk(x: int, y: int) -> int:
 	if not in_grid(x, y):
 		return 0
 	var p := pieces[y * cols + x]
-	if p == null or p.hp > 0 or p.special == "color_burst":
+	if p == null or p.hp > 0 or p.special == "color_burst" or p.ing > 0 or p.vine:
 		return 0
 	return p.kind
 
@@ -197,6 +198,34 @@ func has_match(squares: bool) -> bool:
 	return not find_runs().is_empty() or (squares and not find_squares().is_empty())
 
 
+## Playable cells with Chebyshev distance <= r from c, row-major (bomb area, R-055 clipped).
+func square(c: Vector2i, r: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(c.y - r, c.y + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
+			if is_playable(x, y):
+				out.append(Vector2i(x, y))
+	return out
+
+
+## Playable cells of row y, left to right.
+func row_cells(y: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for x in cols:
+		if is_playable(x, y):
+			out.append(Vector2i(x, y))
+	return out
+
+
+## Playable cells of column x, top to bottom.
+func col_cells(x: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in rows:
+		if is_playable(x, y):
+			out.append(Vector2i(x, y))
+	return out
+
+
 func clone() -> Board:
 	var b := Board.new()
 	b.cols = cols
@@ -224,6 +253,8 @@ func ascii() -> PackedStringArray:
 				row.append("_")
 			elif p.is_crate():
 				row.append("c%d" % p.hp)
+			elif p.ing > 0:
+				row.append("i%d" % p.ing)
 			elif p.special == "color_burst":
 				row.append("*")
 			else:
@@ -235,6 +266,8 @@ func ascii() -> PackedStringArray:
 					"falcon": t += "F"
 				if p.locked:
 					t += "!"
+				if p.vine:
+					t += "~"
 				row.append(t)
 		out.append(" ".join(row))
 	return out

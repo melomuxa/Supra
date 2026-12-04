@@ -1,0 +1,53 @@
+{
+  "format_version": 3,
+  "id": "mtskheta_mtianeti.dusheti.07",
+  "region": "mtskheta_mtianeti",
+  "city": "dusheti",
+  "round": 7,
+  "round_type": "clear",
+  "band": "medium",
+  "seed": 4076,
+  "refill": "random",
+  "board": {
+    "cols": 7,
+    "rows": 8,
+    "grid": [
+      "?k???k?",
+      "???????",
+      "??k?k??",
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????"
+    ]
+  },
+  "tile_pool": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "moves": 25,
+  "goals": [
+    {
+      "type": "drop_ingredient",
+      "item": 3
+    }
+  ],
+  "stars": {
+    "two": 4910,
+    "three": 6500
+  },
+  "design": {
+    "target_pass_rate": 0.7,
+    "bot_pass_rate": {
+      "random": 0.16,
+      "casual": 0.7,
+      "mixed": 0.9,
+      "greedy": 0.98
+    },
+    "notes": "rules 0.3, specials ON (M2 demo). Bot sweep 100 seeds: casual 0.70 (pass@seed 0.72), casual with specials off 0.10; casual avg moves left 6.9. Stars = casual-bot winning-score median / 85th percentile."
+  }
+}

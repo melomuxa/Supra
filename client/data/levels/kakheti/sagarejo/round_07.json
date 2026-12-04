@@ -1,0 +1,95 @@
+{
+  "format_version": 3,
+  "id": "kakheti.sagarejo.07",
+  "region": "kakheti",
+  "city": "sagarejo",
+  "round": 7,
+  "round_type": "clear",
+  "band": "medium",
+  "seed": 3087,
+  "refill": "random",
+  "board": {
+    "cols": 7,
+    "rows": 8,
+    "grid": [
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????",
+      "???????"
+    ]
+  },
+  "tile_pool": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "moves": 15,
+  "goals": [
+    {
+      "type": "clear_blocker",
+      "blocker": "vine"
+    },
+    {
+      "type": "collect_tile",
+      "kind": 1,
+      "count": 22
+    }
+  ],
+  "stars": {
+    "two": 3420,
+    "three": 4490
+  },
+  "blockers": {
+    "vines": [
+      {
+        "x": 1,
+        "y": 2
+      },
+      {
+        "x": 3,
+        "y": 2
+      },
+      {
+        "x": 5,
+        "y": 2
+      },
+      {
+        "x": 2,
+        "y": 3
+      },
+      {
+        "x": 4,
+        "y": 3
+      },
+      {
+        "x": 1,
+        "y": 4
+      },
+      {
+        "x": 3,
+        "y": 4
+      },
+      {
+        "x": 5,
+        "y": 4
+      }
+    ],
+    "vine_cap": 12
+  },
+  "design": {
+    "target_pass_rate": 0.7,
+    "bot_pass_rate": {
+      "random": 0.32,
+      "casual": 0.75,
+      "mixed": 0.99,
+      "greedy": 0.99
+    },
+    "notes": "rules 0.3, specials ON (M2 demo). Bot sweep 100 seeds: casual 0.75 (pass@seed 0.70), casual with specials off 0.53; casual avg moves left 3.9. Stars = casual-bot winning-score median / 85th percentile."
+  }
+}

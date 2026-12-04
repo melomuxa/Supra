@@ -2,7 +2,7 @@
 """Bot playthroughs of level files: pass-rate estimates for difficulty tuning.
 
     python3 docs/design/tools/bot.py [level files...] [--trials 150] [--specials off|on|both]
-    (default files: client/data/levels/*/*/round_*.json)
+    (default files: client/data/levels/*/*/round_*.json and client/data/levels_m2/*/*/round_*.json)
 
 Four policies:
   casual  - 75% "myopic": the swap with the biggest step-1 match (no foresight of cascades), 25% random.
@@ -35,6 +35,43 @@ def step1_size(g, a, b):
     return n
 
 
+AIMED = ("drop_ingredient", "vine_limit", "clear_blocker", "collect_tile")
+
+
+def relevance(g, cells):
+    """How much a step-1 clear helps the open goals (a human aims at the obstacle, not only at size):
+    drop -> cleared cells below an ingredient in its column; crate/vine -> distinct blockers touching a
+    cleared cell; collect_tile -> cleared tiles of that kind. Used by the casual bot only on goal levels."""
+    cs = set(cells)
+    r = 0
+    for gl in g.goals:
+        if gl["done"]:
+            continue
+        t = gl["type"]
+        if t == "drop_ingredient":
+            for (x, y) in g.ingredients():
+                r += sum(1 for (cx, cy) in cs if cx == x and cy > y) + (2 if (x, y + 1) in cs else 0)
+        elif t in ("vine_limit",) or (t == "clear_blocker" and gl["blocker"] in ("crate", "vine")):
+            want = "crate" if t == "clear_blocker" and gl["blocker"] == "crate" else "vine"
+            hit = set()
+            for (x, y) in cs:
+                for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if g.in_bounds(*n) and g.piece(n) is not None and (
+                            g.piece(n).is_crate if want == "crate" else g.piece(n).vine):
+                        hit.add(n)
+            r += 3 * len(hit)
+        elif t == "collect_tile":
+            r += sum(1 for c in cs if g.mk(*c) == gl["kind"])
+    return r
+
+
+def step1_cells(g, a, b):
+    g._exchange(a, b)
+    cells = {c for gr in g.find_groups((a, b)) for c in gr["cells"]}
+    g._exchange(a, b)
+    return cells
+
+
 def choose(g, policy, rnd):
     moves = g.legal_swaps()
     if not moves:
@@ -42,6 +79,13 @@ def choose(g, policy, rnd):
     if policy == "casual":
         if rnd.random() < 0.25:
             return rnd.choice(moves)
+        if any(gl["type"] in AIMED[:3] or (gl["type"] == "collect_tile") for gl in g.goals):
+            scored = []
+            for a, b in moves:
+                cells = step1_cells(g, a, b)
+                scored.append(((relevance(g, cells), len(cells)), (a, b)))
+            top = max(k for k, _ in scored)
+            return rnd.choice([m for k, m in scored if k == top])
         sized = [(step1_size(g, a, b), (a, b)) for a, b in moves]
         top = max(n for n, _ in sized)
         return rnd.choice([m for n, m in sized if n == top])
@@ -92,8 +136,9 @@ def main():
     ap.add_argument("--specials", default="off", choices=["off", "on", "both"],
                     help="rules.json features.specials: M1 = off; on = M2 rules (levels get easier)")
     a = ap.parse_args()
-    files = a.levels or sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                      "..", "..", "..", "client", "data", "levels", "*", "*", "round_*.json")))
+    data = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "client", "data")
+    files = a.levels or (sorted(glob.glob(os.path.join(data, "levels", "*", "*", "round_*.json")))
+                         + sorted(glob.glob(os.path.join(data, "levels_m2", "*", "*", "round_*.json"))))
     modes = {"off": [False], "on": [True], "both": [False, True]}[a.specials]
     print("%-22s %-5s %-7s %-12s %-12s %s" % ("level", "spec", "policy", "pass@seed", "pass@sweep", "avg moves left / stars / win-score p50,p85 (sweep)"))
     for path in files:

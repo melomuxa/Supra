@@ -1,7 +1,7 @@
 ---
 id: 001
 title: "Default GUT config (.gutconfig.json) only scans res://tests/unit/, so client/tests/qa/ is not run by the documented suite command or CI"
-status: open
+status: verified
 severity: S4
 priority: P3
 component: build
@@ -40,3 +40,27 @@ S4: no product behaviour affected; a test-coverage hole. P3, but cheap, and need
 
 ## Verification
 Not yet verified (open).
+
+## Fix (filled by the developer / Team Lead)
+| Field | Value |
+|---|---|
+| Fixed by | Team Lead / game-developer (per PROGRESS, 2026-12-04) |
+| Commit / build containing the fix | none yet (uncommitted worktree `simulator-installed-72736e`) |
+| What was changed | `client/.gutconfig.json`: `"dirs": ["res://tests/unit/", "res://tests/qa/"]`, `include_subdirs: true` |
+| Regression test added (path) | n/a (the config is the thing under test) |
+
+## Verification (filled by QA only)
+| Field | Value |
+|---|---|
+| Verified on build | working tree 2026-12-04 (uncommitted) |
+| Date | 2026-12-04 |
+| Device(s) / environment | headless Godot 4.7.2, macOS |
+| Steps re-run exactly as written above | yes |
+| Result | pass: the documented command now reports **19 scripts, 214 tests, 14 712 asserts, all passing, 72.6 s**, including `tests/qa/` (QA edges, M1 soak, QA M2 edges, QA M2 soak) |
+| Adjacent areas re-tested | `-gdir` override not needed any more |
+| Not tested (and why) | CI workflow `.github/workflows/tests.yml` not run (no CI here); the suite now takes about 73 s, so CI may want the soaks in a nightly job |
+
+## History addendum
+| Date | Who | Change |
+|---|---|---|
+| 2026-12-04 | qa-tester | verified in the working tree; `closed` once the change is committed |

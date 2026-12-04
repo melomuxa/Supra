@@ -3,6 +3,7 @@ extends Node
 ## Dev tool: loads a level, plays a scripted cascading move, auto-plays to the end with the hint
 ## and saves viewport PNGs (level list, board, mid-cascade, result). Needs a window (not --headless):
 ##   godot --path client -- --screenshots[=<absolute dir>]     (default: <repo>/build/screens)
+## Optional user arg --level=<region.city.NN> picks the level (default kakheti.gurjaani.02).
 
 const AUTOPLAY_TIME_SCALE := 8.0
 const MAX_ATTEMPTS := 4
@@ -28,6 +29,8 @@ func run(main: Node, dir: String) -> void:
 	var mv := _best_cascade_move(screen.game)
 	screen.request_swap(mv[0], mv[1])
 	await screen.turn_finished
+	await _frames(10)
+	await _capture("01b_after_first_move.png")
 	for attempt in MAX_ATTEMPTS:
 		Engine.time_scale = AUTOPLAY_TIME_SCALE
 		while screen.game.is_playing():
@@ -48,6 +51,13 @@ func run(main: Node, dir: String) -> void:
 
 
 func _pick_level() -> int:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--level="):
+			var want := arg.get_slice("=", 1)
+			for i in GameData.levels.size():
+				var e: Dictionary = GameData.levels[i]
+				if "%s.%s.%02d" % [e["region"], e["city"], e["round"]] == want:
+					return i
 	for i in GameData.levels.size():
 		if GameData.levels[i]["city"] == "gurjaani" and int(GameData.levels[i]["round"]) == 2:
 			return i

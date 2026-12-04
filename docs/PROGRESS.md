@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** **M1 Core gameplay ✅ done (2026-12-04)** — waiting for the owner's playtest. **Next:** M2 Specials and launch obstacles.
-**Play it on the Mac:** `godot --path client` (from the repo root). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (101 tests).
+**Current milestone:** **M2 Specials and launch obstacles — built, in QA (2026-12-04)**; M1 ✅ done. Waiting for: QA pass, owner playtest (Q34, Q38) and owner answers Q39–Q43. **Next:** M3 Golden Khinkali + saving.
+**Play it on the Mac:** `godot --path client` (from the repo root). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (193 GUT tests + 100 Python rule tests).
 **Plan:** [TECHNICAL_PLAN.md](TECHNICAL_PLAN.md) · **Owner decisions pending:** [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) · **Game spec:** [design/owner-spec.md](design/owner-spec.md)
 
 ## Milestones
@@ -9,7 +9,7 @@
 |---|---|
 | M0 Kickoff — team, engine, first docs | ✅ Done 2026-12-03 |
 | M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 101/101 tests, soak + bot clean, 4 minor (S4) bugs; **iOS Simulator run done 2026-12-04** (found + fixed a touch bug, regression test added, 3 device sizes checked); owner playtest pending |
-| M2 Specials and launch obstacles | ⏸ Next |
+| M2 Specials and launch obstacles | 🟡 Built 2026-12-04 — 4 specials + 11 combos, 2 boosters, 3 launch obstacles, 193 GUT + 100 rule tests, GDScript = Python reference (11,013 golden events); QA pass + VFX spec + owner review pending |
 | M3 Golden Khinkali + saving | ⏸ |
 | M4 Map of Georgia + 430 levels | ⏸ |
 | M5 Art, audio, rewarded ads | ⏸ |
@@ -105,3 +105,21 @@ Team Lead, no agents (small, hard-to-delegate: needed the simulator).
 
 ### 2026-12-04 — Session 3: skills folder
 Owner asked for a skills folder and for the designer to use the design skill. Team Lead (no agents; haiku-class edits done directly) created `.claude/skills/` with a copy of the owner's `frontend-design` skill (`SKILL.md` + `LICENSE.txt`, from `~/.claude/skills/`) and set `skills: frontend-design` plus a rule in `.claude/agents/ux-ui-designer.md` (plan → check against the brief → build → critique; keep portrait, Georgian only, the art bible and Godot-buildable tokens). `game-designer` is unchanged (rules, levels, economy — not visual). `CLAUDE.md` folder layout updated.
+
+### 2026-12-04 — Session 4: M2 waves 1–2 (specials, boosters, launch obstacles)
+Team Lead briefed four agents; each model/effort chosen per the CLAUDE.md table.
+- **game-developer (opus/high), wave 1:** ported the whole M2 rule set that the Python reference already had — specials (Arrow, Falcon, Qvevri Bomb, Tamada), 11 combos, Falcon targeting, Chokha Whip, Mountain Wind, floor/crate/lock — with placeholder visuals, a booster bar (dev-only stub: 2+2) and UI touch tests. Found a spec/reference bug: the `shuffled` event positions were relative to the previous failed attempt (17 times in 19 replays).
+- **game-designer (sonnet/medium), wave 1:** `docs/design/obstacles.md` (R-200..R-246): Clay Qvevri = crate hp 2, River Cobblestone + ingredient drop (one falling-piece primitive), Grapevine (spreads one cell per turn unless a vine was cut, one-turn telegraph, 25% cap); match rules v0.3, level format v3, Python reference + validator + 100 rule tests; 4 demo levels; retuned all 10 Kakheti levels for specials ON (moves −3..−5, 3 seeds; bug 003). Fixed the `shuffled` payload (D-219).
+- **game-developer, wave 2:** goldens regenerated, obstacles ported (Qvevri, ingredients, Grapevine with telegraph/spread/cut/cap and vine goals), levels v3, demo levels moved into `client/data/levels/` (14 levels), **`features.specials/boosters/blockers` turned ON** (Team Lead decision), soak time limit made robust. **193/193 GUT**, M1 golden 3,031 events + M2 golden 7,982 events identical to the reference.
+- **game-designer, wave 2 (spec only):** `docs/design/m2-specs.md`: boss orders (round 10), goal-aware spawn bias, DDA assist (A0–A3), Chili Pepper (Samegrelo) and Sea Wave (Adjara) proposals for the owner. D-300..D-308. New owner questions **Q39–Q43**. Designer follow-up fixed T-120/T-250 and the level-format wording (100/100 rule tests, 14 levels valid).
+- **Team Lead checks:** re-ran GUT (193/193), the Python tests and the validator; ran the M2 build on the iOS Simulator (iPhone 18 Pro): level list shows 14 levels, Sagarejo 7 (Grapevine) and the booster bar render. **Finding:** the placeholder vine overlay is drawn as an X (crossed strokes) which the cultural rule forbids ("no cross-shaped vine") → developer asked to redraw it.
+- **Known gaps:** the HUD shows obstacle goals only as `cur/target` numbers (goal icons come with art/UX); Kaspi 7 (Qvevri) bot pass rate 0.87 vs band ≥ 0.90 (mixed) — tune in QA; designer's specs mention validator S-31..S-40 and sim code for bias/boss orders: not built yet (M4 needs them); the dev booster stub and the level list are temporary.
+- **Next:** QA pass (bot soak per obstacle, regression run, bug filing), animator VFX spec (in progress), cultural lead for the new Georgian strings and the boss hosts (Q42), owner review of Q34/Q39–Q43, then M3.
+
+### 2026-12-04 — Session 4 (cont.): M2 QA pass
+- **animator (sonnet/medium):** M2 effects spec in `docs/art/motion-spec.md` §7 (creation, activation, 4 combo classes, boosters, obstacles, reduce-motion, cue names, motion.json additions table §7.12, painter asset list §7.13). The developer adds the §7.12 keys later (on-device tuning).
+- **developer follow-up (opus/high):** redrew the placeholder vine without crossing strokes (one stem, curl, three leaves) after the Team Lead's simulator check; new view test.
+- **qa-tester (sonnet/medium):** `docs/qa/m2-coverage.md`, `docs/qa/m2-test-report.md`, 22 new tests (`client/tests/qa/test_qa_m2.gd`, `test_qa_m2_soak.gd`): **215/215 GUT**, 280 soak games / 5,818 commands, 0 invariant violations; bot on all 14 levels: all winnable (greedy ≥ 0.97), only Kaspi 7 under its band. **GO for the rules layer.** Bugs: 005 (Kaspi 7), 006 (vine cross, S2/P1, fixed + verified in code and by screenshot), 007 (HUD goal numbers), 001 and 003 verified.
+- **designer follow-up (sonnet/low):** Kaspi 7 seed 2074 → 2076 (mixed 0.93, casual 0.78; D-309); Team Lead regenerated the golden replays (`gen_golden.py all`): **215/215 GUT, 100/100 rule tests, 14/14 levels valid**.
+- **Not done / needs a device:** touch size at 41–42 pt, vine and telegraph readability, performance on low-end Android; Kaspi 7 stars not re-derived; four golden gaps (Falcon on a lock goal, Whip on a locked tile, Falcon with no targets, `no_moves`); no automated check of the difficulty bands (QA drafted `tests/bot_bands.py`, not in the tree).
+- **Next:** commit M2; owner answers Q34, Q38–Q43; M3 (Golden Khinkali lives + saving, assist build, iOS device preset); cultural lead for the new Georgian strings and boss hosts.

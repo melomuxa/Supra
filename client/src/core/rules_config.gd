@@ -13,6 +13,11 @@ var max_rows: int = 0
 var pool_min: int = 0
 var pool_max: int = 0
 var crate_max_hp: int = 0
+var bomb_radius: int = 0
+var bomb_bomb_radius: int = 0
+var line_bomb_half_width: int = 0
+var falcon_falcon_targets: int = 0
+var whip_crate_damage: int = 0
 var floor_max_hp: int = 0
 var ad_extra_moves: int = 0
 var hint_idle_ms: int = 0
@@ -32,6 +37,11 @@ var rng_zero_seed_replacement: int = 0
 var rng_misc_seed_xor: int = 0
 var rng_range_shift: int = 0
 var cascade_step_limit: int = 0
+## obstacles.md (Grapevine R-235/R-244, cut score R-238, ingredients R-217).
+var vine_cap_default: int = 0
+var vine_cap_max_pct: int = 0
+var vine_cut_score: int = 0
+var ingredient_max_on_board_default: int = 0
 var errors: PackedStringArray = PackedStringArray()
 
 
@@ -47,6 +57,11 @@ static func from_dict(d: Dictionary) -> RulesConfig:
 	r.pool_min = r._int(d, "tile_pool.min")
 	r.pool_max = r._int(d, "tile_pool.max")
 	r.crate_max_hp = r._int(d, "crate_max_hp")
+	r.bomb_radius = r._int(d, "bomb_radius")
+	r.bomb_bomb_radius = r._int(d, "bomb_bomb_radius")
+	r.line_bomb_half_width = r._int(d, "line_bomb_half_width")
+	r.falcon_falcon_targets = r._int(d, "falcon_falcon_targets")
+	r.whip_crate_damage = r._int(d, "whip_crate_damage")
 	r.floor_max_hp = r._int(d, "floor_max_hp")
 	r.ad_extra_moves = r._int(d, "ad_extra_moves")
 	r.hint_idle_ms = r._int(d, "hint_idle_ms")
@@ -66,6 +81,10 @@ static func from_dict(d: Dictionary) -> RulesConfig:
 	r.rng_misc_seed_xor = r._int(d, "rng.misc_seed_xor")
 	r.rng_range_shift = r._int(d, "rng.range_shift")
 	r.cascade_step_limit = r._int(d, "cascade_step_limit")
+	r.vine_cap_default = r._int(d, "obstacles.vine_cap_default")
+	r.vine_cap_max_pct = r._int(d, "obstacles.vine_cap_max_pct")
+	r.vine_cut_score = r._int(d, "obstacles.vine_cut_score")
+	r.ingredient_max_on_board_default = r._int(d, "obstacles.ingredient_max_on_board_default")
 	var algo: Variant = r._get_path(d, "rng.algorithm")
 	if algo != null and str(algo) != "xorshift32":
 		r.errors.append("rng.algorithm must be xorshift32")
@@ -83,6 +102,16 @@ func copy() -> RulesConfig:
 		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			r.set(prop["name"], get(prop["name"]))
 	r.errors = errors.duplicate()
+	return r
+
+
+## A copy with the three milestone gates set from code (tests, golden replays, dev tools),
+## like the Python reference's `Game(level, specials=...)`. rules.json itself is never changed.
+func with_features(specials: bool, boosters: bool, blockers: bool) -> RulesConfig:
+	var r := copy()
+	r.feature_specials = specials
+	r.feature_boosters = boosters
+	r.feature_blockers = blockers
 	return r
 
 

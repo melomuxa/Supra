@@ -2,10 +2,10 @@
   "rules_version": "0.2",
   "_comment": "Every tunable number used by docs/design/match-rules.md. The client and docs/design/tools/sim.py read this file; nothing here is hardcoded elsewhere. First guesses; tune with the bot and playtests. Reason for each number: docs/design/decisions.md.",
   "features": {
-    "_comment": "Milestone gates. M1 ships with all three false. The Python reference and bot can run either way (bot.py --specials).",
-    "specials": false,
-    "boosters": false,
-    "blockers": false
+    "_comment": "Milestone gates. M1 shipped with all three false; M2 (2026-12-04) turns them on. The Python reference and bot can run either way (bot.py --specials); client tests pin M1 behaviour with explicit per-game overrides.",
+    "specials": true,
+    "boosters": true,
+    "blockers": true
   },
   "board": {
     "min_dim": 4,
@@ -47,5 +47,12 @@
     "misc_seed_xor": 2654435769,
     "range_shift": 8
   },
-  "cascade_step_limit": 100
+  "cascade_step_limit": 100,
+  "obstacles": {
+    "_comment": "docs/design/obstacles.md (M2 wave 1). Qvevri = crate hp 2 (no key). Read by the client since M2 wave 2 (RulesConfig).",
+    "vine_cap_default": 8,
+    "vine_cap_max_pct": 25,
+    "vine_cut_score": 30,
+    "ingredient_max_on_board_default": 2
+  }
 }

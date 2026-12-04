@@ -1,24 +1,54 @@
 class_name Goals
 extends RefCounted
 ## Goal helpers (match-rules §10). A goal is a Dictionary:
-## {type, target|kind+count|blocker+count, progress, done}. M1 ships the score goal;
-## collect_tile is exercised by tests; clear_blocker targets are counted for the M2 model.
+## {type, target|kind+count|blocker+count|item?+count|max, progress, done}.
+## obstacles.md §4 adds drop_ingredient (R-218), clear_blocker "vine" (R-242, `all` = the target
+## grows with each spread) and vine_limit (R-243: a condition, progress = vines on the board).
+
+const VINE_LIMIT := "vine_limit"
+const DROP_INGREDIENT := "drop_ingredient"
 
 
-static func make(level_goals: Array[Dictionary], board: Board) -> Array[Dictionary]:
+## `schedule`: the level's ingredient spawn entries ({item, ...}); `vine_total`: vines on the
+## initial board. Both feed the default targets (R-218, R-242).
+static func make(level_goals: Array[Dictionary], board: Board, schedule: Array[Dictionary] = [],
+		vine_total: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for gd in level_goals:
 		var g: Dictionary = gd.duplicate()
 		g["progress"] = 0
 		g["done"] = false
 		out.append(g)
-	finalize_targets(out, board)
+	finalize_targets(out, board, schedule, vine_total)
 	return out
 
 
-## R-025: clear_blocker goals without count take it from the initial board.
-static func finalize_targets(goals: Array[Dictionary], board: Board) -> void:
+## R-025: clear_blocker goals without count take it from the initial board; R-218 / R-242 /
+## R-243 for the obstacle goals (same order as the reference's _finalize_goal_targets).
+static func finalize_targets(goals: Array[Dictionary], board: Board, schedule: Array[Dictionary] = [],
+		vine_total: int = 0) -> void:
 	for g in goals:
+		if g["type"] == DROP_INGREDIENT and not g.has("count"):
+			var n := 0
+			for c in board.cells:
+				var p := board.at_c(c)
+				if p != null and p.ing > 0 and _item_matches(g, p.ing):
+					n += 1
+			for e in schedule:
+				if _item_matches(g, int(e["item"])):
+					n += 1
+			g["count"] = n
+		elif g["type"] == VINE_LIMIT:
+			var v := 0
+			for c in board.cells:
+				var p := board.at_c(c)
+				if p != null and p.vine:
+					v += 1
+			g["progress"] = v
+			g["done"] = v <= int(g["max"])
+		elif g["type"] == "clear_blocker" and g["blocker"] == "vine" and not g.has("count"):
+			g["count"] = vine_total
+			g["all"] = true
 		if g["type"] == "clear_blocker" and not g.has("count"):
 			var n := 0
 			for c in board.cells:
@@ -36,10 +66,23 @@ static func finalize_targets(goals: Array[Dictionary], board: Board) -> void:
 			g["count"] = n
 
 
+## A drop_ingredient goal without `item` counts every item.
+static func _item_matches(g: Dictionary, item: int) -> bool:
+	return not g.has("item") or int(g["item"]) == item
+
+
+static func item_matches(g: Dictionary, item: int) -> bool:
+	return _item_matches(g, item)
+
+
 static func target(g: Dictionary) -> int:
+	if g["type"] == VINE_LIMIT:
+		return int(g["max"])
 	return int(g["target"]) if g["type"] == "score" else int(g["count"])
 
 
+## Capped at the target (goal_progress, level_lost). vine_limit's goal_progress is uncapped
+## (R-243): the caller passes the raw progress for it.
 static func current(g: Dictionary) -> int:
 	return mini(int(g["progress"]), target(g))
 

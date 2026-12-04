@@ -18,6 +18,8 @@ const PATHS: Dictionary = {
 	"tileInnerPadding": "tile.innerPadding",
 	"tileRadius": "radius.tile",
 	"buttonLargeHeight": "components.button.large.minHeight",
+	"boosterSlot": "components.boosterSlot.visual",
+	"boosterBadgeMin": "components.boosterSlot.badgeMin",
 	"buttonMediumHeight": "components.button.medium.minHeight",
 	"buttonMinWidth": "components.button.large.minWidth",
 	"listRowMinHeight": "components.listRow.minHeight",

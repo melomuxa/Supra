@@ -78,7 +78,10 @@ Rules:
 
 | ID | Title | Severity | Priority | Component | Status | Owner |
 |---|---|---|---|---|---|---|
-| 001 | QA tests not in the default GUT config | S4 | P3 | build | open (fixed by Team Lead per PROGRESS, file not updated) | game-developer |
+| 001 | QA tests not in the default GUT config | S4 | P3 | build | verified (close on commit) | game-developer |
 | 002 | Cheer text low contrast over the board | S4 | P3 | ui | open | game-developer |
-| 003 | gurjaani.03 / sighnaghi.02 slightly off their difficulty band | S4 | P3 | level-data | open | game-designer |
+| 003 | gurjaani.03 / sighnaghi.02 slightly off their difficulty band | S4 | P3 | level-data | verified (re-tested with specials on, 2026-12-04; no automated check) | game-designer |
 | 004 | Level list does not scroll when a drag starts on a button | S4 | P3 | ui | open | game-developer |
+| 005 | kartli.kaspi.07 mixed bot 0.87 vs band >= 0.90 | S4 | P3 | level-data | fixed (seed 2076, mixed 0.93; QA to re-verify) | game-designer |
+| 006 | Placeholder Grapevine overlay drawn as a cross | S2 | P1 | content | verified (code + test; not on device; close on commit) | game-developer |
+| 007 | HUD shows obstacle goals as bare numbers, no icon | S4 | P3 | ui | open | game-developer |

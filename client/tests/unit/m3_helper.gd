@@ -13,6 +13,10 @@ const B3: Array[String] = [
 	"2 3 4 2 3"]
 
 static var _rules: RulesConfig = null
+static var _rules_m2: RulesConfig = null
+
+## Every M2 gate on (the Python reference's Game.from_ascii default is specials=True).
+const M2: Dictionary = {"specials": true, "boosters": true, "blockers": true}
 
 
 static func rules() -> RulesConfig:
@@ -21,16 +25,25 @@ static func rules() -> RulesConfig:
 	return _rules
 
 
+## rules.json with every `features` gate on (rules.json itself stays as shipped).
+static func rules_m2() -> RulesConfig:
+	if _rules_m2 == null:
+		_rules_m2 = rules().with_features(true, true, true)
+	return _rules_m2
+
+
 static func piece_score() -> int:
 	return rules().score_piece
 
 
 ## Tokens: '.' hole, '3' tile, '3H' '3V' '3B' '3F' specials of kind 3, '*' color_burst,
-## 'c2' crate hp 2, '3!' locked tile. Options: pool, goals, moves, seed, script, refill,
-## weights, rules, stars ([two, three]).
+## 'c2' crate hp 2, '3!' locked tile, '3~' tile under a vine (R-230), 'i1' ingredient item 1
+## (R-210). Options: pool, goals, moves, seed, script, refill, weights, rules, stars ([two, three]),
+## features ({specials, boosters, blockers}), floor (rows of '.' / hp tokens, space separated like
+## the reference), vine_cap, schedule ([{after_move, x, item}]), ing_max.
 static func from_ascii(rows: Array, opts: Dictionary = {}) -> Match3Game:
 	var r: RulesConfig = opts.get("rules", rules())
-	var g := Match3Game.new(r)
+	var g := Match3Game.new(r, opts.get("features", {}))
 	var toks: Array = []
 	for row in rows:
 		toks.append(str(row).split(" ", false))
@@ -67,6 +80,10 @@ static func from_ascii(rows: Array, opts: Dictionary = {}) -> Match3Game:
 				g.board.put(c, g.new_piece(0, "color_burst"))
 			elif t.begins_with("c"):
 				g.board.put(c, g.new_piece(0, "", int(t.substr(1))))
+			elif t.begins_with("i"):
+				g.board.put(c, g.new_piece(0, "", 0, false, int(t.substr(1))))
+			elif t.ends_with("~"):
+				g.board.put(c, g.new_piece(int(t.left(-1)), "", 0, false, 0, true))
 			elif t.ends_with("!"):
 				g.board.put(c, g.new_piece(int(t.left(-1)), "", 0, true))
 			elif t.right(1) in ["H", "V", "B", "F"]:
@@ -74,16 +91,34 @@ static func from_ascii(rows: Array, opts: Dictionary = {}) -> Match3Game:
 				g.board.put(c, g.new_piece(int(t.left(-1)), sp))
 			else:
 				g.board.put(c, g.new_piece(int(t)))
+	if opts.has("floor"):
+		var fl: Array = opts["floor"]
+		for y in fl.size():
+			var ft := str(fl[y]).split(" ", false)
+			for x in ft.size():
+				if ft[x] != ".":
+					g.board.set_floor(Vector2i(x, y), int(ft[x]))
+	if opts.has("schedule"):
+		g.set_ingredient_schedule(opts["schedule"], int(opts.get("ing_max", -1)))
+	if opts.has("vine_cap"):
+		g.set_vine_cap(int(opts["vine_cap"]))
 	var goal_list: Array[Dictionary] = []
 	for gd in opts.get("goals", [{"type": "score", "target": 1000000000}]):
 		goal_list.append(gd)
-	g.goals = Goals.make(goal_list, g.board)
+	g.make_goals(goal_list)
 	if opts.has("script"):
 		var s: Array[int] = []
 		for k in opts["script"]:
 			s.append(int(k))
 		g.set_refill_script(s)
 	return g
+
+
+## from_ascii with every M2 gate on.
+static func m2(rows: Array, opts: Dictionary = {}) -> Match3Game:
+	var o := opts.duplicate()
+	o["features"] = M2
+	return from_ascii(rows, o)
 
 
 ## n x n board, kind = (x + 2y) % 4 + 1: no runs possible. specials: {Vector2i: token}.
@@ -135,9 +170,11 @@ static func level_dict(cols: int, rows: int, pool: Array, seed_value: int, extra
 	return d
 
 
-static func game_from_level(d: Dictionary, seed_override: int = -1) -> Match3Game:
-	var lv := LevelData.from_dict(d, rules())
-	var g := Match3Game.new(rules())
+static func game_from_level(d: Dictionary, seed_override: int = -1, r: RulesConfig = null) -> Match3Game:
+	if r == null:
+		r = rules()
+	var lv := LevelData.from_dict(d, r)
+	var g := Match3Game.new(r)
 	g.start(lv, seed_override)
 	return g
 

@@ -1,0 +1,53 @@
+{
+  "format_version": 3,
+  "id": "kartli.kaspi.07",
+  "region": "kartli",
+  "city": "kaspi",
+  "round": 7,
+  "round_type": "clear",
+  "band": "medium",
+  "seed": 2076,
+  "refill": "random",
+  "board": {
+    "cols": 7,
+    "rows": 8,
+    "grid": [
+      "???????",
+      "???????",
+      "?b???b?",
+      "???????",
+      "?b?b?b?",
+      "???????",
+      "?b???b?",
+      "???????"
+    ]
+  },
+  "tile_pool": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "moves": 12,
+  "goals": [
+    {
+      "type": "clear_blocker",
+      "blocker": "crate"
+    }
+  ],
+  "stars": {
+    "two": 2820,
+    "three": 3670
+  },
+  "design": {
+    "target_pass_rate": 0.7,
+    "bot_pass_rate": {
+      "random": 0.3,
+      "casual": 0.78,
+      "mixed": 0.93,
+      "greedy": 0.97
+    },
+    "notes": "rules 0.3, specials ON (M2 demo). Seed 2074->2076 (D-309): mixed 0.87->0.93, casual 0.78 sweep (pass@seed 0.94). Bot sweep 100 seeds. Stars = casual-bot winning-score median / 85th percentile (not re-derived)."
+  }
+}

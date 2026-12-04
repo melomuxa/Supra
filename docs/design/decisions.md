@@ -100,6 +100,27 @@ Format: **decision · why · alternatives considered.** Genre-standard first; no
 | D-133 | Help-only DDA is approved; spec in M2 (guardrails in TECHNICAL_PLAN §2a). Supersedes D-054's "hidden difficulty explicitly rejected" in favour of a capped, deterministic, never-ads-linked assist. | Owner Q33. | None. |
 | D-140 | M1 = 10 Kakheti score levels: Sagarejo 1–3, Gurjaani 1–3, Sighnaghi 1–3, Telavi 1. | Team Lead task. | — |
 
+## v0.3 — launch obstacles and the ingredient goal (M2 wave 1, 2026-12-04)
+
+| id | decision | why | alternatives |
+|---|---|---|---|
+| D-200 | **Clay Qvevri = the existing crate with hp 2** (`b`); a hit is exactly R-058 (adjacent clear or effect, 1 per step). No new primitive. | Owner text "2 adjacent matches/explosions" is literally crate hp 2; reuses ported, tested code; the developer has it already. | A separate qvevri type with a "cracked" state machine (same behaviour, more code). |
+| D-201 | **One ingredient primitive** serves the drop rounds (Shoti bread, Chokha…) and the River Cobblestone: not matchable, immune to every effect, swappable, falls, removed on the bottom cell. Items 1..3 select art per region. | Owner rounds 4–6 and "cobblestone must be dropped" are the same mechanic; Candy-Crush-proven. | Cobblestone as an unswappable crate-like piece (can't be steered); Falcon able to destroy it (trivialises the goal). |
+| D-202 | The Whip is **rejected** on an ingredient and effects pass over it. | A hammer that deletes the objective would void the goal; the booster stays useful for what is below it. | Whip drops it directly (cheap win). |
+| D-203 | An ingredient exit gives **no score** and is not a "vacated" cell; gravity loops until no ingredient rests on a bottom cell, then refill. | One scoring moment per step (R-057) stays true; stacked drops are well-defined. | Bonus per drop (needs a second `score_changed` per step). |
+| D-204 | Ingredient spawns are a **level schedule** `{after_move, x, item}`, entering as the topmost refilled piece of the column without a fill draw; `max_on_board` (default 2) holds back extras; supply is validated (S-27). | Deterministic and testable; no RNG; the designer controls the pace; a drop goal can never lack supply. | Random spawn rate (needs a stream and hurts replays). |
+| D-205 | Falcon step 1b: the piece directly below the lowest matching ingredient, if one hit frees it. | Fills the slot reserved in R-0F1; the Falcon "destroys the single most needed tile" (owner §4). | Falcon ignores drop goals. |
+| D-210 | **Grapevine = overlay on a plain tile, bound to the piece**, not matchable, not swappable, falls with its tile. | Same mental model as the lock players already learn; no special gravity. | Vine as a cell property (a vine stuck in place breaks column flow); vine as a crate (can't "cover" a tile). |
+| D-211 | **Spread: 1 cell per swap turn, only if nothing was cut that turn, always telegraphed one turn ahead**, target drawn from `misc` among plain tiles next to a vine; the first spread is at the end of swap 2 at the earliest. | Owner: "grows every turn if not cut back in time". "Spread unless you cut" is the proven chocolate rule; the telegraph is the fairness ask (the player can always react). | Spread every turn regardless (feels unfair); random multi-cell growth; no telegraph. |
+| D-212 | **Cut = a vacated neighbour or an effect hit** (tile stays, like a lock); whip removes tile and vine; score 30. | Mirrors R-058/R-102: nothing new to learn. | Cut only by matching the covered tile (it is unmatchable by design). |
+| D-213 | **Cap = 25 % of playable cells max** (`vine_cap_max_pct`), default 8; only plain tiles are covered; the spread postpones on any cut. | R-244 "never unwinnable": ≥ 75 % of the board stays matchable and a cut-per-move player never loses ground. | Uncapped; cover specials too. |
+| D-214 | Goals: `clear_blocker vine` ("all", target grows per spread) and `vine_limit {max}` (a non-sticky condition). `drop_ingredient {item?, count?}`. | Covers the two owner phrasings ("cut back all", "keep at most N") and the drop rounds. | Fixed vine count goal only. |
+| D-215 | **Level format v3 is additive** (v2 files unchanged); M2 demo levels live in `client/data/levels_m2/` until the client ports the rules and the Team Lead flips `features`. | `client/data/levels/` is the client list; 5 client tests assert exactly 10 M1 levels (format 2, features off) and the client rejects `format_version != 2`. | Put them in `levels/` (breaks the M1 build and its tests). |
+| D-216 | Bot: on levels with obstacle/collect goals the **casual** bot aims (75 %: most goal-relevant step-1 clear, ties by size; 25 % random). Score-only levels are unchanged. | A human digs at the Qvevri or vine; a size-only bot cannot be calibrated on goal levels. | Tune goal levels on mixed/greedy (too optimistic, D-113). |
+| D-217 | Chili Pepper (Samegrelo) and Sea Wave (Adjara): **not designed yet**, ids R-26x/R-27x reserved. | Team Lead scope for wave 1. | — |
+| D-218 | **M1 levels retuned for specials ON**: moves cut by 3–5 (gurjaani.01 24→20, .02 26→21, .03 26→21, sagarejo.01 25→21, .02 23→18, .03 24→20, sighnaghi.01 26→21, .02 28→21, .03 28→21, telavi.01 25→20); stars re-derived from casual-on winning scores; seeds changed only for gurjaani.02 (1103), sagarejo.02 (1107), sighnaghi.02 (1027). Result: casual-on sweep 0.84–0.95, all inside the bands; casual-off 0.43–0.77 (below band by design). | With specials on the casual bot passed ~1.00 (too easy); specials add 15–35 points, so one `moves` cannot satisfy both builds. The shipping rules win. gurjaani.03 was above its band (bug 003) and is now 0.90; sighnaghi.02's seed was 9 points easier than the sweep and is now within ±1. Target/boards unchanged except the 3 seeds. | Raise targets instead of cutting moves (hurts the off build equally); keep both builds in band with separate level files (doubles the data). |
+| D-219 | `shuffled` events are relative to the on-screen board before attempt 1; the re-roll fallback starts from that arrangement. | Developer report: the view animated from a failed attempt's positions. | — |
+
 ### Player-text and naming
 All player-facing text is Georgian and owned by `cultural-lead`; this folder uses internal English ids only. Special display names: Arrow/ისარი confirmed for `line_h/line_v`; others per the string table.
 
@@ -118,6 +139,20 @@ All player-facing text is Georgian and owned by `cultural-lead`; this folder use
 | UX-14 | Mid-level state saved per move; kill/crash offers Resume | Compatible with the deterministic logic; M3. A resume is not a quit. |
 | UX board cap | 7 columns at ≥44 pt | **Superseded** by D-100 (8×9); UX to re-check tile size. |
 
+## v0.4 — M2 wave 2 specs (boss orders, spawn bias, DDA assist, Chili, Sea Wave; 2026-12-04; spec only, see m2-specs.md)
+
+| id | decision | why | alternatives |
+|---|---|---|---|
+| D-300 | A **boss order is the level's goal list** (2-3 existing goals, no score goal, >=1 collect + >=1 obstacle line of the region's own obstacle) plus `boss {host, order_key}` metadata; no new goal type or logic. | R-123 already allows 3 goals; zero engine work; Q25 (host per region, order per city) is data. | A dedicated `order` goal type (duplicates goal logic). |
+| D-301 | Order effort cap `collect_per_move_max` 2.4; counts grow <=10 % per city; target = `finale` band at assist 0. | The owner's example is 2.0/move; 3-match yields <=3 tiles and ~2/5 of cleared tiles are on-order. Bot tunes. | No cap (bosses become unwinnable). |
+| D-302 | **Spawn bias:** `spawn.goal_bias.extra` 0..3 adds weight to kinds whose collect goal still needs >=4; refills only; capped by a **+20 percentage-point lift** (integer compare); same number of draws as before. | Capped, deterministic, replay-safe; the lift cap is the anti-trivial guard, tested by the bot (<= band top + 5). | Fixed per-draw boost (trivial on small pools); bias on the initial fill (breaks the seed sweep). |
+| D-303 | **DDA assist levels A0..A3** from the per-level consecutive fail streak (2/3/5 fails): friendlier vetted seed (A1), +1/+2 spawn-bias extra and quicker hint (A2/A3), +10 % moves capped at 3 (A3). Selected once at attempt start, frozen, pure function of the save, logged in `level_started`. Never read ads. | Resolves Q33 vs D-014/D-111: the replay is (level, run seed, assist, commands); file seed never changes. | Free boosters (boosters are earned-only); lowering targets (changes what a level means); mid-attempt changes. |
+| D-304 | Assist moves do not count in the leftover-move bonus; stars thresholds unchanged. | Assist must not buy stars. | Full bonus. |
+| D-305 | Player switch "assist off" recommended (default on). | Honest, cheap, answers a dark-pattern worry; owner to confirm. | Hidden assist with no switch. |
+| D-306 | **Chili Pepper (Samegrelo):** a hp-2 crate-class piece that every 3rd swap scorches <=3 neighbouring plain tiles; scorch = the existing lock overlay (re-skinned); one-move telegraph; cap 20 % of cells; goal = clear all Chilies. Ids R-330..R-339 (supersede the reserved R-26x). | Reuses crate and lock code; fair (telegraphed, capped, rewards immune); fits owner text "scorches neighbouring tiles until cleared". For owner review (Q24). | Scorch = new unmatchable ash piece (more clutter risk, new code). |
+| D-307 | **Sea Wave (Adjara):** a marked lane (3-12 cells, arrows) whose movable pieces rotate by one cell every 3rd swap; deterministic, exact preview one move ahead; wave matches resolve as a fresh cascade; can win, never lose, the level; no RNG. Ids R-340..R-349 (supersede the reserved R-27x). | Owner text "shifts tile positions every 3 moves"; the lane limits chaos and keeps it readable. For owner review (Q24). | Whole-board shift (unreadable); random shifts. |
+| D-308 | Turn-end order extended: win, lose, vine, chili, wave, shuffle, input_ready. | One fixed order for the mixed Tbilisi region. | Per-level order. |
+
 ## Open questions
 | id | question | needed by |
 |---|---|---|
@@ -127,3 +162,4 @@ All player-facing text is Georgian and owned by `cultural-lead`; this folder use
 | Q-17 | Album unlock rule (cumulative 100 matches) — owner / cultural lead. | M4 |
 | Q-18 | Free-fail grace in rounds 1–3 of the first city (FTUE) — owner. | M3 |
 | Q-19 | The bot-to-human mapping (casual bot) must be calibrated with real players before the pass-rate targets are trusted. | M1 playtest |
+| D-309 | **Kaspi 7 seed 2074 -> 2076** (bug 005): mixed bot 0.87 -> 0.93 (band >= 0.90), casual 0.78 (limit 0.78), greedy 0.97; moves/goal unchanged. | +1 move overshot casual (0.88 > 0.78); a seed change fixes only the mixed gap. | 13 moves; 7 Qvevri. |

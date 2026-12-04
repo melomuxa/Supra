@@ -51,21 +51,23 @@ class Rng:
 
 # ---------------------------------------------------------------------- piece
 class Piece:
-    __slots__ = ("id", "kind", "special", "hp", "locked")
+    __slots__ = ("id", "kind", "special", "hp", "locked", "ing", "vine")
 
-    def __init__(self, pid, kind=0, special=None, hp=0, locked=False):
+    def __init__(self, pid, kind=0, special=None, hp=0, locked=False, ing=0, vine=False):
         self.id = pid
         self.kind = kind          # 1..6, 0 for color_burst / crate
         self.special = special    # None | line_h | line_v | bomb | color_burst
         self.hp = hp              # >0 => crate
         self.locked = locked
+        self.ing = ing            # obstacles.md R-210: ingredient / River Cobblestone item 1..3, 0 = none
+        self.vine = vine          # obstacles.md R-230: Grapevine overlay on a plain tile
 
     @property
     def is_crate(self):
         return self.hp > 0
 
     def clone(self):
-        return Piece(self.id, self.kind, self.special, self.hp, self.locked)
+        return Piece(self.id, self.kind, self.special, self.hp, self.locked, self.ing, self.vine)
 
 
 def combo_name(p, q):
@@ -97,7 +99,7 @@ class Ctx:
     def __init__(self):
         self.queue = deque()
         self.queued = set()
-        self.wave = {"cleared": [], "floor": [], "locks": []}
+        self.wave = {"cleared": [], "floor": [], "locks": [], "vines": []}
         self.removed = 0
         self.bonus = 0
         self.damage_cells = set()      # crate cells to take 1 damage at step end
@@ -115,6 +117,7 @@ class Game:
         self.events = []
         self.seq = 0
         self.script = None
+        self._init_obstacle_state()
         if level is None:
             return
         self.level = level
@@ -126,6 +129,7 @@ class Game:
         self.misc_rng = Rng(self.seed ^ K["rng"]["misc_seed_xor"])
         self.refill_mode = level.get("refill", "random")
         self.weights = level.get("spawn", {}).get("weights")
+        self._load_obstacles(level)
         self.moves_left = level["moves"]
         self.score = 0
         self.turn = 0
@@ -150,13 +154,44 @@ class Game:
                    floor=[[x, y, self.floor[y][x]] for (x, y) in self.cells()
                           if self.floor[y][x]])
 
+    # ------------------------------------------------- obstacles (obstacles.md)
+    def _init_obstacle_state(self):
+        """Defaults for the v3 obstacle state. Everything stays inert unless a level uses it."""
+        self.swaps = 0                 # accepted swaps (R-217 schedule clock, R-232 turn)
+        self.has_ing = False           # level contains ingredients (initial or scheduled)
+        self.ing_schedule = []         # [{after_move, x, item, done}]
+        self.ing_max = 0               # max ingredients on the board for scheduled spawns
+        self.vine_on = False           # level uses Grapevine
+        self.vine_cap = 0
+        self.vine_total = 0            # vines that ever existed (initial + spread)
+        self.sprout = None             # telegraphed cell (R-233)
+        self.vine_cut_turn = False
+
+    def _load_obstacles(self, level):
+        ob = K.get("obstacles", {})
+        bl = level.get("blockers", {})
+        sched = level.get("spawn", {}).get("ingredients")
+        if sched:
+            self.ing_schedule = [dict(e, done=False) for e in sched.get("schedule", [])]
+            self.ing_max = sched.get("max_on_board", ob.get("ingredient_max_on_board_default", 2))
+        if bl.get("vines") or "vine_cap" in bl:
+            self.vine_on = True
+            self.vine_cap = bl.get("vine_cap", ob.get("vine_cap_default", 8))
+
+    def vines(self):
+        return [c for c in self.cells() if self.piece(c) and self.piece(c).vine]
+
+    def ingredients(self):
+        return [c for c in self.cells() if self.piece(c) and self.piece(c).ing]
+
     # ------------------------------------------------------------- utilities
     @classmethod
     def from_ascii(cls, rows, pool=(1, 2, 3, 4), floor=None, goals=None,
                    moves=20, seed=1, script=None, refill="random", level_id="test",
-                   specials=True, weights=None):
+                   specials=True, weights=None, vine_cap=None, schedule=None, ing_max=None):
         """Build a game from tokens. Tokens: '.' hole, '3' tile, '3H' '3V' '3B'
-        line_h/line_v/bomb of kind 3, '*' color_burst, 'c2' crate hp 2, '3!' locked."""
+        line_h/line_v/bomb of kind 3, '*' color_burst, 'c2' crate hp 2, '3!' locked,
+        '3~' tile under a vine (R-230), 'i1' ingredient item 1 (R-210)."""
         toks = [r.split() for r in rows]
         g = cls(None, specials=specials)
         g.weights = weights
@@ -185,6 +220,10 @@ class Game:
                     g.b[y][x] = g._new(special="color_burst")
                 elif t.startswith("c"):
                     g.b[y][x] = g._new(hp=int(t[1:]))
+                elif t.startswith("i"):
+                    g.b[y][x] = g._new(ing=int(t[1:]))
+                elif t.endswith("~"):
+                    g.b[y][x] = g._new(kind=int(t[:-1]), vine=True)
                 elif t.endswith("!"):
                     g.b[y][x] = g._new(kind=int(t[:-1]), locked=True)
                 elif t[-1] in "HVBF":
@@ -192,9 +231,16 @@ class Game:
                     g.b[y][x] = g._new(kind=int(t[:-1]), special=sp)
                 else:
                     g.b[y][x] = g._new(kind=int(t))
+        if schedule:
+            g.ing_schedule = [dict(e, done=False) for e in schedule]
+            g.ing_max = ing_max if ing_max is not None else K.get("obstacles", {}).get("ingredient_max_on_board_default", 2)
+        if vine_cap is not None:
+            g.vine_on = True
+            g.vine_cap = vine_cap
         g.goals = []
         for gd in (goals or [{"type": "score", "target": 10 ** 9}]):
             g.goals.append(dict(gd, progress=0, done=False))
+        g._finalize_obstacles()
         g._finalize_goal_targets()
         return g
 
@@ -202,8 +248,11 @@ class Game:
         g = Game(None, record=False, specials=self.specials)
         for a in ("level", "cols", "rows", "pool", "seed", "refill_mode", "weights",
                   "extra_moves_used",
-                  "moves_left", "score", "turn", "status", "stars", "next_id"):
+                  "moves_left", "score", "turn", "status", "stars", "next_id",
+                  "swaps", "has_ing", "ing_max", "vine_on", "vine_cap", "vine_total",
+                  "sprout", "vine_cut_turn"):
             setattr(g, a, getattr(self, a))
+        g.ing_schedule = [dict(e) for e in self.ing_schedule]
         g.playable = self.playable
         g.floor = [r[:] for r in self.floor]
         g.b = [[p.clone() if p else None for p in row] for row in self.b]
@@ -220,8 +269,8 @@ class Game:
     def piece(self, c):
         return self.b[c[1]][c[0]]
 
-    def _new(self, kind=0, special=None, hp=0, locked=False):
-        p = Piece(self.next_id, kind, special, hp, locked)
+    def _new(self, kind=0, special=None, hp=0, locked=False, ing=0, vine=False):
+        p = Piece(self.next_id, kind, special, hp, locked, ing, vine)
         self.next_id += 1
         return p
 
@@ -239,8 +288,13 @@ class Game:
 
     def _snap(self, c):
         p = self.piece(c)
-        return {"id": p.id, "cell": list(c), "kind": p.kind,
-                "special": p.special, "hp": p.hp, "locked": p.locked}
+        d = {"id": p.id, "cell": list(c), "kind": p.kind,
+             "special": p.special, "hp": p.hp, "locked": p.locked}
+        if p.ing:
+            d["ingredient"] = p.ing       # additive keys: absent unless set (v3)
+        if p.vine:
+            d["vine"] = True
+        return d
 
     def in_bounds(self, x, y):
         return 0 <= x < self.cols and 0 <= y < self.rows and self.playable[y][x]
@@ -250,7 +304,7 @@ class Game:
         if not (0 <= x < self.cols and 0 <= y < self.rows):
             return 0
         p = self.b[y][x]
-        if p is None or p.is_crate or p.special == "color_burst":
+        if p is None or p.is_crate or p.special == "color_burst" or p.ing or p.vine:
             return 0
         return p.kind
 
@@ -266,6 +320,8 @@ class Game:
                     row.append("_")
                 elif p.is_crate:
                     row.append("c%d" % p.hp)
+                elif p.ing:
+                    row.append("i%d" % p.ing)
                 elif p.special == "color_burst":
                     row.append("*")
                 else:
@@ -274,6 +330,8 @@ class Game:
                         t += {"line_h": "H", "line_v": "V", "bomb": "B", "falcon": "F"}[p.special]
                     if p.locked:
                         t += "!"
+                    if p.vine:
+                        t += "~"
                     row.append(t)
             out.append(" ".join(row))
         return out
@@ -342,6 +400,8 @@ class Game:
                         pending.append((x, y))
                     elif ch in "123456":
                         self.b[y][x] = self._new(kind=int(ch))
+                    elif ch in "ijk":      # R-216 ingredient items 1..3
+                        self.b[y][x] = self._new(ing="ijk".index(ch) + 1)
                     else:  # a b c crates
                         self.b[y][x] = self._new(hp="abc".index(ch) + 1)
             for sp in lv.get("pieces", []):
@@ -361,6 +421,8 @@ class Game:
             for lk in lv.get("blockers", {}).get("locks", []):
                 p = self.b[lk["y"]][lk["x"]]
                 p.locked = True
+            for vc in lv.get("blockers", {}).get("vines", []):    # R-230
+                self.b[vc["y"]][vc["x"]].vine = True
             if not self.find_runs() and not self.find_squares() and self.has_valid_move():
                 return
         raise ValueError("initial board generation failed for %s" % lv.get("id"))
@@ -373,10 +435,27 @@ class Game:
             g["progress"] = 0
             g["done"] = False
             self.goals.append(g)
+        self._finalize_obstacles()
         self._finalize_goal_targets()
+
+    def _finalize_obstacles(self):
+        self.has_ing = bool(self.ing_schedule) or any(
+            self.piece(c).ing for c in self.cells() if self.piece(c))
+        self.vine_total = len(self.vines())
 
     def _finalize_goal_targets(self):
         for g in self.goals:
+            if g["type"] == "drop_ingredient" and "count" not in g:       # R-218
+                it = g.get("item")
+                n = sum(1 for c in self.ingredients() if it in (None, self.piece(c).ing))
+                n += sum(1 for e in self.ing_schedule if it in (None, e["item"]))
+                g["count"] = n
+            elif g["type"] == "vine_limit":                               # R-243
+                g["progress"] = len(self.vines())
+                g["done"] = g["progress"] <= g["max"]
+            elif g["type"] == "clear_blocker" and g["blocker"] == "vine" and "count" not in g:
+                g["count"] = self.vine_total        # R-242: dynamic, grows with each spread
+                g["all"] = True
             if g["type"] == "clear_blocker" and "count" not in g:
                 if g["blocker"] == "floor":
                     n = sum(1 for (x, y) in self.cells() if self.floor[y][x])
@@ -387,6 +466,8 @@ class Game:
                 g["count"] = n
 
     def goal_target(self, g):
+        if g["type"] == "vine_limit":
+            return g["max"]
         return g["target"] if g["type"] == "score" else g["count"]
 
     def progress_fraction(self):
@@ -394,6 +475,10 @@ class Game:
             return 1.0
         s = 0.0
         for g in self.goals:
+            if g["type"] == "vine_limit":
+                over = max(0, g["progress"] - g["max"])
+                s += 1.0 if not over else max(0.0, 1.0 - over / float(max(1, self.vine_cap)))
+                continue
             s += min(g["progress"], self.goal_target(g)) / float(self.goal_target(g))
         return s / len(self.goals)
 
@@ -560,8 +645,11 @@ class Game:
         if abs(a[0] - b[0]) + abs(a[1] - b[1]) != 1:
             return "not_adjacent"
         pa, pb = self.piece(a), self.piece(b)
-        if pa is None or pb is None or pa.is_crate or pb.is_crate or pa.locked or pb.locked:
+        if pa is None or pb is None or pa.is_crate or pb.is_crate or pa.locked or pb.locked \
+                or pa.vine or pb.vine:
             return "immovable"
+        if (pa.ing or pb.ing) and "color_burst" in (pa.special, pb.special):
+            return "no_match"          # R-211: a burst needs a tile to name a kind
         if pa.special == "color_burst" or pb.special == "color_burst":
             return None
         if pa.special and pb.special:
@@ -599,6 +687,8 @@ class Game:
             return self._drain()
         self.turn += 1
         self.moves_left -= 1
+        self.swaps += 1
+        self.vine_cut_turn = False
         pa, pb = self.piece(a), self.piece(b)
         combo = combo_name(pa, pb)
         self._exchange(a, b)
@@ -609,7 +699,7 @@ class Game:
             self._resolve(combo=(combo, a, b))
         else:
             self._resolve(swap_cells=(a, b))
-        self._end_turn()
+        self._end_turn(swap_turn=True)
         return self._drain()
 
     def ad_extra_moves(self):
@@ -628,7 +718,8 @@ class Game:
     def whip(self, c):
         """R-151 Chokha Whip: destroy one chosen piece; costs no move."""
         c = tuple(c)
-        if self.status != "playing" or not self.in_bounds(*c) or self.piece(c) is None:
+        if self.status != "playing" or not self.in_bounds(*c) or self.piece(c) is None \
+                or self.piece(c).ing:                       # R-212: ingredients are immune
             self._emit("booster_rejected", booster="whip", cell=list(c))
             return self._drain()
         self.turn += 1
@@ -765,11 +856,17 @@ class Game:
         for i, g in enumerate(self.goals):
             if g["type"] == "score":
                 g["progress"] = self.score
+            elif g["type"] == "vine_limit":
+                g["progress"] = len(self.vines())
             if g["progress"] != goals_before[i]:
-                g["done"] = g["progress"] >= self.goal_target(g)
+                if g["type"] == "vine_limit":          # R-243: a condition, not sticky, not capped
+                    g["done"] = g["progress"] <= g["max"]
+                    cur = g["progress"]
+                else:
+                    g["done"] = g["progress"] >= self.goal_target(g)
+                    cur = min(g["progress"], self.goal_target(g))
                 self._emit("goal_progress", step=step, goal_index=i, goal_type=g["type"],
-                           current=min(g["progress"], self.goal_target(g)),
-                           target=self.goal_target(g), completed=g["done"])
+                           current=cur, target=self.goal_target(g), completed=g["done"])
         self._gravity_refill(step)
 
     # the single clearing primitive ------------------------------------------
@@ -778,11 +875,14 @@ class Game:
         if not self.in_bounds(*c):
             return
         p = self.piece(c)
-        if p is None:
+        if p is None or p.ing:                              # R-212: ingredients are immune
             return
         if p.is_crate:
             if cause != "match":
                 ctx.damage_cells.add(c)
+            return
+        if p.vine:                                          # R-238: a hit cuts the vine, the tile stays
+            self._cut_vine(c, p)
             return
         if p.locked:
             p.locked = False
@@ -824,6 +924,29 @@ class Game:
             if g["type"] == "clear_blocker" and g["blocker"] == blocker:
                 g["progress"] += 1
 
+    def _cut_vine(self, c, p):
+        """R-238/R-239: remove the vine overlay (the tile stays), count it, remember the cut."""
+        p.vine = False
+        self.vine_cut_turn = True
+        self.ctx.wave["vines"].append((c, p.id))
+        self.ctx.bonus += K.get("obstacles", {}).get("vine_cut_score", 30)
+        self._count("vine")
+
+    def _cut_adjacent_vines(self):
+        """R-238: a vine orthogonally adjacent to a cell vacated this step is cut (once per step)."""
+        if not self.vine_on:
+            return
+        seen = set()
+        for (x, y) in self.ctx.adjacency_src:
+            for (nx, ny) in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if (nx, ny) in seen or not self.in_bounds(nx, ny):
+                    continue
+                q = self.b[ny][nx]
+                if q is not None and q.vine:
+                    seen.add((nx, ny))
+        for c in sorted(seen, key=self._rm):
+            self._cut_vine(c, self.piece(c))
+
     def _whip_hit(self, c):
         ctx = self.ctx
         p = self.piece(c)
@@ -835,6 +958,8 @@ class Game:
                 self._destroy_crate(c, 1)
             return
         p.locked = False
+        if p.vine:                                          # R-239: whip removes vine and tile together
+            self._cut_vine(c, p)
         self._remove_piece(c, "booster")
         if p.special and p.id not in ctx.queued:
             ctx.queued.add(p.id)
@@ -855,13 +980,15 @@ class Game:
                        source_id=source_id, tiles=w["cleared"])
         for c in w["locks"]:
             self._emit("blocker_cleared", step=step, wave=wave, blocker="lock", cell=list(c))
+        for c, pid in w["vines"]:
+            self._emit("blocker_cleared", step=step, wave=wave, blocker="vine", cell=list(c), id=pid)
         for c, hp in w["floor"]:
             if hp == 0:
                 self._emit("blocker_cleared", step=step, wave=wave, blocker="floor", cell=list(c))
             else:
                 self._emit("blocker_damaged", step=step, wave=wave, blocker="floor",
                            cell=list(c), hp_after=hp)
-        self.ctx.wave = {"cleared": [], "floor": [], "locks": []}
+        self.ctx.wave = {"cleared": [], "floor": [], "locks": [], "vines": []}
 
     def _apply_crate_damage(self, step, wave):
         ctx = self.ctx
@@ -881,6 +1008,7 @@ class Game:
                        cell=list(c), hp_after=p.hp, id=p.id)
             if p.hp <= 0:
                 self._destroy_crate(c, step)
+        self._cut_adjacent_vines()
         # floor events caused by crate destruction
         self._flush_wave(step, wave + 1, "blocker", None)
 
@@ -920,7 +1048,7 @@ class Game:
         def hittable(c):
             p = self.piece(c)
             return (c not in taken and p is not None and not p.is_crate and not p.locked
-                    and p.special != "falcon")
+                    and not p.ing and not p.vine and p.special != "falcon")
         for g in self.goals:
             if g["done"] or g["type"] != "clear_blocker":
                 continue
@@ -933,10 +1061,25 @@ class Game:
                     cands.append((p.hp, self._rm(c), c))
                 elif g["blocker"] == "lock" and p.locked:
                     cands.append((0, self._rm(c), c))
+                elif g["blocker"] == "vine" and p.vine:       # R-0F1 step 1: prefer the sprout's neighbour
+                    near = self.sprout is not None and abs(c[0] - self.sprout[0]) + abs(c[1] - self.sprout[1]) == 1
+                    cands.append((0 if near else 1, self._rm(c), c))
                 elif g["blocker"] == "floor" and self.floor[c[1]][c[0]] and hittable(c):
                     cands.append((self.floor[c[1]][c[0]], self._rm(c), c))
             if cands:
                 return min(cands)[2]
+        for g in self.goals:                                  # R-0F1 step 1b: unblock an ingredient
+            if g["done"] or g["type"] != "drop_ingredient":
+                continue
+            ings = [c for c in self.ingredients() if g.get("item") in (None, self.piece(c).ing)]
+            for c in sorted(ings, key=lambda c: (-c[1], c[0])):    # nearest the bottom, then leftmost
+                below = (c[0], c[1] + 1)
+                q = self.piece(below) if self.in_bounds(*below) else None
+                if q is None or below in taken or q.ing or q.vine or q.locked or q.special == "falcon":
+                    continue
+                if q.is_crate and q.hp > 1:
+                    continue
+                return below
         tile_goals = [(g["count"] - g["progress"], -i, g) for i, g in enumerate(self.goals)
                       if g["type"] == "collect_tile" and not g["done"]]
         for _, _, g in sorted(tile_goals, key=lambda t: (-t[0], -t[1])):
@@ -1012,7 +1155,7 @@ class Game:
             conv = []
             for cc in self.cells():
                 p = self.piece(cc)
-                if p and p.kind == kd and not p.is_crate and not p.locked and p.special in (None,):
+                if p and p.kind == kd and not p.is_crate and not p.locked and not p.vine and p.special in (None,):
                     conv.append(cc)
             created = []
             for cc in conv:
@@ -1051,7 +1194,7 @@ class Game:
             y += 1
         return segs
 
-    def _gravity_refill(self, step):
+    def _gravity_pass(self):
         moves = []
         for x in range(self.cols):
             for (y0, y1) in self.segments(x):
@@ -1063,14 +1206,63 @@ class Game:
                             self.b[w][x], self.b[y][x] = p, None
                             moves.append({"id": p.id, "from": [x, y], "to": [x, w]})
                         w -= 1
+        return moves
+
+    def _ingredient_exits(self, step):
+        """R-213/R-214: ingredients resting on the bottom cell of their column leave the board;
+        repeat gravity until none is left on a bottom cell."""
+        while True:
+            out = []
+            for x in range(self.cols):
+                for (y0, y1) in self.segments(x):
+                    p = self.b[y1][x]
+                    if p is not None and p.ing:
+                        out.append(((x, y1), p))
+            if not out:
+                return
+            for c, p in out:
+                self.b[c[1]][c[0]] = None
+                self._emit("ingredient_dropped", step=step, id=p.id, item=p.ing, cell=list(c))
+                for i, g in enumerate(self.goals):
+                    if g["type"] == "drop_ingredient" and g.get("item") in (None, p.ing):
+                        g["progress"] += 1
+                        g["done"] = g["progress"] >= g["count"]
+                        self._emit("goal_progress", step=step, goal_index=i, goal_type=g["type"],
+                                   current=min(g["progress"], g["count"]), target=g["count"],
+                                   completed=g["done"])
+            moves = self._gravity_pass()
+            if moves:
+                self._emit("tiles_fell", step=step, moves=moves)
+
+    def _due_ingredient(self, x):
+        """R-217: the first due, unplaced schedule entry for column x (or None)."""
+        if not self.ing_schedule or len(self.ingredients()) >= self.ing_max:
+            return None
+        for e in self.ing_schedule:
+            if not e["done"] and e["x"] == x and e["after_move"] <= self.swaps:
+                return e
+        return None
+
+    def _gravity_refill(self, step):
+        moves = self._gravity_pass()
         if moves:
             self._emit("tiles_fell", step=step, moves=moves)
+        if self.has_ing:
+            self._ingredient_exits(step)
         spawned = []
         for x in range(self.cols):
             for (y0, y1) in self.segments(x):
                 empties = [y for y in range(y1, y0 - 1, -1) if self.b[y][x] is None]
                 n = len(empties)
+                due = self._due_ingredient(x) if (self.has_ing and empties) else None
                 for y in empties:                       # bottom-up
+                    if due is not None and y == empties[-1]:     # R-217: the topmost new piece
+                        due["done"] = True
+                        p = self._new(ing=due["item"])
+                        self.b[y][x] = p
+                        spawned.append({"id": p.id, "kind": 0, "cell": [x, y],
+                                        "from": [x, y0 - (n - (y - y0))], "ingredient": p.ing})
+                        continue
                     k = self._draw_kind(x, y)
                     p = self._new(kind=k)
                     self.b[y][x] = p
@@ -1089,7 +1281,7 @@ class Game:
         return self._draw(self.pool)
 
     # ---------------------------------------------------------- end of turn
-    def _end_turn(self):
+    def _end_turn(self, swap_turn=False):
         if self.goals and all(g["done"] for g in self.goals):
             bonus = self.moves_left * K["score"]["leftover_move"]
             if bonus:
@@ -1109,18 +1301,80 @@ class Game:
                        goals=[{"type": g["type"], "current": min(g["progress"], self.goal_target(g)),
                                "target": self.goal_target(g)} for g in self.goals])
             return
+        if swap_turn and self.vine_on:
+            self._vine_step()                       # R-232: between the lose check and the shuffle
         if not self.has_valid_move():
             self._emit("no_moves", turn=self.turn)
             self._shuffle()
         self._emit("input_ready", moves_left=self.moves_left, score=self.score)
 
+    # ------------------------------------------------------------ Grapevine
+    def _spreadable(self, c):
+        """R-234: a cell a vine may cover: a plain, unlocked, unvined tile next to a vine."""
+        p = self.piece(c) if self.in_bounds(*c) else None
+        if p is None or p.kind == 0 or p.special or p.locked or p.vine or p.is_crate or p.ing:
+            return False
+        x, y = c
+        for (nx, ny) in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if self.in_bounds(nx, ny) and self.b[ny][nx] is not None and self.b[ny][nx].vine:
+                return True
+        return False
+
+    def _vine_step(self):
+        """R-232..R-235 turn-end spread: (a) resolve last turn's telegraph, (b) telegraph the next."""
+        on = len(self.vines())
+        if self.sprout is not None:
+            c = self.sprout
+            ok = self._spreadable(c)
+            if self.vine_cut_turn and ok:
+                pass                                # R-233: a cut this turn postpones the spread
+            else:
+                self.sprout = None
+                if ok and not self.vine_cut_turn and on < self.vine_cap:
+                    p = self.piece(c)
+                    p.vine = True
+                    self.vine_total += 1
+                    on += 1
+                    for g in self.goals:
+                        if g["type"] == "clear_blocker" and g["blocker"] == "vine" and g.get("all"):
+                            g["count"] = self.vine_total
+                            g["done"] = False
+                    self._emit("vine_spread", cell=list(c), id=p.id, vines=on)
+                    self._vine_goals()
+                else:
+                    self._emit("vine_telegraph", cell=None)      # the marked cell is void
+        if self.sprout is None and on and on < self.vine_cap:
+            cands = [c for c in self.cells() if self._spreadable(c)]
+            if cands:
+                self.sprout = cands[self.misc_rng.rand_int(len(cands))]
+                self._emit("vine_telegraph", cell=list(self.sprout))
+
+    def _vine_goals(self):
+        """Report vine goals after a spread (step 0 = the turn-end phase)."""
+        for i, g in enumerate(self.goals):
+            if g["type"] == "vine_limit":
+                cur = len(self.vines())
+                if cur != g["progress"]:
+                    g["progress"] = cur
+                    g["done"] = cur <= g["max"]
+                    self._emit("goal_progress", step=0, goal_index=i, goal_type=g["type"],
+                               current=cur, target=g["max"], completed=g["done"])
+            elif g["type"] == "clear_blocker" and g["blocker"] == "vine" and g.get("all"):
+                self._emit("goal_progress", step=0, goal_index=i, goal_type=g["type"],
+                           current=min(g["progress"], g["count"]), target=g["count"],
+                           completed=g["done"])
+
     def _shuffle(self):
         order = self.cells()
+        # on-screen board before attempt 1: every `shuffled` event is described against it
+        orig = {c: self.piece(c) for c in order}
+        orig_pos = {p.id: c for c, p in orig.items() if p}
+        orig_kind = {c: p.kind for c, p in orig.items() if p}
         for attempt in range(1, K["shuffle_max_attempts"] + 1):
             cells = [c for c in order if self.piece(c) and not self.piece(c).is_crate
-                     and not self.piece(c).locked]
+                     and not self.piece(c).locked and not self.piece(c).ing
+                     and not self.piece(c).vine]
             pieces = [self.piece(c) for c in cells]
-            before = {p.id: c for p, c in zip(pieces, cells)}
             for i in range(len(pieces) - 1, 0, -1):
                 j = self.misc_rng.rand_int(i + 1)
                 pieces[i], pieces[j] = pieces[j], pieces[i]
@@ -1128,14 +1382,17 @@ class Game:
                 self.b[c[1]][c[0]] = p
             if not self.has_match() and self.has_valid_move():
                 self._emit("shuffled", mode="permute", attempt=attempt,
-                           moves=[{"id": p.id, "from": list(before[p.id]), "to": list(c)}
-                                  for p, c in zip(pieces, cells) if before[p.id] != c])
+                           moves=[{"id": p.id, "from": list(orig_pos[p.id]), "to": list(c)}
+                                  for p, c in zip(pieces, cells) if orig_pos[p.id] != c])
                 return
-        # fallback: re-roll kinds of plain tiles (R-0xx)
+        # fallback: re-roll kinds of plain tiles (R-0xx), starting from the on-screen arrangement
+        for c, p in orig.items():
+            self.b[c[1]][c[0]] = p
         for attempt in range(1, K["initial_board_max_attempts"] + 1):
             plain = [c for c in order if self.piece(c) and not self.piece(c).is_crate
-                     and not self.piece(c).locked and self.piece(c).special is None]
-            old = {c: self.piece(c).kind for c in plain}
+                     and not self.piece(c).locked and self.piece(c).special is None
+                     and not self.piece(c).ing and not self.piece(c).vine]
+            old = orig_kind
             for c in plain:
                 self.piece(c).kind = 0
             ok = True

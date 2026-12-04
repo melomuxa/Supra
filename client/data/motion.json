@@ -13,6 +13,15 @@
   "result_popup_delay_ms": 350,
   "reduce_motion": { "time_scale": 0.5, "bounce": false, "shake": false },
 
+  "_comment_m2": "M2 PLACEHOLDER effect timings added by game-developer (wave 1); animator to tune. Events: special_created, special_activated, combo_activated, blocker_*, booster_used.",
+  "special": { "created_ms": 200, "activate_ms": 160, "flash_ms": 280, "falcon_flight_ms": 240, "convert_ms": 160, "label_ms": 900, "label_rise_px": 28, "created_pop_scale": 1.3, "ease": "quad_out" },
+  "combo": { "ms": 260 },
+  "blocker": { "hit_ms": 120, "clear_ms": 180, "hit_scale": 0.88 },
+  "booster": { "whip_ms": 180 },
+
+  "_comment_m2_obstacles": "M2 wave 2 PLACEHOLDER timings added by game-developer from motion-spec.md (Grapevine grows in 300 ms, spread non-blocking; River Cobblestone settles with an 8 px bounce and clunks on exit); animator to tune. Events: vine_telegraph, vine_spread, blocker_cleared vine, ingredient_dropped.",
+  "obstacle": { "vine_grow_ms": 300, "vine_cut_ms": 180, "telegraph_pulse_ms": 700, "telegraph_alpha_min": 0.25, "ingredient_bounce_px": 8, "ingredient_exit_ms": 200, "ease": "quad_out" },
+
   "extra": {
     "clear_stagger_cap_ms": 60,
     "clear_end_scale": 0.0,
