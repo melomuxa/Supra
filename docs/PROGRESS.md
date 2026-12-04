@@ -1,6 +1,6 @@
 # Progress
 
-**Current milestone:** **M2 Specials and launch obstacles — built, in QA (2026-12-04)**; M1 ✅ done. Waiting for: QA pass, owner playtest (Q34, Q38) and owner answers Q39–Q43. **Next:** M3 Golden Khinkali + saving.
+**Current milestone:** **M2 Specials and launch obstacles ✅ done (2026-12-04)** — QA GO for the rules layer; owner questions answered; touch size, vine readability and real-device speed still need a phone. **Next:** M3 Golden Khinkali lives + saving.
 **Play it on the Mac:** `godot --path client` (from the repo root). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (193 GUT tests + 100 Python rule tests).
 **Plan:** [TECHNICAL_PLAN.md](TECHNICAL_PLAN.md) · **Owner decisions pending:** [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) · **Game spec:** [design/owner-spec.md](design/owner-spec.md)
 
@@ -9,7 +9,7 @@
 |---|---|
 | M0 Kickoff — team, engine, first docs | ✅ Done 2026-12-03 |
 | M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 101/101 tests, soak + bot clean, 4 minor (S4) bugs; **iOS Simulator run done 2026-12-04** (found + fixed a touch bug, regression test added, 3 device sizes checked); owner playtest pending |
-| M2 Specials and launch obstacles | 🟡 Built 2026-12-04 — 4 specials + 11 combos, 2 boosters, 3 launch obstacles, 193 GUT + 100 rule tests, GDScript = Python reference (11,013 golden events); QA pass + VFX spec + owner review pending |
+| M2 Specials and launch obstacles | ✅ Done 2026-12-04 — 4 specials + 11 combos, 2 boosters, 3 launch obstacles, 215 GUT + 100 rule tests, GDScript = Python reference (11,013 golden events), QA GO; owner answered Q34, Q38–Q43; device checks pending |
 | M3 Golden Khinkali + saving | ⏸ |
 | M4 Map of Georgia + 430 levels | ⏸ |
 | M5 Art, audio, rewarded ads | ⏸ |
@@ -88,6 +88,11 @@
 1. On the owner's go, M1 tasks per TECHNICAL_PLAN §7: designer reconcile (sonnet/medium) and cultural review of the owner item list (sonnet/medium) first, then developer core (opus/high), animator (sonnet/medium), QA (sonnet/medium), UX HUD delta (sonnet/low).
 2. Owner answers the M1–M2 questions (Q1, Q14b, Q15, Q23, Q24, Q28, Q29 are the important ones).
 
+### 2026-12-04 — Session 2a: first commit and Xcode (notes recovered from the main checkout)
+- **First commit** `67fccb4` on `main` (430 files): studio setup, docs and the M1 client. Checked before committing: no secrets or keys (the "token" files are UX design tokens), caches and builds ignored, largest files are the fonts (~630 KB). Git author set **for this repo only**, on the owner's choice.
+- **T2 ✅:** owner installed Xcode 27.2 (iOS 27.2 SDKs); the Team Lead downloaded the iOS 27.2 Simulator runtime on the owner's OK (8.3 GB, `xcodebuild -downloadPlatform iOS`); iPhone 18 Pro and iPhone 17 simulators boot.
+- Owner started the M1 build on the Mac (Metal, Apple M5, no errors); playtest feedback pending. No agents used.
+
 ### 2026-12-04 — Session 2: iOS Simulator
 Owner installed Xcode (T2 ✅). Team Lead (no agents used; opus-class work done directly) set up the iOS export pipeline and ran the game on the iPhone 18 Pro simulator.
 - Downloaded Godot 4.7.2 export templates (1.28 GB, owner OK). **Finding:** the official iOS simulator template is Intel-only and the iOS 27 simulator rejects Intel apps → compiled an arm64 simulator template from the official 4.7.2 source (2.5 min, owner OK for the 47.7 MB source + scons in a virtualenv). Simulator builds have no Metal/Vulkan, so a `ios_simulator` feature tag switches the renderer to `gl_compatibility` for the simulator only.
@@ -123,3 +128,17 @@ Team Lead briefed four agents; each model/effort chosen per the CLAUDE.md table.
 - **designer follow-up (sonnet/low):** Kaspi 7 seed 2074 → 2076 (mixed 0.93, casual 0.78; D-309); Team Lead regenerated the golden replays (`gen_golden.py all`): **215/215 GUT, 100/100 rule tests, 14/14 levels valid**.
 - **Not done / needs a device:** touch size at 41–42 pt, vine and telegraph readability, performance on low-end Android; Kaspi 7 stars not re-derived; four golden gaps (Falcon on a lock goal, Whip on a locked tile, Falcon with no targets, `no_moves`); no automated check of the difficulty bands (QA drafted `tests/bot_bands.py`, not in the tree).
 - **Next:** commit M2; owner answers Q34, Q38–Q43; M3 (Golden Khinkali lives + saving, assist build, iOS device preset); cultural lead for the new Georgian strings and boss hosts.
+- **GitHub:** owner created https://github.com/melomuxa/Supra.git (T1 ✅); Team Lead added the `origin` remote and pushed `main` (M1) and `claude/simulator-installed-72736e` (M2). `main` on GitHub is still at M1 until the branch is merged. CI runs on push: check the Actions tab.
+
+### 2026-12-04 — Session 5: simulator speed
+- Owner opened the exported project in Xcode and found the simulator very slow. Measured with `--print-fps`: **7–8 FPS** (software rendering at the full 1206×2622 px, even on the level list), plus two stale test copies of the app each using a full CPU core (stopped; their simulators shut down).
+- Fix for simulator builds only: `window/stretch/mode.ios_simulator="viewport"` in `client/project.godot` → **25–28 FPS** with a level open. Details and the Xcode tips are in `docs/tech/mobile-builds.md`. Uncommitted.
+- Real-device frame rate and idle CPU/battery stay an M5 check.
+
+### 2026-12-04 — Session 5 (cont.): owner answers
+Owner tested the game in Xcode ("I like it for a start") and answered every open question (details in the Answered table of `docs/OPEN_QUESTIONS.md`):
+- **Design:** keep stars (Q38); levels tuned for specials ON (Q43); combo table kept (Q34); **assist switch "assist off" in Settings, default on** (Q41); Chili Pepper and Sea Wave designs approved for the post-launch updates (Q39, Q40); boss hosts (potter for Kartli, Khevsur elder for Mtskheta-Mtianeti) approved as working ideas, cultural lead verifies (Q42).
+- **Differs from our recommendation:** **Q35 — no free fails: a Khinkali is lost on every failed round from round 1**, as in the owner spec. The M3 economy and tutorial must not assume free fails in Sagarejo.
+- **Meta:** "+1 Khinkali" ad capped at 5 a day (Q36); album items unlock on finishing the city (Q37); tablets supported by scaling (Q5); general audience (Q1-age); library SFX + commissioned folk themes (Q27); the owner proofreads Georgian text (Q22); analytics decided at M6 (Q10).
+- **Still open:** Q16 store markets and listing language (decide before M6); T3 Android Studio (owner: later, before M3 ends; the Team Lead reminds).
+- **Next (M3):** developer — Golden Khinkali bar, 20-minute regeneration timer (continues while closed), save/resume at the round reached, fail streak and the assist, ads stub flows, assist switch in Settings; designer — M3 economy without free fails; UX — lives, out-of-lives and +5-moves screens, Settings; cultural lead — new Georgian strings and boss-host check (Q42); iOS device preset waits for the real bundle id and Apple account (owner).

@@ -5,28 +5,12 @@ Each question has a recommendation, so "OK" is a valid answer. **Needed by** = t
 ## Owner actions
 | # | Action | Needed by |
 |---|---|---|
-| T1 | Create a **private GitHub repo** for the game and send the Team Lead its URL. The workflow file is ready (`.github/workflows/tests.yml`); nothing is pushed without your OK. | M1 |
-| T3 | To test on **Android**: install **Android Studio** (free; gives the SDK + emulator) and a JDK 17 — say OK and the Team Lead sets up the Android preset and runs it (`docs/tech/mobile-builds.md`). Optional until M3. | M3 |
+| T3 | To test on **Android**: install **Android Studio** (free; gives the SDK + emulator) and a JDK 17 — say OK and the Team Lead sets up the Android preset and runs it (`docs/tech/mobile-builds.md`). Optional until M3. (Owner, 2026-12-04: **later, before M3 ends** — the Team Lead reminds.) | M3 |
 
 ## Still open
 | # | Question | Raised by | Recommendation | Needed by |
 |---|---|---|---|---|
-| Q39 | **Chili Pepper Barrier** (Samegrelo, post-launch): approve the designer's proposal? 6–8 line summary in `docs/design/m2-specs.md` §4.1 (burns adjacent tiles every 3 moves, with a one-turn warning; reuses crate/lock code). Q24 says you review before it is built. | designer | **Yes** — nothing is built before you say so | M7 (before the Samegrelo update) |
-| Q40 | **Sea Wave** (Adjara, post-launch): approve the proposal in `docs/design/m2-specs.md` §4.2 (tiles on a marked path shift every 3 moves; arrows and a ghost preview show where they go; fully deterministic)? | designer | **Yes** | M7 |
-| Q41 | **Difficulty assist (Q33)**: add a Settings switch "assist off" (default on)? Assist levels A0–A3 start after 2/3/5 fails of the same level (extra help only; never harder; never tied to ads). Spec: `docs/design/m2-specs.md` §3. | designer | **Yes** — a player who wants no help can turn it off | M3 |
-| Q42 | **Boss hosts for Kartli (a potter) and Mtskheta-Mtianeti (a Khevsur elder)** — the designer's examples in `docs/design/m2-specs.md` §1.4; Kakheti keeps the Tamada (a host, never shown drinking). Cultural lead must check both characters and the Georgian names before any art or text. | designer | **Approve as working ideas**; the cultural lead verifies | M4 |
-| Q43 | **Levels are tuned for the specials-ON build** (the bot clears the 10 Kakheti levels 84–95% of the time with specials on, only 43–77% with them off). The Team Lead turned the specials/boosters/blockers flags on in M2, so this is the shipping setup. Tell us if you want the plain M1 game kept playable. | designer | **Yes, tune for specials on** (it is the real game) | M2 |
-| Q38 | **Stars (1–3) on the win screen** — your spec doesn't mention them; the M1 build shows them (by score). Keep? | Team Lead | **Keep** — genre standard, gives a reason to replay; no rewards tied to them for now | M2 |
-| Q34 | **Special + special combos** (incl. the Falcon's) aren't in your spec; the designer used the genre-standard table (`docs/design/match-rules.md` §8). Review it? | designer | Review once M2 makes them playable — easier to judge by playing | M2 |
-| Q35 | Free fails in the first rounds (no Khinkali lost while the player is learning)? | designer | **Yes for the first city (Sagarejo)** | M3 |
-| Q36 | Daily cap on the "+1 Khinkali" rewarded ad? | designer | **Up to 5 per day** | M5 |
-| Q37 | When does an album item unlock — on finishing a city, or on first collecting that tile? | designer | **On finishing the city** that features it | M4 |
-| Q27 | Music & sound: commission Georgian musicians, a licensed library, or both? | audio | Library SFX + commissioned short folk-inspired themes | M4 |
-| Q22 | Who proofreads Georgian text and checks the UNVERIFIED items (~54 facts, 14 spellings; clothing is weakest; Samsonia 2005 on Adjarian dress needs a Georgian reader)? | cultural | You or a native reviewer you pick | M5 |
-| Q5 | Support iPad / Android tablets? | QA | **Yes, by scaling** — UX has a tablet layout | M5 |
-| Q1-age | Target audience: general audience, not "made for kids"? | QA, UX | **General audience**, not a children's-category app | M5 |
-| Q16 | Which store markets, and in which language is the **store listing**? The game itself is Georgian only; the map shows Georgia's full borders and Abkhazia is a playable region (in a later update). | cultural | Decide before release; risks in `docs/content/sensitivities.md` | M6 |
-| Q10 | Analytics and crash reporting (e.g. GameAnalytics, free, official Godot SDK)? | backend, QA | Decide at M6; nothing added before | M6 |
+| Q16 | Which store markets, and in which language is the **store listing**? The game itself is Georgian only; the map shows Georgia's full borders and Abkhazia is a playable region (in a later update). | cultural | Decide before release; risks in `docs/content/sensitivities.md` (Owner, 2026-12-04: **decide before M6**.) | M6 |
 
 ## Parked (backend parked — nothing in the owner roadmap needs it)
 | # | Question | Raised by |
@@ -39,6 +23,22 @@ Each question has a recommendation, so "OK" is a valid answer. **Needed by** = t
 ## Answered
 | # | Question | Answer | Date |
 |---|---|---|---|
+| Q38 | Stars (1–3) on the win screen | **Keep** — no rewards tied to stars for now | 2026-12-04 |
+| Q43 | Levels tuned for the specials-ON build | **Yes** — specials on is the shipping game; levels are balanced for it | 2026-12-04 |
+| Q34 | Special + special combo table | **Keep as is** (`match-rules.md` §8); strengths can still be tuned from playtests | 2026-12-04 |
+| Q41 | Difficulty-assist switch | **Yes** — Settings switch "assist off", default on (assist A0–A3, `m2-specs.md` §3) | 2026-12-04 |
+| Q39 | Chili Pepper Barrier design (Samegrelo, post-launch) | **Approved** (`m2-specs.md` §4.1); built only in the Samegrelo update | 2026-12-04 |
+| Q40 | Sea Wave design (Adjara, post-launch) | **Approved** (`m2-specs.md` §4.2); built only in the Adjara update | 2026-12-04 |
+| Q42 | Boss hosts for Kartli (potter) and Mtskheta-Mtianeti (Khevsur elder) | **Approved as working ideas**; the cultural lead verifies characters and Georgian names before any art or text | 2026-12-04 |
+| Q35 | Free fails in the first city | **No — lives count from the start** (a Khinkali is lost on every failed round, as in the spec). *Differs from the designer's recommendation: the M3 economy and tutorial must not assume free fails.* | 2026-12-04 |
+| Q36 | Daily cap on the "+1 Khinkali" rewarded ad | **Up to 5 per day** (a data number) | 2026-12-04 |
+| Q37 | When an album item unlocks | **On finishing the city** that features it | 2026-12-04 |
+| Q5 | iPad / Android tablets | **Yes, by scaling** | 2026-12-04 |
+| Q1-age | Target audience | **General audience**, not a children's-category app | 2026-12-04 |
+| Q27 | Music and sound | **Library SFX + commissioned short folk-inspired themes** | 2026-12-04 |
+| Q22 | Who proofreads Georgian text and UNVERIFIED facts | **The owner** reviews them before M5; the cultural lead prepares a checklist | 2026-12-04 |
+| Q10 | Analytics and crash reporting | **Decide at M6**; nothing added before | 2026-12-04 |
+| T1 | GitHub repo | Created by the owner: https://github.com/melomuxa/Supra.git. Pushed 2026-12-04: `main` (M1) and `claude/simulator-installed-72736e` (M2 and later). CI (`.github/workflows/tests.yml`) runs on every push. | 2026-12-04 |
 | A1 | Engine | Godot 4 | 2026-12-03 |
 | A2 | Install Godot via Homebrew | Yes — 4.7.2 installed | 2026-12-03 |
 | A3 | Local git repo | Yes — initialised, nothing committed | 2026-12-03 |

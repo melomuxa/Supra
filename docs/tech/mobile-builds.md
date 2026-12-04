@@ -21,8 +21,11 @@ scons -j10 platform=ios target=template_debug arch=arm64 simulator=yes disable_3
 
 **Renderer on the simulator.** Godot's iOS simulator template has neither Metal nor Vulkan; only OpenGL ES. The preset "iOS Simulator" sets the custom feature tag `ios_simulator`, and `client/project.godot` has `renderer/rendering_method.ios_simulator="gl_compatibility"`. Phones keep the `mobile` renderer. Always check a real iPhone for performance and rendering later (M5).
 
+**Simulator speed (measured 2026-12-04, `--print-fps`).** The simulator draws in software, and at the phone's full 1206×2622 pixels the game ran at **7–8 FPS**, even on the level list. `client/project.godot` therefore has `window/stretch/mode.ios_simulator="viewport"`: simulator builds render at the base 390×844 and scale up, which gives **25–28 FPS** (a little softer text; phones keep `canvas_items` and crisp text). Other things that slow it down: every copy of the app left running keeps one CPU core busy (we found two stale copies at ~100% CPU each, so quit apps and shut down simulators you do not use); in Xcode, untick the debug diagnostics (Product → Scheme → Edit Scheme → Run → Diagnostics, GPU Frame Capture off). To read the frame rate: `xcrun simctl launch <UDID> ge.supra.dev --print-fps`, then `xcrun simctl spawn <UDID> log show --last 15s --info --debug --predicate 'process == "supra"' | grep FPS`. Real-device frame rate and idle CPU/battery are an M5 check (the game should not use a full core when idle).
+
 ### Each run
 ```
+mkdir -p build/ios-sim   # the export folder must exist
 godot --headless --path client --export-debug "iOS Simulator" ../build/ios-sim/supra.xcodeproj
 xcodebuild -project build/ios-sim/supra.xcodeproj -scheme supra -configuration Debug \
   -destination "platform=iOS Simulator,id=<simulator UDID>" -derivedDataPath build/ios-derived \
