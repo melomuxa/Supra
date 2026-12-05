@@ -5,12 +5,19 @@ extends Control
 ## M2: booster bar (Chokha Whip with a tap-to-target mode, Mountain Wind) when the boosters gate
 ## is on; counts come from a DEV-ONLY stub until the M3 meta layer owns the inventory.
 
-signal back_requested
+## Leaving the board for the list. `charged` = the leave cost a Khinkali (a quit after the first move).
+signal back_requested(charged: bool)
 signal level_requested(index: int)
 ## Fired after every played command (screenshot mode listens).
 signal turn_finished
 signal popup_shown(kind: String)
 signal event_played(e: Dictionary)
+## Settings button of the pause popup (Main opens the sheet above the board; Back returns here).
+signal settings_requested
+## Retry at 0 Khinkali: Main opens S12 (`index` = the level to start after "play now").
+signal out_of_lives(index: int)
+## `Meta.start_attempt` refused: "no_lives" | "locked" | "save_failed" | "refused".
+signal start_refused(reason: String)
 
 var game: Match3Game
 var level: LevelData
@@ -18,11 +25,29 @@ var level_index: int = -1
 var busy: bool = false
 ## Per-game override of the rules.json feature gates (dev tools / tests), e.g. {"specials": true}.
 var feature_overrides: Dictionary = {}
-## DEV-ONLY booster inventory stub (M3 replaces it).
-var boosters := DevBoosterStub.new()
+## The meta layer (attempts, Khinkali, boosters, ads, saves). Inject before the first level.
+## null = sandbox (view tests and dev tools): no attempts, no saving, 2 of each booster per level.
+var meta: Meta = null
+## Booster counts the board reads: the real inventory, or the sandbox one.
+var boosters: BoosterInventory:
+	get:
+		return meta.boosters if meta != null else _sandbox_inventory()
 ## Chokha Whip target mode is active (waiting for a cell).
 var whip_mode: bool = false
+## A command could not be recorded (over the cap): the round is stopped, leaving still works.
+var round_broken: bool = false
 
+const SANDBOX_BOOSTERS := 2
+
+var _sandbox: BoosterInventory = null
+var _hint_ms: int = 0
+var _hud_bar: KhinkaliBar = null
+var _popup_kind: String = ""
+var _fail_state: String = ""
+var _fail_box: VBoxContainer = null
+var _ad_btn: AdButton = null
+var _ad_status: Label = null
+var _confirm: Control = null
 var _board: BoardView
 var _player: EventPlayer
 var _hint_timer: Timer
@@ -32,6 +57,8 @@ var _moves_label: Label
 var _top_bar: HBoxContainer
 var _strip: HBoxContainer
 var _title_label: Label
+var _full_title: String = ""
+var _round_title: String = ""
 var _toast: Label
 var _toast_tween: Tween = null
 var _callout: Label
@@ -74,14 +101,13 @@ func _build_ui() -> void:
 	pause.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pause.pressed.connect(_on_pause)
 	_top_bar.add_child(pause)
-	_title_label = UiTheme.label("", "fontTitle", true)
+	_title_label = UiTheme.label("", "fontBody", true)
 	_title_label.name = "Title"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_title_label.clip_text = true
+	_title_label.clip_text = true   # `_fit_title` picks a text that fits; clip is only a safety net
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top_bar.add_child(_title_label)
 	# goal strip: score / target / moves, caption above a HUD number
@@ -176,6 +202,8 @@ func _booster_slot(node_name: String, on_press: Callable) -> Button:
 	var b := UiTheme.button("", "boosterSlot")
 	b.name = node_name
 	b.custom_minimum_size.x = UiTokens.num("boosterSlot")
+	# one step smaller than the button text (fontLabel): the slot stays inside the bottom band
+	b.add_theme_font_size_override("font_size", UiTokens.i("fontLabel"))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(on_press)
 	_booster_bar.add_child(b)
@@ -223,19 +251,9 @@ func _stat(caption: String) -> Label:
 	return num
 
 
-## Safe-area insets in viewport units; tokens give the minimums (fallbackInsets).
+## Safe-area insets in viewport units (see SafeArea): x = top, y = bottom.
 func _insets() -> Vector2:
-	var top := UiTokens.num("safeTopMin")
-	var bottom := UiTokens.num("safeBottomMin")
-	if OS.has_feature("mobile"):
-		var safe := DisplayServer.get_display_safe_area()
-		var win := Vector2(DisplayServer.window_get_size())
-		var vp := get_viewport_rect().size
-		if win.y > 0.0:
-			var k := vp.y / win.y
-			top = maxf(top, safe.position.y * k)
-			bottom = maxf(bottom, (win.y - safe.end.y) * k)
-	return Vector2(top, bottom)
+	return SafeArea.insets(get_viewport_rect().size.y)
 
 
 func _layout() -> void:
@@ -249,8 +267,12 @@ func _layout() -> void:
 	var top_h := UiTokens.num("hudTopBarHeight")
 	var strip_h := UiTokens.num("hudGoalStripHeight")
 	var bottom_h := UiTokens.num("hudBottomBarHeight")
+	var bar_w := sz.x - 2.0 * margin
+	var slot_h := _slot_height(bar_w)
+	bottom_h = maxf(bottom_h, slot_h + UiTokens.num("popupGap"))   # the band grows with the text, the board yields
 	_top_bar.position = Vector2(margin, _top_inset)
 	_top_bar.size = Vector2(sz.x - 2.0 * margin, top_h)
+	_fit_title()
 	var strip_y := _top_inset + top_h
 	_strip.position = Vector2(margin, strip_y)
 	_strip.size = Vector2(sz.x - 2.0 * margin, strip_h)
@@ -271,9 +293,10 @@ func _layout() -> void:
 		_callout.position = Vector2(0.0, _board.position.y + bs.y * 0.5 - UiTokens.num("fontHeadline"))
 		_callout.size = Vector2(sz.x, UiTokens.num("fontHeadline") * 2.0)
 		var bar_y := sz.y - _bottom_inset - bottom_h
-		var slot := UiTokens.num("boosterSlot")
-		_booster_bar.position = Vector2(margin, bar_y + (bottom_h - slot) * 0.5)
-		_booster_bar.size = Vector2(sz.x - 2.0 * margin, slot)
+		_whip_button.custom_minimum_size.y = slot_h
+		_wind_button.custom_minimum_size.y = slot_h
+		_booster_bar.position = Vector2(margin, bar_y + (bottom_h - slot_h) * 0.5)
+		_booster_bar.size = Vector2(bar_w, slot_h)
 		# with the booster bar shown, the toast sits above it so it never covers a slot
 		var toast_y := bar_y + UiTokens.num("popupGap")
 		if game != null and game.boosters:
@@ -291,6 +314,48 @@ func _layout() -> void:
 		# a wrapping label's minimum height follows its width, which is known only after the
 		# container sorts: fit once more on the next frame (shrinking from a stale minimum)
 		_fit_banner.call_deferred()
+
+
+## The HUD title never truncates (UX m3-screens 1 fallback, deterministic by text width):
+## 1. "City · Round N" beside the compact Khinkali bar; 2. else the same without the bar;
+## 3. else only "Round N". The bar is hidden only in 2 and 3 (the list and pause still show it).
+## Slot height: the token, or taller when the longest label (name + 2-digit count) wraps at this
+## text size. Measured with the font, so it does not depend on layout order.
+func _slot_height(bar_w: float) -> float:
+	var h := UiTokens.num("boosterSlot")
+	var font := _whip_button.get_theme_font("font")
+	var fs := _whip_button.get_theme_font_size("font_size")
+	var sbx := _whip_button.get_theme_stylebox("normal")
+	var avail := (bar_w - UiTokens.num("popupGap")) * 0.5 - sbx.get_minimum_size().x
+	for key in ["booster.chokha_whip", "booster.mountain_wind"]:
+		var txt := "%s  99" % I18n.t(key)
+		var ms := font.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, maxf(avail, 1.0), fs,
+				-1, TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+		h = maxf(h, ceilf(ms.y) + sbx.get_minimum_size().y)
+	return h
+
+
+func _fit_title() -> void:
+	if _title_label == null or _full_title == "":
+		return
+	var font := _title_label.get_theme_font("font")
+	var fs := _title_label.get_theme_font_size("font_size")
+	var pause: Control = _top_bar.get_node("Pause")
+	var sep := float(_top_bar.get_theme_constant("separation"))
+	var free := _top_bar.size.x - pause.get_combined_minimum_size().x - sep
+	var bar_w := 0.0
+	if _hud_bar != null:
+		bar_w = _hud_bar.get_combined_minimum_size().x + sep
+	var full_w := font.get_string_size(_full_title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 2.0
+	var text := _full_title
+	var bar_on := true
+	if full_w > free - bar_w:
+		bar_on = false
+		if full_w > free:
+			text = _round_title
+	_title_label.text = text
+	if _hud_bar != null:
+		_hud_bar.visible = bar_on
 
 
 func _fit_banner() -> void:
@@ -312,31 +377,148 @@ func start_level_data(lv: LevelData) -> void:
 	await _begin(lv, "")
 
 
+func _sandbox_inventory() -> BoosterInventory:
+	if _sandbox == null:
+		_sandbox = BoosterInventory.new(EconomyConfig.load_default())
+	return _sandbox
+
+
 func _begin(lv: LevelData, title: String) -> void:
 	_close_popups()
+	var plan: Dictionary = {}
+	if meta != null:
+		if meta.attempts.has_attempt():
+			meta.quit_attempt()   # contract: an attempt never stays open after leaving the board
+		plan = meta.start_attempt(lv)
+		if plan.is_empty():
+			start_refused.emit("no_lives" if not meta.can_start_round() else "refused")
+			return
+		if str(plan.get("error", "")) == Meta.ERR_SAVE_FAILED:
+			start_refused.emit("save_failed")
+			return
+		_hint_ms = AssistPolicy.hint_idle_ms(int(plan.get("assist", 0)), meta.rules)
+	else:
+		_hint_ms = GameData.rules.hint_idle_ms
+		for id in BoosterInventory.IDS:
+			boosters.counts[id] = SANDBOX_BOOSTERS
+	_ensure_hud_bar()
 	level = lv
 	game = Match3Game.new(GameData.rules, feature_overrides)
 	_moves_made = 0
+	round_broken = false
 	busy = true
 	_set_whip_mode(false)
-	boosters.reset()
 	_board.input_enabled = false
-	_title_label.text = title
+	_set_title(title)
 	_layout()
-	var events := game.start(level)
+	var events := game.start(level, -1, plan)
 	if game.status == Match3Game.STATUS_INVALID:
 		push_error(game.invalid_reason)
 		busy = false
 		return
-	_target = 0
-	for g in level.goals:
-		if g["type"] == "score":
-			_target = int(g["target"])
+	_target = _score_target()
 	_board.clear_tiles()
 	await _player.play(events)
 	_update_hud()
 	_update_boosters()
 	_set_ready()
+
+
+func _score_target() -> int:
+	var t := 0
+	for g in level.goals:
+		if g["type"] == "score":
+			t = int(g["target"])
+	return t
+
+
+func _ensure_hud_bar() -> void:
+	if meta == null or _hud_bar != null:
+		return
+	_hud_bar = KhinkaliBar.new().setup(meta, true, false)
+	_hud_bar.name = "HudKhinkaliBar"
+	_hud_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_top_bar.add_child(_hud_bar)
+
+
+## Cold start with an unfinished attempt (docs/ux/m3-screens.md §5): replays the stored commands
+## through the core with no animation, closes a replay that already ended, and shows the board as
+## it is now. Returns "playing" | "won" | "lost". `attempt` is `Meta.resume_attempt(lv)`.
+func resume_level_data(lv: LevelData, attempt: Dictionary, title: String = "") -> String:
+	_close_popups()
+	_ensure_hud_bar()
+	level = lv
+	level_index = _index_of(lv.id)
+	game = Match3Game.new(GameData.rules, feature_overrides)
+	busy = true
+	_set_whip_mode(false)
+	round_broken = false
+	_board.input_enabled = false
+	_set_title(title if title != "" or level_index < 0 else _level_title(level_index))
+	_layout()
+	game.start(level, -1, attempt)
+	if game.status == Match3Game.STATUS_INVALID:
+		push_error(game.invalid_reason)
+		busy = false
+		return Match3Game.STATUS_INVALID
+	for cmd in attempt.get("commands", []):
+		_replay_command(cmd)
+	_moves_made = game.swaps
+	_hint_ms = AssistPolicy.hint_idle_ms(int(attempt.get("assist", 0)), meta.rules)
+	var ended := meta.finish_if_replay_ended(game.status, game.score, game.stars)
+	_target = _score_target()
+	game.elog.drain()
+	game.emit_level_started()   # the board as it is now, as one level_started event
+	_board.clear_tiles()
+	await _player.play(game.elog.drain())
+	_board.set_telegraph(game.sprout, GameData.motion)   # the core's pending Grapevine mark (R-233)
+	_update_hud()
+	_update_boosters()
+	busy = false
+	var st := str(ended.get("status", Match3Game.STATUS_PLAYING))
+	match st:
+		Match3Game.STATUS_WON:
+			_show_win(game.score, game.stars)
+		Match3Game.STATUS_LOST:
+			_open_fail_flow()
+		_:
+			if game.status == Match3Game.STATUS_LOST:   # lost state already stored: fail screen again
+				_open_fail_flow()
+				return Match3Game.STATUS_LOST
+			_set_ready()
+			if level_index >= 0:
+				show_toast(I18n.t("ui.resume.toast", {"n": int(GameData.levels[level_index]["round"])}),
+						UiTokens.i("resumeToastMs"))
+	return st
+
+
+func _replay_command(cmd: Dictionary) -> void:
+	match str(cmd.get("cmd", "")):
+		AttemptService.CMD_SWAP:
+			game.swap(Vector2i(int(cmd["from"][0]), int(cmd["from"][1])),
+					Vector2i(int(cmd["to"][0]), int(cmd["to"][1])))
+		AttemptService.CMD_WHIP:
+			game.whip(Vector2i(int(cmd["cell"][0]), int(cmd["cell"][1])))
+		AttemptService.CMD_WIND:
+			game.wind()
+		AttemptService.CMD_CONTINUE:
+			game.continue_level()
+	game.elog.drain()
+
+
+static func _index_of(level_id: String) -> int:
+	for i in GameData.levels.size():
+		if LevelList.level_id_of(i) == level_id:
+			return i
+	return -1
+
+
+## Stores the full title and the round-only fallback, then fits it to the top bar.
+func _set_title(title: String) -> void:
+	_full_title = title
+	_round_title = title.get_slice(" · ", 1) if title.contains(" · ") else title
+	_title_label.text = title
+	_fit_title()
 
 
 func _level_title(index: int) -> String:
@@ -368,8 +550,8 @@ func _target_text() -> String:
 
 func _set_ready() -> void:
 	busy = false
-	_board.input_enabled = game.is_playing()
-	if game.is_playing():
+	_board.input_enabled = game.is_playing() and not round_broken
+	if game.is_playing() and not round_broken:
 		_restart_hint_timer()
 
 
@@ -385,9 +567,20 @@ func request_swap(a: Vector2i, b: Vector2i) -> void:
 	var events := game.swap(a, b)
 	if not EventLog.of_type(events, EventLog.SWAPPED).is_empty():
 		_moves_made += 1
+		# the accepted command is saved in this same frame, before any animation (UI contract 1)
+		_record({"cmd": AttemptService.CMD_SWAP, "from": [a.x, a.y], "to": [b.x, b.y]})
 	await _player.play(events)
 	_set_ready()
 	turn_finished.emit()
+
+
+## Saves an accepted command (autosave per turn). False = refused or over the cap: the round stops.
+func _record(cmd: Dictionary) -> bool:
+	if meta == null or meta.record_command(cmd):
+		return true
+	round_broken = true
+	show_toast(I18n.t("ui.error.generic"))
+	return false
 
 
 func _on_swap_requested(a: Vector2i, b: Vector2i) -> void:
@@ -448,24 +641,29 @@ func request_whip(cell: Vector2i) -> void:
 	if not _can_command():
 		return
 	_set_whip_mode(false)
-	await _play_command(game.whip(cell), Match3Game.BOOSTER_WHIP)
+	await _play_command(game.whip(cell), Match3Game.BOOSTER_WHIP, {"cmd": AttemptService.CMD_WHIP,
+			"cell": [cell.x, cell.y]})
 
 
 ## Plays Mountain Wind. Spends one only if accepted.
 func request_wind() -> void:
 	if not _can_command():
 		return
-	await _play_command(game.wind(), Match3Game.BOOSTER_WIND)
+	await _play_command(game.wind(), Match3Game.BOOSTER_WIND, {"cmd": AttemptService.CMD_WIND})
 
 
-func _play_command(events: Array[Dictionary], booster: String) -> void:
+func _play_command(events: Array[Dictionary], booster: String, cmd: Dictionary) -> void:
 	busy = true
 	_board.input_enabled = false
 	_board.stop_hint()
 	_board.clear_selection()
 	_hint_timer.stop()
 	if not EventLog.of_type(events, EventLog.BOOSTER_USED).is_empty():
-		boosters.spend(booster)
+		# Meta spends the booster in the same atomic save as the command; the sandbox spends locally
+		if meta != null:
+			_record(cmd)
+		else:
+			boosters.consume(booster)
 		_update_boosters()
 	await _player.play(events)
 	_set_ready()
@@ -484,10 +682,10 @@ func _on_event_played(e: Dictionary) -> void:
 			show_toast(I18n.t("ui.board.shuffling"))
 		EventLog.LEVEL_WON:
 			_update_hud()
-			_show_result(true, e)
+			_on_level_won(e)
 		EventLog.LEVEL_LOST:
 			_update_hud()
-			_show_result(false, e)
+			_on_level_lost()
 	event_played.emit(e)
 
 
@@ -496,7 +694,7 @@ func _on_event_played(e: Dictionary) -> void:
 func _restart_hint_timer() -> void:
 	_hint_timer.stop()
 	if game != null and game.is_playing() and not busy:
-		_hint_timer.start(GameData.rules.hint_idle_ms / 1000.0)
+		_hint_timer.start(_hint_ms / 1000.0)
 
 
 func _on_hint_timeout() -> void:
@@ -515,13 +713,13 @@ func _on_hint_timeout() -> void:
 
 # ================================================================ feedback
 
-func show_toast(text: String) -> void:
+func show_toast(text: String, ms: int = -1) -> void:
 	_toast.text = text
 	if _toast_tween != null:
 		_toast_tween.kill()
 	_toast.modulate.a = 1.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(UiTokens.num("toastDurationMs") / 1000.0)
+	_toast_tween.tween_interval((ms if ms >= 0 else UiTokens.i("toastDurationMs")) / 1000.0)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, GameData.motion.sec("score_popup.ms"))
 
 
@@ -581,60 +779,138 @@ func _score_popup(delta: int) -> void:
 func _close_popups() -> void:
 	for c in _popup_layer.get_children():
 		c.queue_free()
+		_popup_layer.remove_child(c)
 	_popup_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_popup_kind = ""
+	_fail_state = ""
+	_fail_box = null
+	_ad_btn = null
+	_ad_status = null
+	_confirm = null
+
+
+func _popup_width() -> float:
+	return PopupFrame.width_for(size.x)
 
 
 func _popup(kind: String, title: String, lines: Array[String], buttons: Array) -> VBoxContainer:
 	_close_popups()
+	_popup_kind = kind
 	_popup_layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	var scrim := ColorRect.new()
-	scrim.color = Color(UiTokens.color("colorTextPrimary"), 0.6)
-	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_popup_layer.add_child(scrim)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_popup_layer.add_child(center)
-	var panel := PanelContainer.new()
-	var w := minf(UiTokens.num("popupMaxWidth"), size.x - 2.0 * UiTokens.num("screenMarginX"))
-	panel.custom_minimum_size = Vector2(w, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTokens.color("colorSurface")
-	sb.set_corner_radius_all(UiTokens.i("radiusLg"))
-	sb.set_content_margin_all(UiTokens.num("popupPadding"))
-	panel.add_theme_stylebox_override("panel", sb)
-	center.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", UiTokens.i("popupGap"))
-	panel.add_child(box)
-	box.add_child(UiTheme.label(title, "fontHeadline", true))
+	var root := Control.new()
+	root.name = "Popup_%s" % kind
+	_popup_layer.add_child(root)
+	var box := PopupFrame.build(root, _popup_width())
+	if title != "":
+		box.add_child(UiTheme.label(title, "fontHeadline", true))
 	for line in lines:
 		box.add_child(UiTheme.label(line, "fontBody"))
 	for b in buttons:
 		var btn := UiTheme.button(str(b[0]))
 		btn.pressed.connect(b[1])
-		box.add_child(btn)
+		PopupFrame.footer(box).add_child(btn)
 	popup_shown.emit(kind)
 	return box
 
 
+func is_popup_open() -> bool:
+	return _popup_kind != ""
+
+
+func popup_kind() -> String:
+	return _popup_kind
+
+
+func fail_state() -> String:
+	return _fail_state
+
+
+func has_first_move() -> bool:
+	return meta.attempts.first_move_made() if meta != null else _moves_made > 0
+
+
+# ---------------------------------------------------------------- pause
+
 func _on_pause() -> void:
-	if game == null or busy or not game.is_playing():
+	if game == null or busy or not game.is_playing() or is_popup_open():
 		return
 	if whip_mode:
 		_set_whip_mode(false)
 	_hint_timer.stop()
 	_board.stop_hint()
 	_board.input_enabled = false
-	_popup("pause", I18n.t("ui.paused"), [] as Array[String], [
-		[I18n.t("ui.resume"), _on_resume],
-		[I18n.t("ui.retry"), _on_retry],
-		[I18n.t("ui.quit_level"), _on_back],
-	])
+	var box := _popup("pause", I18n.t("ui.paused"), [] as Array[String], [])
+	if meta != null:
+		var bar := KhinkaliBar.new().setup(meta, false, true)
+		bar.alignment = FlowContainer.ALIGNMENT_CENTER
+		box.add_child(bar)
+		var costs := has_first_move()
+		var cap := UiTheme.label(I18n.t("ui.pause.quit_costs" if costs else "ui.pause.quit_free"),
+				"fontBody", false, "colorTextSecondary")
+		cap.name = "QuitCaption"
+		box.add_child(cap)
+	var resume := UiTheme.button(I18n.t("ui.resume"))
+	resume.name = "Resume"
+	resume.pressed.connect(_on_resume)
+	PopupFrame.footer(box).add_child(resume)
+	if meta != null:
+		var st := UiTheme.make_secondary(UiTheme.button(I18n.t("ui.settings")))
+		st.name = "Settings"
+		st.pressed.connect(func() -> void: settings_requested.emit())
+		PopupFrame.footer(box).add_child(st)
+	var leave := UiTheme.make_destructive(UiTheme.button(I18n.t("ui.quit_level")))
+	leave.name = "Leave"
+	leave.pressed.connect(_on_leave_pressed)
+	PopupFrame.footer(box).add_child(leave)
 
 
 func _on_resume() -> void:
 	_close_popups()
 	_set_ready()
+
+
+## Before the first move: free and at once. After it: the costly-quit confirm (S27).
+func _on_leave_pressed() -> void:
+	if meta != null and has_first_move():
+		_show_confirm()
+	else:
+		_leave(false)
+
+
+func _show_confirm() -> void:
+	if _confirm != null:
+		return
+	_confirm = Control.new()
+	_confirm.name = "QuitConfirm"
+	_popup_layer.add_child(_confirm)
+	var w := PopupFrame.width_for(size.x, "confirmMaxWidth")
+	var box := PopupFrame.build(_confirm, w)
+	box.add_child(UiTheme.label(I18n.t("ui.quit.confirm_title"), "fontHeadline", true))
+	box.add_child(UiTheme.label(I18n.t("ui.pause.quit_costs"), "fontBody"))
+	var quit := UiTheme.make_destructive(UiTheme.button(I18n.t("ui.quit_level")))
+	quit.name = "ConfirmQuit"
+	quit.pressed.connect(func() -> void: _leave(true))
+	PopupFrame.footer(box).add_child(quit)
+	var stay := UiTheme.button(I18n.t("ui.resume"))
+	stay.name = "ConfirmStay"
+	stay.pressed.connect(_on_resume)
+	PopupFrame.footer(box).add_child(stay)
+	popup_shown.emit("confirm")
+
+
+## The one way off the board: ends the open attempt (`quit_attempt`: free before the first move,
+## a fail after it), then asks Main for the list.
+func _leave(_confirmed: bool) -> void:
+	var charged := false
+	if meta != null:
+		meta.cancel_pending_ad()
+		charged = bool(meta.quit_attempt()["charged"])
+	_close_popups()
+	back_requested.emit(charged)
+
+
+func _on_back() -> void:
+	_leave(false)
 
 
 func _on_retry() -> void:
@@ -644,41 +920,220 @@ func _on_retry() -> void:
 		start_level(level_index)
 
 
-func _on_back() -> void:
-	_close_popups()
-	back_requested.emit()
-
-
 func _on_next() -> void:
 	level_requested.emit(level_index + 1)
 
 
-func _show_result(won: bool, e: Dictionary) -> void:
+## Android Back / a close path: never quits the app from the board; the attempt is always ended.
+func handle_back() -> void:
+	if _confirm != null:
+		_on_resume()
+		return
+	match _popup_kind:
+		"lose_offer":
+			_on_fail_decline()
+		"lose_result", "win", "lose":
+			_leave(false)
+		"pause":
+			_on_resume()
+		_:
+			_on_pause()
+
+
+# ---------------------------------------------------------------- win
+
+func _on_level_won(e: Dictionary) -> void:
 	_hint_timer.stop()
 	_set_whip_mode(false)
 	_board.input_enabled = false
-	if won:
-		var box := _popup("win", I18n.t("ui.win.title"),
-				[I18n.t("ui.win.praise"), I18n.t("ui.win.score", {"score": int(e["score"])})] as Array[String], [])
-		var stars := StarRow.new()
-		stars.stars = int(e["stars"])
-		stars.custom_minimum_size = Vector2(0, UiTokens.num("buttonLargeHeight"))
-		box.add_child(stars)
-		box.move_child(stars, 1)
-		var buttons: Array = []
-		if level_index >= 0 and level_index + 1 < GameData.levels.size():
-			buttons.append([I18n.t("ui.next_level"), _on_next])
-		buttons.append([I18n.t("ui.retry"), _on_retry])
-		buttons.append([I18n.t("ui.back"), _on_back])
-		for b in buttons:
-			var btn := UiTheme.button(str(b[0]))
-			btn.pressed.connect(b[1])
-			box.add_child(btn)
+	if meta != null:
+		meta.win_attempt(int(e["score"]), int(e["stars"]))
+	_show_win(int(e["score"]), int(e["stars"]))
+
+
+func _show_win(score: int, stars: int) -> void:
+	var box := _popup("win", I18n.t("ui.win.title"),
+			[I18n.t("ui.win.praise"), I18n.t("ui.win.score", {"score": score})] as Array[String], [])
+	var row := StarRow.new()
+	row.stars = stars
+	row.custom_minimum_size = Vector2(0, UiTokens.num("buttonLargeHeight"))
+	box.add_child(row)
+	box.move_child(row, 1)
+	var has_next := level_index >= 0 and level_index + 1 < GameData.levels.size()
+	if has_next and meta != null:
+		has_next = meta.progress.is_unlocked(LevelList.level_id_of(level_index + 1))
+	if has_next:
+		var nb := UiTheme.button(I18n.t("ui.next_level"))
+		nb.name = "Next"
+		nb.pressed.connect(_on_next)
+		PopupFrame.footer(box).add_child(nb)
+	var rb := UiTheme.make_secondary(UiTheme.button(I18n.t("ui.retry")))
+	rb.name = "Retry"
+	rb.pressed.connect(_on_retry)
+	PopupFrame.footer(box).add_child(rb)
+	var bb := UiTheme.make_secondary(UiTheme.button(I18n.t("ui.back")))
+	bb.name = "Back"
+	bb.pressed.connect(_on_back)
+	PopupFrame.footer(box).add_child(bb)
+
+
+# ---------------------------------------------------------------- fail flow (S11 A / B)
+
+func _on_level_lost() -> void:
+	_hint_timer.stop()
+	_set_whip_mode(false)
+	_board.input_enabled = false
+	if meta != null:
+		meta.level_lost()
+	_open_fail_flow()
+
+
+## State A (offer) only when the +5 ad is unused AND an ad can be shown; otherwise straight to B.
+func _open_fail_flow() -> void:
+	if meta != null and meta.can_offer_ad(AdsService.KIND_EXTRA_MOVES):
+		_show_fail_offer()
 	else:
-		var lines: Array[String] = [I18n.t("ui.fail.encourage")]
+		_show_fail_result()
+
+
+func _fail_frame(kind: String) -> VBoxContainer:
+	if _fail_box != null and is_instance_valid(_fail_box) and _popup_kind.begins_with("lose"):
+		PopupFrame.clear(_fail_box)
+		_popup_kind = kind
+		popup_shown.emit(kind)
+		return _fail_box
+	_fail_box = _popup(kind, "", [] as Array[String], [])
+	return _fail_box
+
+
+## The shortfall lines both states show (points short, or the goals left).
+func _fail_summary(box: VBoxContainer) -> void:
+	box.add_child(UiTheme.label(I18n.t("ui.fail.title"), "fontHeadline", true))
+	box.add_child(UiTheme.label(I18n.t("ui.fail.encourage"), "fontBody"))
+	if _target > 0:
 		if _target > game.score:
-			lines.append(I18n.t("ui.fail.points_short", {"n": _target - game.score}))
-		_popup("lose", I18n.t("ui.fail.title"), lines, [
-			[I18n.t("ui.retry"), _on_retry],
-			[I18n.t("ui.back"), _on_back],
-		])
+			box.add_child(UiTheme.label(I18n.t("ui.fail.points_short", {"n": _target - game.score}), "fontBody"))
+	else:
+		box.add_child(UiTheme.label(I18n.t("ui.fail.goals_left"), "fontBody"))
+		box.add_child(UiTheme.label(_target_text(), "fontTitle", true))
+
+
+func _show_fail_offer() -> void:
+	var box := _fail_frame("lose_offer")
+	_fail_state = "offer"
+	var close := CloseButton.new()
+	close.pressed.connect(_on_fail_decline)
+	box.add_child(close)
+	_fail_summary(box)
+	box.add_child(UiTheme.label(I18n.t("ui.fail.extra_moves_offer"), "fontBody"))
+	_ad_btn = AdButton.new().setup(I18n.t("ui.ad.watch_moves"), PopupFrame.inner_width(_popup_width()))
+	_ad_btn.name = "AdButton"
+	_ad_btn.pressed.connect(_on_offer_ad_pressed)
+	_ad_btn.timed_out.connect(_on_offer_ad_timeout)
+	PopupFrame.footer(box).add_child(_ad_btn)
+	_ad_status = UiTheme.label("", "fontCaption", false, "colorTextSecondary")
+	_ad_status.name = "AdStatus"
+	PopupFrame.footer(box).add_child(_ad_status)
+	var no := UiTheme.make_secondary(UiTheme.button(I18n.t("ui.ad.no_thanks")))
+	no.name = "NoThanks"
+	no.pressed.connect(_on_fail_decline)
+	PopupFrame.footer(box).add_child(no)
+
+
+func _on_offer_ad_pressed() -> void:
+	_ad_status.text = ""
+	_ad_btn.set_loading(true)   # first: the stub answers inside request_rewarded
+	if not meta.request_rewarded(AdsService.KIND_EXTRA_MOVES, _on_offer_ad_done):
+		_ad_btn.set_loading(false)
+
+
+func _on_offer_ad_done(_kind: String, outcome: String) -> void:
+	if _fail_state != "offer":
+		return
+	_ad_btn.set_loading(false)
+	match outcome:
+		AdsService.REWARDED:
+			_apply_extra_moves()
+		AdsService.DECLINED:
+			_ad_status.text = I18n.t("ui.ad.not_finished")
+		_:
+			_ad_status.text = I18n.t("ui.ad.failed")
+
+
+func _on_offer_ad_timeout() -> void:
+	meta.cancel_pending_ad()
+	_ad_btn.set_loading(false)
+	_ad_status.text = I18n.t("ui.ad.failed")
+
+
+## The reward is saved (Meta recorded the "continue" command): +5 moves, play on.
+func _apply_extra_moves() -> void:
+	_close_popups()
+	busy = true
+	var events := game.continue_level()
+	show_toast(I18n.t("ui.ad.moves_added"))
+	await _player.play(events)
+	_update_hud()
+	_set_ready()
+	turn_finished.emit()
+
+
+## Leaving state A without the reward (No thanks, X, Android Back) is the fail.
+func _on_fail_decline() -> void:
+	if _fail_state != "offer":
+		return
+	meta.cancel_pending_ad()
+	_show_fail_result()
+
+
+## State B. The Khinkali is taken (and saved) BEFORE this is drawn.
+func _show_fail_result() -> void:
+	var before := 0
+	var charged := false
+	if meta != null:
+		before = meta.lives_now()
+		charged = not meta.leave_fail_screen().is_empty()
+		if not meta.last_save_ok:
+			show_toast(I18n.t("ui.error.save_retry"))
+	var box := _fail_frame("lose_result")
+	_fail_state = "result"
+	var close := CloseButton.new()
+	close.pressed.connect(_leave.bind(false))
+	box.add_child(close)
+	_fail_summary(box)
+	if meta != null:
+		var bar := KhinkaliBar.new().setup(meta, false, true)
+		bar.alignment = FlowContainer.ALIGNMENT_CENTER
+		box.add_child(bar)
+		if charged:
+			bar.show_lost(before)
+			box.add_child(UiTheme.label(I18n.t("ui.fail.khinkali_lost"), "fontBody"))
+		if meta.lives_now() <= 0:
+			box.add_child(UiTheme.label(I18n.t("ui.khinkali.empty.body"), "fontBody"))
+		if _fail_count() == 1:
+			box.add_child(UiTheme.label(I18n.t("ui.fail.first"), "fontBody", false, "colorTextSecondary"))
+	var retry := UiTheme.button(I18n.t("ui.retry"))
+	retry.name = "Retry"
+	retry.pressed.connect(_on_fail_retry)
+	PopupFrame.footer(box).add_child(retry)
+	var back := UiTheme.make_secondary(UiTheme.button(I18n.t("ui.to_map" if meta != null else "ui.back")))
+	back.name = "BackToMap"
+	back.pressed.connect(_leave.bind(false))
+	PopupFrame.footer(box).add_child(back)
+
+
+## Failed attempts in the local log (first-ever fail: exactly this one).
+func _fail_count() -> int:
+	var n := 0
+	for e in meta.attempts.attempt_log:
+		if str(e.get("result", "")) != AttemptService.RESULT_WON:
+			n += 1
+	return n
+
+
+## Retry never disappears; at 0 Khinkali it opens S12 instead of a round.
+func _on_fail_retry() -> void:
+	if meta != null and meta.lives_now() <= 0:
+		out_of_lives.emit(level_index)
+	else:
+		_on_retry()

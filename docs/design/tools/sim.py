@@ -93,6 +93,133 @@ def combo_name(p, q):
     return None
 
 
+# ------------------------------------------------- spawn bias and assist (m2-specs.md section 2, 3)
+def assist_level(streak, thresholds=None):
+    """R-321: the assist level A (0..3) for a per-level consecutive fail streak. Monotone, pure."""
+    th = thresholds or K["assist"]["thresholds"]
+    a = 0
+    for i, t in enumerate(th):
+        if streak >= t:
+            a = i
+    return a
+
+
+def assist_bias_extra(a):
+    """R-323: the `assist_extra` of assist level `a`."""
+    return K["assist"]["bias_extra"][a]
+
+
+def hint_idle_ms(a):
+    """R-322: view-only hint delay by assist level (never read by the logic, R-145 stays pure)."""
+    return K["assist"]["hint_idle_ms_by_level"][a]
+
+
+def effective_moves(moves, a):
+    """R-322: (starting moves incl. assist bonus, bonus). Bonus only at A3:
+    ceil(moves * pct / 100) capped at extra_moves_cap. Integer maths."""
+    if a < 3:
+        return moves, 0
+    bonus = min(K["assist"]["extra_moves_cap"], (moves * K["assist"]["extra_moves_pct"] + 99) // 100)
+    return moves + bonus, bonus
+
+
+def effective_extra(author, assist_extra):
+    """R-315: e = min(extra_max, author + assist_extra) (R-314 is applied per refill, not here)."""
+    return min(K["spawn_bias"]["extra_max"], max(0, author) + max(0, assist_extra))
+
+
+def bias_weights(w, biased, e):
+    """R-313/R-314: effective weights w' for the pool-aligned static weights `w`, the pool indices
+    `biased` and the extra `e`. Lowers e by 1 until the lift of the biased kinds is <= max_lift_pp
+    percentage points (integer cross-multiplication). Returns (w', e_used)."""
+    wmax = K["weights"]["max"]
+    biased = set(biased)
+    if not biased:
+        return list(w), 0
+    sw = sum(w)
+    sn = sum(w[i] for i in biased)
+    while e > 0:
+        wp = [min(v + e, wmax) if i in biased else v for i, v in enumerate(w)]
+        swp, snp = sum(wp), sum(wp[i] for i in biased)
+        # snp/swp - sn/sw > max_lift/100  <=>  (snp*sw - sn*swp) * 100 > max_lift * swp * sw
+        if (snp * sw - sn * swp) * 100 > K["spawn_bias"]["max_lift_pp"] * swp * sw:
+            e -= 1
+            continue
+        return wp, e
+    return list(w), 0
+
+
+def next_fail_streak(streak, outcome):
+    """R-320 (meta layer): the per-level consecutive fail streak after an attempt ends.
+    outcome: "won" (also a win after the +5 ad) -> 0; "failed" (the fail screen was left without a win:
+    the +5 offer unused or declined, or the round was lost again after the ad) and "quit_after_move" -> +1;
+    "quit_before_move" -> unchanged. Ads (watched, declined, skipped) are not an input."""
+    if outcome == "won":
+        return 0
+    if outcome in ("failed", "quit_after_move"):
+        return streak + 1
+    if outcome == "quit_before_move":
+        return streak
+    raise ValueError(outcome)
+
+
+def attempt_record(game, attempt_no, fail_streak, result, ad_extra_moves_used, ad_life_used):
+    """R-328: the local attempt-log record (stored in the save; the last two flags are recorded for QA
+    and never read by the assist). `game` is the finished or abandoned Game."""
+    return {"level_id": game.level["id"], "attempt_no": attempt_no, "fail_streak": fail_streak,
+            "assist": game.assist, "run_seed": game.seed,
+            "effective_moves": game.level["moves"] + game.bonus_moves, "bias_extra": game.bias_extra,
+            "result": result, "moves_used": game.swaps, "stars": game.stars,
+            "ad_extra_moves_used": bool(ad_extra_moves_used), "ad_life_used": bool(ad_life_used)}
+
+
+def assist_enabled(level):
+    """R-325: a level may switch the assist off (`assist.enabled: false`; required on tutorial levels)."""
+    return bool(level.get("assist", {}).get("enabled", True))
+
+
+def _pool_class(seeds, a_friendly):
+    """R-325: the eligible seeds, in file order. Rates are compared in integer units of 1e-4
+    (round(rate * 10000)); `median2` is twice the median (mean of the two middle values for an even
+    count), so no float division is needed. Neutral = |rate - median| <= neutral_band_pts;
+    friendly = rate - median >= friendly_min_lift_pts."""
+    rs = [int(round(s["rate"] * 10000)) for s in seeds]
+    srt = sorted(rs)
+    n = len(srt)
+    median2 = 2 * srt[n // 2] if n % 2 else srt[n // 2 - 1] + srt[n // 2]
+    band = K["assist"]["neutral_band_pts"] * 100
+    lift = K["assist"]["friendly_min_lift_pts"] * 100
+    out = []
+    for s, r in zip(seeds, rs):
+        d2 = 2 * r - median2
+        if (d2 >= 2 * lift) if a_friendly else (abs(d2) <= 2 * band):
+            out.append(s["seed"])
+    return out
+
+
+def select_run_seed(level, streak, assist_on=True):
+    """R-325: the run seed of an attempt. Attempt 1 (streak 0), assist off, `assist.enabled: false` or no
+    pool -> the file seed. A retry: streak 1 (A0) takes the neutral pool, streaks >= 2 (A1..A3) the friendly
+    pool; pick eligible[(streak - 1) mod len] in file order (no RNG). If the friendly class is empty the neutral
+    class is used instead (never a harder seed than A0); if that is empty too -> the file seed."""
+    base = level["seed"]
+    pool = level.get("assist", {}).get("seeds") or []
+    if not assist_on or not assist_enabled(level) or streak < 1 or not pool:
+        return base
+    elig = _pool_class(pool, assist_level(streak) >= 1)
+    if not elig and assist_level(streak) >= 1:
+        elig = _pool_class(pool, False)       # no friendly seed (saturated easy levels): the neutral class
+    return elig[(streak - 1) % len(elig)] if elig else base
+
+
+def plan_attempt(level, streak, assist_on=True):
+    """R-320..R-325 for the meta layer: (assist level, run seed) of the attempt about to start.
+    `assist_on` = the player's Settings switch (R-329); a level with `assist.enabled: false` is always (0, file seed)."""
+    if not assist_on or not assist_enabled(level):
+        return 0, level["seed"]
+    return assist_level(streak), select_run_seed(level, streak, True)
+
+
 class Ctx:
     """Per-step scratch state."""
 
@@ -109,7 +236,10 @@ class Ctx:
 
 # ----------------------------------------------------------------------- game
 class Game:
-    def __init__(self, level=None, seed=None, record=True, specials=None):
+    def __init__(self, level=None, seed=None, record=True, specials=None, assist=0,
+                 bias_extra=None, bonus_moves=None):
+        """seed = the RUN seed (R-324; default = the file seed). assist = level 0..3 (R-321);
+        bias_extra / bonus_moves override what the assist level implies (tests, replays of logged values)."""
         self.record = record
         self.specials = K["features"]["specials"] if specials is None else specials
         self.extra_moves_used = False
@@ -118,9 +248,19 @@ class Game:
         self.seq = 0
         self.script = None
         self._init_obstacle_state()
+        self.assist = assist
+        self.base_seed = None
+        self.bias_extra = 0            # R-315 effective extra (0 = bias off)
+        self.bonus_moves = 0           # R-322 assist moves, excluded from the R-072 bonus
+        self._refill_w = None          # R-313 weights of the refill in progress
         if level is None:
             return
         self.level = level
+        self.base_seed = level["seed"]
+        author = level.get("spawn", {}).get("goal_bias", {}).get("extra", 0)
+        self.bias_extra = (effective_extra(author, assist_bias_extra(assist))
+                           if bias_extra is None else bias_extra)
+        self.bonus_moves = effective_moves(level["moves"], assist)[1] if bonus_moves is None else bonus_moves
         b = level["board"]
         self.cols, self.rows = b["cols"], b["rows"]
         self.pool = list(level["tile_pool"])
@@ -130,7 +270,7 @@ class Game:
         self.refill_mode = level.get("refill", "random")
         self.weights = level.get("spawn", {}).get("weights")
         self._load_obstacles(level)
-        self.moves_left = level["moves"]
+        self.moves_left = level["moves"] + self.bonus_moves
         self.score = 0
         self.turn = 0
         self.status = "playing"
@@ -147,6 +287,7 @@ class Game:
         self._generate_initial()
         self._init_goals()
         self._emit("level_started", level_id=level["id"], seed=self.seed,
+                   base_seed=self.base_seed, assist=self.assist, bias_extra=self.bias_extra,
                    cols=self.cols, rows=self.rows, moves=self.moves_left,
                    goals=[dict(g) for g in self.goals],
                    pieces=[self._snap(c) for c in self.cells()
@@ -188,12 +329,14 @@ class Game:
     @classmethod
     def from_ascii(cls, rows, pool=(1, 2, 3, 4), floor=None, goals=None,
                    moves=20, seed=1, script=None, refill="random", level_id="test",
-                   specials=True, weights=None, vine_cap=None, schedule=None, ing_max=None):
+                   specials=True, weights=None, vine_cap=None, schedule=None, ing_max=None,
+                   bias_extra=0, assist=0, bonus_moves=0):
         """Build a game from tokens. Tokens: '.' hole, '3' tile, '3H' '3V' '3B'
         line_h/line_v/bomb of kind 3, '*' color_burst, 'c2' crate hp 2, '3!' locked,
         '3~' tile under a vine (R-230), 'i1' ingredient item 1 (R-210)."""
         toks = [r.split() for r in rows]
-        g = cls(None, specials=specials)
+        g = cls(None, specials=specials, assist=assist)
+        g.bias_extra, g.bonus_moves, g.base_seed = bias_extra, bonus_moves, seed
         g.weights = weights
         g.rows, g.cols = len(toks), len(toks[0])
         g.level = {"id": level_id}
@@ -247,7 +390,7 @@ class Game:
     def clone(self):
         g = Game(None, record=False, specials=self.specials)
         for a in ("level", "cols", "rows", "pool", "seed", "refill_mode", "weights",
-                  "extra_moves_used",
+                  "extra_moves_used", "assist", "base_seed", "bias_extra", "bonus_moves",
                   "moves_left", "score", "turn", "status", "stars", "next_id",
                   "swaps", "has_ing", "ing_max", "vine_on", "vine_cap", "vine_total",
                   "sprout", "vine_cut_turn"):
@@ -357,9 +500,10 @@ class Game:
                         return True
         return False
 
-    def _draw(self, cands):
-        """R-021/R-060 weighted draw from the fill stream over candidate kinds (pool order)."""
-        w = self.weights or [1] * len(self.pool)
+    def _draw(self, cands, w=None):
+        """R-021/R-060 weighted draw from the fill stream over candidate kinds (pool order).
+        `w` = pool-aligned weights; default the static weights (the initial fill never uses bias, R-311)."""
+        w = w or self.weights or [1] * len(self.pool)
         ws = [w[self.pool.index(k)] for k in cands]
         r = self.fill_rng.rand_int(sum(ws))
         for k, wk in zip(cands, ws):
@@ -1249,6 +1393,7 @@ class Game:
             self._emit("tiles_fell", step=step, moves=moves)
         if self.has_ing:
             self._ingredient_exits(step)
+        self._refill_w = self._bias_snapshot()          # R-312: one need snapshot per refill
         spawned = []
         for x in range(self.cols):
             for (y0, y1) in self.segments(x):
@@ -1268,8 +1413,27 @@ class Game:
                     self.b[y][x] = p
                     spawned.append({"id": p.id, "kind": k, "cell": [x, y],
                                     "from": [x, y0 - (n - (y - y0))]})
+        self._refill_w = None
         if spawned:
             self._emit("tiles_spawned", step=step, tiles=spawned)
+
+    def _bias_snapshot(self):
+        """R-312..R-316: the effective weights w' of this refill, or None (= the static weights).
+        Biased kind = incomplete collect_tile goal with need = target - current >= min_need and in the pool.
+        Never looks at the board; refills only (the initial fill and shuffles never call this)."""
+        if self.bias_extra <= 0:
+            return None
+        base = self.weights or [1] * len(self.pool)
+        biased = []
+        for g in self.goals:
+            if g["type"] == "collect_tile" and g["kind"] in self.pool:
+                need = g["count"] - min(g["progress"], g["count"])
+                if need >= K["spawn_bias"]["min_need"]:
+                    biased.append(self.pool.index(g["kind"]))
+        if not biased:
+            return None
+        wp, e = bias_weights(base, biased, self.bias_extra)
+        return wp if e > 0 else None
 
     def _draw_kind(self, x, y):
         if self.script:
@@ -1277,13 +1441,14 @@ class Game:
         if self.refill_mode == "safe":
             cands = [k for k in self.pool if not self._would_match(x, y, k, self.specials)]
             if cands:
-                return self._draw(cands)
-        return self._draw(self.pool)
+                return self._draw(cands, self._refill_w)
+        return self._draw(self.pool, self._refill_w)
 
     # ---------------------------------------------------------- end of turn
     def _end_turn(self, swap_turn=False):
         if self.goals and all(g["done"] for g in self.goals):
-            bonus = self.moves_left * K["score"]["leftover_move"]
+            # R-072/R-322: assist bonus moves never count towards the leftover bonus (assist cannot buy stars)
+            bonus = max(0, self.moves_left - self.bonus_moves) * K["score"]["leftover_move"]
             if bonus:
                 self.score += bonus
                 for g in self.goals:

@@ -89,3 +89,21 @@ static func button(text: String, height_key: String = "buttonLargeHeight") -> Bu
 	b.custom_minimum_size = Vector2(UiTokens.num("buttonMinWidth"), UiTokens.num(height_key))
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return b
+
+
+## Secondary look (docs/ux/m3-screens.md: "No thanks", Settings, Back to map): light fill, dark
+## text, 1 pt border. Shape and words differ from primary, never colour alone.
+static func make_secondary(b: Button, border_w: int = 1) -> Button:
+	for st in ["normal", "hover", "pressed"]:
+		var box := _box(UiTokens.color("colorSecondary"), UiTokens.i("radiusLg"))
+		box.set_border_width_all(border_w)
+		box.border_color = UiTokens.color("colorBorder")
+		b.add_theme_stylebox_override(st, box)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, UiTokens.color("colorTextPrimary"))
+	return b
+
+
+## Destructive look: secondary with a double (3 pt) border; the label names the action.
+static func make_destructive(b: Button) -> Button:
+	return make_secondary(b, 3)

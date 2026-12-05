@@ -1,11 +1,11 @@
-# Level format v3 (backward compatible with v2)
+# Level format v4 (additive; backward compatible with v2 and v3)
 
-Levels are **data, never code**. One JSON file per round: `client/data/levels/<region>/<city>/round_NN.json` (NN = 01..10). Which regions, cities and rounds exist is `client/data/regions.json`; the tile slot → item mapping is `client/data/tiles.json`. The machine-readable contract is [`schema/level.schema.json`](schema/level.schema.json) (JSON Schema draft-07); semantic rules S-01..S-30 are enforced by [`tools/validate_levels.py`](tools/validate_levels.py). Behaviour of the fields is [`match-rules.md`](match-rules.md) v0.3 and [`obstacles.md`](obstacles.md). v2 supersedes v1 (global `level_NNN` files). **v3 (M2 wave 1) is additive:** a file that uses none of the v3 fields stays `format_version: 2` and is read exactly as before; a file that uses ingredients, Grapevine or the new goals must say `3` (S-23). The client accepts only the versions it implements (today 2). **No player-facing text lives in a level** (the game is Georgian only; text comes from the string table).
+Levels are **data, never code**. One JSON file per round: `client/data/levels/<region>/<city>/round_NN.json` (NN = 01..10). Which regions, cities and rounds exist is `client/data/regions.json`; the tile slot → item mapping is `client/data/tiles.json`. The machine-readable contract is [`schema/level.schema.json`](schema/level.schema.json) (JSON Schema draft-07); semantic rules S-01..S-39 are enforced by [`tools/validate_levels.py`](tools/validate_levels.py). Behaviour of the fields is [`match-rules.md`](match-rules.md) v0.3 and [`obstacles.md`](obstacles.md). v2 supersedes v1 (global `level_NNN` files). **v3 (M2 wave 1) is additive:** a file that uses none of the v3 fields stays `format_version: 2` and is read exactly as before; a file that uses ingredients, Grapevine or the new goals must say `3` (S-23). The client accepts only the versions it implements (today 2 and 3). **v4 (M3, 2026-12-05) is additive and does not change `format_version`**: it only makes two optional blocks live, `spawn.goal_bias` and `assist` (below). A file may carry them at `format_version` 2 or 3; no file has to be re-versioned. **No player-facing text lives in a level** (the game is Georgian only; text comes from the string table).
 
 ```
 python3 docs/design/tools/validate_levels.py [--m2]                  # schema + semantic checks: client/data/levels (v2 and v3)
 python3 docs/design/tools/bot.py --trials 100 [--specials off|on|both] [files]   # pass-rate estimates (default: all levels)
-python3 docs/design/tools/test_rules.py                             # rule acceptance cases (100)
+python3 docs/design/tools/test_rules.py                             # rule acceptance cases (117)
 ```
 
 ## Fields
@@ -26,7 +26,8 @@ python3 docs/design/tools/test_rules.py                             # rule accep
 | `moves` | int 3..99 | yes | move limit |
 | `spawn.weights` | int[len(tile_pool)], each 1..20 | no | **static per-kind weights**, same order as `tile_pool`; omitted = uniform. Draw: R-021b (`rand_int(Σw)`, walk the candidates). Applies to the initial fill and to refills, never to shuffles |
 | `spawn.ingredients` | `{schedule:[{after_move, x, item}], max_on_board?}` | no (**v3**) | scheduled ingredient spawns, obstacles.md R-217 |
-| `spawn.goal_bias`, `assist` | object | **reserved** | M2 (goal-aware spawn bias, help-only DDA assist). Must be absent until specified (S-19) |
+| `spawn.goal_bias` | `{extra: 0..3}` | no (**v4**) | goal-aware spawn bias, [`m2-specs.md`](m2-specs.md) §2 (R-310..R-318). Refills lean towards the kinds an open `collect_tile` goal still needs by `extra` weight points, capped at +20 percentage points. Not on `tutorial`/`breather` levels, only with a `collect_tile` goal (S-38); authors use ≤ 1, the assist adds up to 2 more |
+| `assist` | `{enabled: bool, seeds?: [{seed, rate}]}` | no (**v4**) | help-only DDA assist, [`m2-specs.md`](m2-specs.md) §3 (R-320..R-329). `enabled: false` switches it off for the level (**required on `tutorial` levels**, S-39). `seeds` = the vetted run-seed pool for retries (R-325); `rate` = casual-bot pass rate of that seed, measured by `bot.py sweep-seeds` (2 decimals). Absent block = assist on, no pool (retries keep the file seed, assist levels still add bias and moves) |
 | `goals` | 1..3 | yes | all must be met. M1 types: `{type:"score", target}` · `{type:"collect_tile", kind, count}` · `{type:"clear_blocker", blocker, count?}` (`blocker` ∈ floor/crate/lock/**vine**). **v3:** `{type:"drop_ingredient", item?, count?}` · `{type:"vine_limit", max}` (obstacles.md §4). The boss order is a combination of up to 3 goals |
 | `blockers.floor`, `blockers.locks`, `pieces` | | no | M2 content (S-20 rejects them while `features.blockers/specials` are false) |
 | `blockers.vines`, `blockers.vine_cap` | cell[], int 1..24 | no (**v3**) | Grapevine start cells and the spread cap (obstacles.md R-230, R-235) |
@@ -128,7 +129,7 @@ With `w[k]` from `spawn.weights` (default 1) and a candidate list `cands` in poo
 | S-15 | board within `rules.json` limits (8 × 9) |
 | S-17 | `round_type` matches the round per `regions.json` |
 | S-18 | `spawn.weights` has one entry per pool kind, each within `rules.json` `weights` |
-| S-19 | reserved fields (`spawn.goal_bias`, `assist`) absent (`spawn.ingredients` was specified in v3) |
+| S-19 | *(relaxed in v4)* the reserved fields `spawn.goal_bias` and `assist` are live; S-38 / S-39 now govern them |
 | S-20 | blockers / preset pieces only when `rules.json` `features` enable them |
 | S-21 | a score target ≤ 40 pieces per move at the base score (sanity) |
 | S-22 | a `score` round has exactly one goal, of type `score` |
@@ -140,10 +141,28 @@ With `w[k]` from `spawn.weights` (default 1) and a candidate list `cands` in poo
 | S-28 | a `drop` round (4–6) has a `drop_ingredient` goal |
 | S-29 | a `clear` round (7–9) has a `clear_blocker`, `drop_ingredient` or `vine_limit` goal |
 | S-30 | `vine_limit` needs vines and `max` < `vine_cap` |
+| S-38 | `spawn.goal_bias.extra` 0..3 (`rules.json` `spawn_bias.extra_max`); a non-zero `extra` needs a `collect_tile` goal and is not allowed on `tutorial` / `breather` levels |
+| S-39 | `assist.seeds`: unique seeds, none when `enabled` is false; every `tutorial` level has `assist: {enabled: false}`; **every pool seed opens a valid board** (no run, no square, a valid move: S-10 for each seed). Pool shape rules (neutral / friendly classes, R-326 monotone proof) are checked by `bot.py assist-check`, not by the validator |
 
-(S-11, S-16 unused.) S-20 is waived for files under `client/data/levels_m2/` and with `--m2` (they are validated as if every feature were on).
+(S-11, S-16 unused; S-31..S-37 are reserved by the boss / Chili / Wave specs, not yet implemented.) S-20 is waived for files under `client/data/levels_m2/` and with `--m2` (they are validated as if every feature were on).
 
 **Where levels live.** `client/data/levels/` is the client list: 14 levels = 10 M1 score levels (`format_version 2`) + 4 M2 demos (`format_version 3`); the client reads v2 and v3 and `features.specials/boosters/blockers` are on. The former `levels_m2/` folder was merged into `levels/`; `bot.py` and the validator still read `levels_m2/` if it exists.
+
+## v4 additions: spawn bias and the assist pool (M3)
+
+**Spawn bias** (`spawn.goal_bias`): see m2-specs.md §2 for the rules. Reference implementation: `sim.Game._bias_snapshot()` and `sim.bias_weights()`. Constants: `rules.json` `spawn_bias` (`extra_max` 3, `min_need` 4, `max_lift_pp` 20). No level in the current 14 uses it; authors add it only to `collect_tile` levels that the bot shows are too hard in the medium band (R-317).
+
+**Assist block** (`assist`): the file `seed` never changes (R-324); a retry may start from another vetted run seed. The pool is data produced by the bot, never edited by hand:
+
+```
+python3 docs/design/tools/bot.py sweep-seeds --out pools.json     # candidate seeds -> casual rate, builds the pool
+python3 docs/design/tools/bot.py assist-check --pools pools.json  # R-326 proof: casual rate at A0..A3
+python3 docs/design/tools/bot.py write-pools pools.json            # writes the blocks into the level files
+```
+
+How a pool is built (stated sample sizes, `bot.py` defaults): 30 candidate seeds (`file seed + 7919·k`), casual bot, **40 trials each** (stage 1, used only to choose); the 10 seeds nearest the median and the 6 best are re-measured with **150 fresh trials** (stage 2), and only the stage-2 rate is written (this removes the selection bias a "best of 30" would otherwise carry). The pool keeps up to 5 **neutral** seeds (the tightest window, at most 6 points wide, in **ascending** rate order: the streak-1 retry takes the lowest and A1 the second lowest, so a pool without friendly seeds can never make the retries harder) and up to 3 **friendly** seeds (≥ the window middle + 7 points, ordered highest / lowest / middle so that the single seed of assist A1 is the lowest friendly one and A2/A3 average at least as high). The builder then re-classifies the whole pool with the final median and keeps the largest set in which every seed has the class it was meant for. Classification at run time is exactly `sim._pool_class` (integer 1e-4 units): neutral = within ±4 points of the pool median (mean of the two middle values when the count is even), friendly = at least +5 points above it.
+
+Notes for the developer port: (1) `rate` compare uses `round(rate · 10000)` integers; (2) the neutral class is only ever read at streak 1, so only its first eligible entry is used; the other neutral seeds exist to define a stable median; (3) a level with `enabled: true` and no `seeds`, keeps the file seed at every streak and still gets the assist bias and extra moves; a pool with no friendly seed (easy levels saturate near 0.95) uses its neutral seeds at A1..A3.
 
 ## Difficulty bands and targets
 

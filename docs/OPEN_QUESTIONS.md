@@ -5,12 +5,26 @@ Each question has a recommendation, so "OK" is a valid answer. **Needed by** = t
 ## Owner actions
 | # | Action | Needed by |
 |---|---|---|
-| T3 | To test on **Android**: install **Android Studio** (free; gives the SDK + emulator) and a JDK 17 — say OK and the Team Lead sets up the Android preset and runs it (`docs/tech/mobile-builds.md`). Optional until M3. (Owner, 2026-12-04: **later, before M3 ends** — the Team Lead reminds.) | M3 |
+| T3 | To test on **Android**: install **Android Studio** (free; gives the SDK + emulator) and a JDK 17 — say OK and the Team Lead sets up the Android preset and runs it (`docs/tech/mobile-builds.md`). (Owner, 2026-12-04: **later, before M3 ends**.) **REMINDER 2026-12-05: M3 is built, so this is now due** — it can also wait until the start of M5 if you prefer, but nothing Android has been tested yet. | M3 → M5 |
+| T4 | To put the game on **your own iPhone** (run-sheet `docs/qa/m3-device-runsheet.md`): pick a **bundle id** (a name nobody else uses, e.g. `ge.<yourname>.supra`; the placeholder is `ge.supra.dev`) and sign in with your **Apple ID in Xcode** (a free account works for 7-day test builds; the paid Apple Developer account is only needed for TestFlight / the store). Say OK and the Team Lead prepares the device preset. | phone test |
+| T5 | **Proofread the new Georgian strings** (~10 min): `docs/content/proofreading-m3.md` — 23 new strings; the assist-switch label **მცირე დახმარება** and `ui.khinkali.count_label`, `ui.ad.left_today` are the ones the cultural lead is least sure of (Q22). | before M5 |
 
 ## Still open
 | # | Question | Raised by | Recommendation | Needed by |
 |---|---|---|---|---|
 | Q16 | Which store markets, and in which language is the **store listing**? The game itself is Georgian only; the map shows Georgia's full borders and Abkhazia is a playable region (in a later update). | cultural | Decide before release; risks in `docs/content/sensitivities.md` (Owner, 2026-12-04: **decide before M6**.) | M6 |
+| Q44 | A **second loss in the same round after you watched the +5-moves ad** costs a Golden Khinkali too (the designer's D-313: a fail is a fail, the ad only gives one extra chance). OK? | designer | **Yes, keep** — matches the owner spec (a Khinkali is lost on every failed round). Built that way now. | M3 (default applied) |
+| Q45 | **Is the Khinkali economy too tight?** With Q35 (no free fails) and +1 per 20 min, the casual bot loses ~10 Khinkali per hour and is out after ~25 min (the +5-moves and +1-Khinkali ads soften it; the first Sagarejo rounds got a move buffer). The bot is not a human (Q-19 in `decisions.md`). | designer / Team Lead | **Keep as is until your phone playtest.** If it feels harsh, the levers are data only: `regen_minutes` (20 → 15), max Khinkali (3 → 5), ads per day (5), the buffer on early rounds. | M4 playtest |
+
+## Decided by the Team Lead in M3 — silence means OK, tell me if you disagree
+| # | Decision | Why | Where |
+|---|---|---|---|
+| L1 | **A killed or crashed app mid-level is not a fail.** Every move is autosaved; reopening resumes the same board by replaying the moves. If an app update changes the level, the round ends as a free quit. | Killing the app must neither dodge a loss nor cause one (phone calls, battery, OS eviction). | D-310; `docs/tech/meta-layer.md` |
+| L2 | **Clock tricks:** a clock moved *backwards* never gives a Khinkali and never freezes the timer for long; a clock moved *forward* refills Khinkali (cannot be detected offline) — **accepted**, because lives are not sold and the game has no server. The daily ad cap uses the local calendar day. | Offline game, no purchases; a server time check would need the parked backend. | `docs/tech/meta-layer.md` accepted limitations |
+| L3 | **Save failed (disk full, read-only)** → no new round starts until a save works, so a fail cannot be dodged. | Fairness over convenience in a rare case. | meta-layer UI contract |
+| L4 | **Fail popup in two steps** (offer the +5-moves ad, then show the result and the lost Khinkali); **no Retry in the pause popup**; leaving a started round asks for confirmation. | The cost must be read before it happens; the owner spec has no Restart. | `docs/ux/m3-screens.md` |
+| L5 | **The boss-host check (Q42) moves to M4**, together with the Kartli and Mtskheta-Mtianeti research. | No art or text uses the hosts before M4/M5. | PROGRESS |
+| L6 | **OS backup of the save file** (iCloud / Android Auto Backup could restore an old save and refill Khinkali): decide before **M6** — recommendation: exclude the save from backups. | Only matters on a device; cloud sync is parked. | QA exploit X8 |
 
 ## Parked (backend parked — nothing in the owner roadmap needs it)
 | # | Question | Raised by |

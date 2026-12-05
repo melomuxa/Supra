@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate level files (format v2 and v3): JSON Schema + semantic rules S-01..S-30 (level-format.md).
+"""Validate level files (format v2/v3, v4 additive): JSON Schema + semantic rules S-01..S-39 (level-format.md).
 
     python3 docs/design/tools/validate_levels.py [--m2] [files...]
         default files: client/data/levels/*/*/round_*.json and client/data/levels_m2/*/*/round_*.json
@@ -224,11 +224,8 @@ def semantic_errors(lv, path=None, m2=False):
             errs.append("S-18 spawn.weights must have one entry per tile_pool kind")
         if any(not K["weights"]["min"] <= v <= K["weights"]["max"] for v in w):
             errs.append("S-18 spawn.weights outside rules.json weights range")
-    # S-19 reserved fields (spawn.ingredients was specified in v3: obstacles.md R-217)
-    for key, val in (("spawn.goal_bias", lv.get("spawn", {}).get("goal_bias")),
-                     ("assist", lv.get("assist"))):
-        if val is not None:
-            errs.append("S-19 %s is reserved for M2 and must be absent" % key)
+    # S-19 (v4: relaxed) spawn.goal_bias and assist are live; their rules are S-38 / S-39 below
+    errs += assist_errors(lv, K)
     # S-20 milestone feature gates
     if not (K["features"]["blockers"] or m2) and (n_crate or n_floor or locks):
         errs.append("S-20 blockers are not enabled in rules.json features")
@@ -249,6 +246,7 @@ def semantic_errors(lv, path=None, m2=False):
         errs.append("S-10 initial board has a pre-existing match")
     if not g.has_valid_move():
         errs.append("S-10 initial board has no valid move")
+    errs += assist_seed_errors(lv)
     # S-09 hint
     hint = lv.get("tutorial", {}).get("hint")
     if hint:
@@ -268,6 +266,45 @@ def semantic_errors(lv, path=None, m2=False):
     for gl in lv["goals"]:
         if gl["type"] == "score" and gl["target"] > 40 * K["score"]["piece"] * lv["moves"]:
             errs.append("S-21 score target looks unreachable")
+    return errs
+
+
+def assist_errors(lv, K):
+    """S-38 / S-39 (m2-specs.md section 5, level-format v4): spawn bias and the DDA assist block."""
+    errs = []
+    gb = lv.get("spawn", {}).get("goal_bias")
+    if gb is not None:
+        extra = gb.get("extra", 0)
+        if not 0 <= extra <= K["spawn_bias"]["extra_max"]:
+            errs.append("S-38 spawn.goal_bias.extra must be 0..%d" % K["spawn_bias"]["extra_max"])
+        if extra and not any(g["type"] == "collect_tile" for g in lv["goals"]):
+            errs.append("S-38 spawn.goal_bias needs a collect_tile goal")
+        if extra and lv["band"] in ("tutorial", "breather"):
+            errs.append("S-38 spawn.goal_bias is not allowed on %s levels (R-310, R-317c)" % lv["band"])
+    asst = lv.get("assist")
+    if asst is not None:
+        seeds = [s["seed"] for s in asst.get("seeds", [])]
+        if len(seeds) != len(set(seeds)):
+            errs.append("S-39 assist.seeds must be unique")
+        if not asst["enabled"] and seeds:
+            errs.append("S-39 assist.enabled is false but assist.seeds is not empty")
+    if lv["band"] == "tutorial" and (asst is None or asst["enabled"]):
+        errs.append("S-39 tutorial levels need assist: {enabled: false} (R-325)")
+    return errs
+
+
+def assist_seed_errors(lv):
+    """S-39b: every seed of the pool must open a valid board (like S-10 for the file seed)."""
+    from sim import Game
+    errs = []
+    for s in lv.get("assist", {}).get("seeds", []):
+        try:
+            g = Game(lv, seed=s["seed"], record=False)
+        except Exception as e:  # noqa: BLE001
+            errs.append("S-39 assist seed %d: initial board generation failed: %s" % (s["seed"], e))
+            continue
+        if g.find_runs() or g.find_squares() or not g.has_valid_move():
+            errs.append("S-39 assist seed %d: opening board has a match or no valid move" % s["seed"])
     return errs
 
 

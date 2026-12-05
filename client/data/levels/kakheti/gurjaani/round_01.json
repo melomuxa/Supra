@@ -49,5 +49,30 @@
       "greedy": 1.0
     },
     "notes": "rules 0.3, retuned for specials ON (M2, wave 1). Bot sweep 100 seeds: casual 0.90 (pass@seed 0.95), casual avg moves left 6.8; specials OFF (M1 build): random 0.42 casual 0.70 mixed 1.00 greedy 1.00. Stars = casual-on winning-score median / 85th percentile. Was moves 24, seed 1011, stars 4340/4870 (specials-off tuning)."
+  },
+  "assist": {
+    "enabled": true,
+    "seeds": [
+      {
+        "seed": 16849,
+        "rate": 0.94
+      },
+      {
+        "seed": 40606,
+        "rate": 0.94
+      },
+      {
+        "seed": 72282,
+        "rate": 0.94
+      },
+      {
+        "seed": 88120,
+        "rate": 0.94
+      },
+      {
+        "seed": 230662,
+        "rate": 0.94
+      }
+    ]
   }
 }

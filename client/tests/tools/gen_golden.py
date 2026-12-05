@@ -17,7 +17,16 @@ identical events, final board, score, status and RNG states):
       lock / vine when there is one) and Mountain Wind every 11th. Each demo level dict is
       stored in the fixture, so the GDScript side never needs a level file for it.
 
-Run from the repo root:  python3 client/tests/tools/gen_golden.py [m1|m2|all]   (default: all)
+  m3  client/tests/fixtures/golden_replays_m3.json
+      M3 spawn bias (m2-specs.md section 2) and the DDA assist plan (section 3), same features
+      and command policy as m2. Each replay carries a `plan`:
+      - real level files at a fail streak: `streak` + the plan sim.plan_attempt / Game derive
+        (assist, run_seed, bias_extra, moves). The GDScript side computes the plan with
+        AssistPolicy.plan (must be equal) and starts the core with it;
+      - crafted bias boards (`level_dict`): `run_seed` + `assist` (+ explicit `bias_extra` /
+        `assist_moves` overrides in one case, like a replay of logged values).
+
+Run from the repo root:  python3 client/tests/tools/gen_golden.py [m1|m2|m3|all]   (default: all)
 Re-run whenever rules.json, a level file or the rules change, and review the diff.
 """
 import glob
@@ -33,6 +42,7 @@ MOVES = 99  # commands per level: play to the end of the level (won or lost)
 FIXTURES = os.path.join(ROOT, "client", "tests", "fixtures")
 OUT_M1 = os.path.join(FIXTURES, "golden_replays.json")
 OUT_M2 = os.path.join(FIXTURES, "golden_replays_m2.json")
+OUT_M3 = os.path.join(FIXTURES, "golden_replays_m3.json")
 
 
 def level_files():
@@ -230,8 +240,9 @@ def _whip_cell(g, i):
     return pool[(i * 5 + 1) % len(pool)]
 
 
-def play_m2(level, extra, opening=()):
-    g = sim.Game(level, specials=True)
+def play_m2(level, extra, opening=(), **game_kw):
+    """game_kw: the M3 plan (seed = run seed, assist, bias_extra, bonus_moves), see gen_m3."""
+    g = sim.Game(level, specials=True, **game_kw)
     start = g._drain()
     turns = []
     for a, b in opening:
@@ -279,6 +290,92 @@ def gen_m2():
     write(OUT_M2, data)
 
 
+# ------------------------------------------------------------------ M3
+def _collect_level(lid, seed, pool, goals, moves, extra=0, refill="random", weights=None, cols=7, rows=8):
+    lv = {"format_version": 2, "id": lid, "band": "medium", "seed": seed, "refill": refill,
+          "board": {"cols": cols, "rows": rows, "grid": _grid(cols, rows)},
+          "tile_pool": pool, "moves": moves, "goals": goals,
+          "stars": {"two": 3000, "three": 5000}}
+    spawn = {}
+    if extra:
+        spawn["goal_bias"] = {"extra": extra}
+    if weights:
+        spawn["weights"] = weights
+    if spawn:
+        lv["spawn"] = spawn
+    return lv
+
+
+def m3_demo_scenarios():
+    """(level dict, plan) pairs. plan keys = Game kwargs under the client's names."""
+    bias = _collect_level("demo.m3.bias", 4242, [1, 2, 3, 4, 5],
+                          [{"type": "collect_tile", "kind": 2, "count": 40},
+                           {"type": "collect_tile", "kind": 4, "count": 30}], 25, extra=1)
+    safe = _collect_level("demo.m3.safe", 5353, [1, 2, 3, 4, 5],
+                          [{"type": "collect_tile", "kind": 3, "count": 35},
+                           {"type": "score", "target": 4000}], 22, extra=2, refill="safe",
+                          weights=[3, 1, 2, 1, 1])
+    clamp = _collect_level("demo.m3.clamp", 6464, [1, 2, 3, 4],
+                           [{"type": "collect_tile", "kind": 1, "count": 90}], 18, extra=1,
+                           weights=[19, 2, 1, 1], cols=6, rows=7)
+    win = _collect_level("demo.m3.win", 7575, [1, 2, 3, 4],
+                         [{"type": "collect_tile", "kind": 1, "count": 14}], 20, cols=6, rows=7)
+    tight = _collect_level("demo.m3.tight", 8686, [1, 2, 3, 4, 5],
+                           [{"type": "collect_tile", "kind": 5, "count": 24}], 14, cols=6, rows=7)
+    return [
+        (bias, {"run_seed": 4242, "assist": 0}),                     # author bias only
+        (bias, {"run_seed": 777, "assist": 3}),                      # e = min(3, 1 + 2), +3 moves
+        (safe, {"run_seed": 5353, "assist": 2}),                     # safe refill + weights, e = 3
+        (clamp, {"run_seed": 6464, "assist": 3}),                    # w' clamped at weights.max
+        (bias, {"run_seed": 9090, "assist": 3, "bias_extra": 1, "assist_moves": 2}),   # logged overrides
+        (win, {"run_seed": 7575, "assist": 3}),                      # a win with assist moves (R-072)
+        (tight, {"run_seed": 8686, "assist": 3}),                    # assist moves, harder goal
+        (tight, {"run_seed": 8686, "assist": 2}),                    # A2: bias, no moves
+    ]
+
+
+# real level files: (file, fail streak); the plan comes from sim.plan_attempt (assist switch on)
+M3_LEVEL_STREAKS = [
+    ("kakheti/gurjaani/round_01.json", 1),        # A0 retry: neutral pool seed
+    ("kakheti/sighnaghi/round_02.json", 2),       # A1: friendly pool seed
+    ("kakheti/sagarejo/round_07.json", 3),        # A2: bias 1 on the collect goal
+    ("kakheti/sagarejo/round_07.json", 5),        # A3: bias 2 (cut per refill) + 2 moves
+    ("kakheti/telavi/round_01.json", 6),          # A3 on a score level: + 2 moves, R-072
+    ("kartli/kaspi/round_07.json", 5),            # A3 on 12 moves: + 2
+    ("mtskheta_mtianeti/dusheti/round_04.json", 4),   # A2 without a collect goal: nothing to bias
+    ("kakheti/sagarejo/round_01.json", 5),        # assist off on the tutorial: file seed, A0
+]
+
+
+def _plan_fields(g):
+    return {"assist": g.assist, "run_seed": g.seed, "bias_extra": g.bias_extra,
+            "assist_moves": g.bonus_moves, "moves": g.level["moves"] + g.bonus_moves}
+
+
+def gen_m3():
+    replays = []
+    for name, streak in M3_LEVEL_STREAKS:
+        path = os.path.join(ROOT, "client", "data", "levels", name)
+        lv = sim.load_level(path)
+        a, seed = sim.plan_attempt(lv, streak, True)
+        rp = play_m2(lv, {"level": rel(path), "streak": streak}, seed=seed, assist=a)
+        g = sim.Game(lv, seed=seed, assist=a, record=False)
+        rp["plan"] = _plan_fields(g)
+        replays.append(rp)
+    for lv, plan in m3_demo_scenarios():
+        kw = {"seed": plan["run_seed"], "assist": plan["assist"]}
+        if "bias_extra" in plan:
+            kw["bias_extra"] = plan["bias_extra"]
+        if "assist_moves" in plan:
+            kw["bonus_moves"] = plan["assist_moves"]
+        rp = play_m2(lv, {"level_dict": lv, "plan": plan}, **kw)
+        replays.append(rp)
+    data = {"generator": "client/tests/tools/gen_golden.py m3", "rules_version": sim.K["rules_version"],
+            "features": {"specials": True, "boosters": True, "blockers": True},
+            "moves_per_level": MOVES, "replays": replays}
+    write(OUT_M3, data)
+
+
 def write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
@@ -288,12 +385,14 @@ def write(path, data):
 
 def main():
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
-    if which not in ("m1", "m2", "all"):
-        sys.exit("usage: gen_golden.py [m1|m2|all]")
+    if which not in ("m1", "m2", "m3", "all"):
+        sys.exit("usage: gen_golden.py [m1|m2|m3|all]")
     if which in ("m1", "all"):
         gen_m1()
     if which in ("m2", "all"):
         gen_m2()
+    if which in ("m3", "all"):
+        gen_m3()
 
 
 if __name__ == "__main__":

@@ -87,7 +87,7 @@ The greyscale tokens already measured: see `ui-kit.md` §8.
 | ID | Requirement |
 |---|---|
 | A-60 | Menus, popups, buttons, toggles expose name, role and state (selected, disabled **with reason**). Names come from `a11y.*` string keys. Godot 4.5 introduced *experimental*, partial screen-reader support built on AccessKit, and a later Godot snapshot note describes that integration as covering desktop platforms. Mobile (VoiceOver, TalkBack) status `VERIFY` with `game-developer` in a P2 spike. |
-| A-61 | **Stated limitation**: the board is not screen-reader playable at launch. It is a spatial puzzle; an "assist mode" is out of scope until the owner asks for it. This is written into the store listing's accessibility notes. |
+| A-61 | **Stated limitation**: the board is not screen-reader playable at launch. It is a spatial puzzle; the M3 **assist switch** (Settings, default on; see `m3-screens.md` §4) only adjusts board generation and does not make the board screen-reader playable. This is written into the store listing's accessibility notes. |
 | A-62 | Screen-reader voice for Georgian is not guaranteed on every OS version. `VERIFY` (iOS and Android) before promising ka screen-reader support anywhere. |
 | A-63 | Consistent placement (primary bottom, close top right, back top left), no hidden gestures, tutorial replayable (Settings → How to play), plain-words confirmations, kind failure copy, no punishing timers. |
 | A-64 | Live announcements (polite) for moves left and goal changes if the engine allows (P3). |

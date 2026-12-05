@@ -1,6 +1,6 @@
 # UI kit v0 — layout tokens and component rules
 
-Owner: ux-ui-designer. Machine-readable values: `docs/ux/tokens.json` (the source of truth; this file explains it). Screens: `screens.md`. Flows: `flows.md`. Accessibility and fonts: `accessibility-and-typography.md`.
+Owner: ux-ui-designer. Machine-readable values: `client/data/ux/tokens.json` (the source of truth; this file explains it). Screens: `screens.md`. Flows: `flows.md`. **M3 delta (Khinkali bar, ad button, fail flow, settings, resume): `m3-screens.md`.** Accessibility and fonts: `accessibility-and-typography.md`.
 
 **Scope of v0**: layout, behaviour, sizes. **Not in v0**: colour palette, ornament, final fonts' look, icon style. Those come from the painter's art bible (`docs/art/art-bible.md`); when it lands, only the `colors` block of `tokens.json` and the 9-slice textures change. Colours here are neutral greys on purpose.
 
@@ -89,7 +89,7 @@ Mapping: buttons `lg` (small buttons `md`), cards `md`, popups `xl`, sheets `xl`
 - Hit area ≥ **44 pt** (iOS minimum) in both dimensions; recommended 48 pt (Android). A visual element may be smaller than its hit area (icons: 24–28 pt glyph in a 48 pt target), never the reverse.
 - Primary CTA height 56. Booster slot 64 (minimum 56). Close button 44 visual / 48 hit. Level node 56, current node 64. List rows ≥ 56.
 - Gap between adjacent targets ≥ 8 pt.
-- **Tile pitch ≥ 44 pt.** `pitch = (columnWidth − 2×12 − 2×4) / columns` (12 pt side margins, 4 pt board padding). At 360 pt wide, 7 columns give 46.9 and 8 columns give 41, so **7 columns is the maximum** for a 360 pt phone. At 390: 51.1; at 430 and on tablets (column capped at 430): 56.9.
+- **Tile pitch ≥ 44 pt.** `pitch = (columnWidth − 2×12 − 2×4) / columns` (12 pt side margins, 4 pt board padding). The board is up to **8 columns × 9 rows** (owner cap). At 360 pt wide 8 columns give 41 (accepted below 44: a swipe only needs the tile grabbed and tap-tap is the alternative); at 390: 44.8; at 430 and on tablets (column capped at 430): 49.8. Boards with fewer columns get a larger pitch.
 - Swipes: 16 pt movement threshold, direction decided by the dominant axis. Tap-tap swapping is always supported as an alternative to dragging.
 
 ## 8. Colour (neutral placeholders)
@@ -126,11 +126,11 @@ Width = `min-width` + grows with the label up to 100 % of the container. Height 
 ### Variants
 | Variant | Use | Look (greyscale) |
 |---|---|---|
-| primary | The one main action per screen (Play, Next level, Try again, Buy) | dark fill, light text, 2 pt border, 4 pt "lip" under the button |
+| primary | The one main action per screen (Play, Next level, Try again) | dark fill, light text, 2 pt border, 4 pt "lip" under the button |
 | secondary | Second action (Map, Leave, Restart) | light-grey fill, dark text, 2 pt border |
 | tertiary | Low-priority (Replay, Not now, Cancel in sheets) | text only, underlined, 44 pt hit area |
 | destructive | Confirms that lose data or spend something (Quit level, Delete) | white fill, 3 pt double border, warning icon before the label. Label names the action, never "OK" |
-| purchase | Anything that costs coins or money | primary shape with a second line showing the price. Real-money prices are the store's formatted string, never computed by the game |
+| ad | A rewarded ad (M3: +5 moves, +1 Khinkali) | primary shape with an **ad badge** (`ui.ad.label`, ≥ 24 pt, 1 pt border, icon 16) inside the button, left of the label. No timer, no glow. See `m3-screens.md` |
 | icon | Gear, pause, back, jump-to-current | 48 × 48, 2 pt border, glyph 24–28 |
 | close | Every popup, sheet and offer | 36 pt round glyph in a 48 pt hit area, 12 pt from the top-right corner, visible on the first frame |
 | toggle | Settings switches | 52 × 32 track, 48 pt hit area, text ON / OFF inside the track |
@@ -142,22 +142,22 @@ Width = `min-width` + grows with the label up to 100 % of the container. Height 
 | default | — | |
 | pressed | moves down 2 pt (lip shrinks) + darker fill + light haptic | Reduce motion: no movement, a 2 pt inner outline instead |
 | focused (keyboard, controller, switch access) | 3 pt black outer ring + 2 pt white inner gap, visible on any background | always visible, never suppressed |
-| disabled | dashed 2 pt border + lowered text contrast | a short text next to it says why (offline, not enough coins). Stays focusable so screen readers announce it as unavailable plus the reason |
+| disabled | dashed 2 pt border + lowered text contrast | a short text next to it says why (offline). Stays focusable so screen readers announce it as unavailable plus the reason |
 | loading | spinner before the label, label stays, width does not change, input blocked | 10 s timeout → error state with Try again |
 | selected (toggle, segment, option) | 4 pt border or filled + check icon + `[ui.selected]` for screen readers | |
 
 ### Other components
-- **Booster slot**: 64 × 64, icon + count badge (≥ 22 pt circle with numeral). Count 0 → dashed border + "+" in the badge (opens buy sheet). Selected (target mode) → 5 pt border.
+- **Booster slot**: 64 × 64, icon + count badge (≥ 22 pt circle with numeral). Count 0 → dashed border, disabled, no "+" (no purchase path). Selected (target mode) → 5 pt border.
 - **Goal chip**: ≥ 72 × 56, shape icon 32 + number; completed → check icon replaces the number and the border becomes dashed.
 - **Level node**: 56 pt circle with number. States: locked (dashed border + padlock), unlocked (solid border), current (64 pt with double ring, bobbing arrow unless reduce motion), completed (filled + stars below as shapes). Path: solid to the current node, dotted beyond.
 - **Moves counter**: bordered box, hudNumber, label above. At ≤ 5 moves: 5 pt double border + warning icon.
-- **Pills** (lives, coins): ≥ 44 pt tall, icon + number (+ timer text for lives).
+- **Khinkali bar** (lives): 3 glyphs, 32 pt (compact 20 pt), full solid / empty dashed, `mm:ss` countdown; spec in `m3-screens.md` §1. There is no coin pill.
 - **Tab bar**: 64 pt + bottom inset, 3 items min 72 pt wide, icon 28 + 1-word label; current = top bar accent + bold label (not colour). Numeric badge for new items.
 - **Top bars**: map 52 pt, HUD 64 pt (inside the safe area).
 - **Popup**: ≤ 342 pt wide, max height 80 % of the safe area then scrolls, padding 24, Close X top right, buttons stacked full width, 12 pt apart.
 - **Bottom sheet**: full column width, top corners `xl`, bottom padding includes the inset, Close X top right.
 - **Toast**: ≥ 48 pt, ≤ 342 wide, 3 s, bottom above the tab bar; never the only carrier of required information.
-- **Banner**: persistent inline strip (offline, pending purchase), 44 pt min.
+- **Banner**: persistent inline strip (offline), 44 pt min.
 
 ## 10. 9-slice panel specs (pt, at 3× source pixels multiply by 3)
 
@@ -175,14 +175,14 @@ Rules for the painter: ornament (Georgian border patterns) sits in the fixed cor
 
 ## 11. HUD layout budget (gameplay, S07)
 
-Heights: top bar 64 · goal strip 72 · bottom bar 96 + bottom inset · board frame = 8 rows × pitch + 8.
+Heights: top bar 64 · goal strip 72 · bottom bar 96 + bottom inset · board frame = 9 rows × pitch + 8 (8 × 9 board).
 
 | Viewport | Insets T / B | Board pitch | Board W × H | Free vertical space (scenery) |
 |---|---|---|---|---|
-| 360 × 740 | 24 / 16 | 46.9 | 336 × 383 | 85 |
-| 390 × 844 | 47 / 34 | 51.1 | 366 × 417 | 114 |
-| 430 × 932 | 59 / 34 | 56.9 | 406 × 463 | 144 |
-| 768 × 1024 (column 430) | 24 / 20 | 56.9 | 406 × 463 | 285 |
+| 360 × 740 | 24 / 16 | 41.0 | 336 × 377 | 91 |
+| 390 × 844 | 47 / 34 | 44.8 | 366 × 411 | 120 |
+| 430 × 932 | 59 / 34 | 49.8 | 406 × 456 | 151 |
+| 768 × 1024 (column 430) | 24 / 20 | 49.8 | 406 × 456 | 292 |
 
 Bottom bar horizontal check at 360: margin 16 + pause 48 + gap 16 + 3 boosters × 64 + 2 gaps × 12 + margin 16 = 312 ≤ 360.
 Extra vertical space is scenery for the painter, never extra UI.

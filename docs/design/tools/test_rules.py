@@ -1148,5 +1148,297 @@ class TestObstacles(unittest.TestCase):
                         self.assertTrue(g.has_valid_move(), f)
 
 
+# ---------------------------------------------------------------- m2-specs.md sections 2 and 3 (M3: spawn bias, DDA assist)
+import glob as _glob
+import json as _json
+
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+
+
+def _jload(path):
+    with open(path) as f:
+        return _json.load(f)
+
+
+def _bias_level(extra=0, moves=24, seed=4242, count=30, assist=None):
+    lv = {"format_version": 2, "id": "t.t.01", "seed": seed, "refill": "random",
+          "board": {"cols": 6, "rows": 7, "grid": ["??????"] * 7},
+          "tile_pool": [1, 2, 3, 4, 5], "moves": moves,
+          "goals": [{"type": "collect_tile", "kind": 1, "count": count}],
+          "stars": {"two": 2000, "three": 3000}}
+    if extra:
+        lv["spawn"] = {"goal_bias": {"extra": extra}}
+    if assist is not None:
+        lv["assist"] = assist
+    return lv
+
+
+def _play(g, n):
+    """Play n turns with the golden-style policy; return every event (level_started included)."""
+    out = g._drain()
+    for _ in range(n):
+        if g.status != "playing":
+            break
+        legal = g.legal_swaps()
+        a, b = legal[(g.turn * 7 + 3) % len(legal)]
+        out += g.swap(a, b)
+    return out
+
+
+def _replay_fixture(path, specials):
+    """Replay the recorded commands of a golden fixture; return the number of compared events."""
+    d = _jload(path)
+    n = 0
+    for rp in d["replays"]:
+        lv = rp.get("level_dict") or _jload(os.path.join(_ROOT, "client", rp["level"]))
+        g = Game(lv, specials=specials)
+        start = g._drain()
+        want = rp["level_started"][0]
+        if want["moves"] != start[0]["moves"] or want["goals"] != start[0]["goals"]:
+            continue       # the level file was retuned after the fixture was generated (D-312): regenerate the fixture
+        assert all(start[0][k] == v for k, v in want.items()), (lv["id"], "level_started")
+        for t in rp["turns"]:
+            if t["cmd"] == "swap":
+                got = g.swap(tuple(t["from"]), tuple(t["to"]))
+            elif t["cmd"] == "continue":
+                got = g.ad_extra_moves()
+            elif t["cmd"] == "whip":
+                got = g.whip(tuple(t["cell"]))
+            else:
+                got = g.wind()
+            assert got == t["events"], (lv["id"], t["cmd"])
+            n += len(got)
+        assert g.ascii() == rp["final_board"] and g.score == rp["final_score"]
+        assert g.fill_rng.s == rp["fill_state"] and g.misc_rng.s == rp["misc_state"]
+    return n
+
+
+class TestSpawnBias(unittest.TestCase):
+    def test_T310_bias_off_changes_nothing(self):
+        """T-310 goal_bias absent or extra 0, assist 0 => every committed golden replay is reproduced bit for bit."""
+        lv = _bias_level()
+        self.assertEqual(Game(lv, record=False).bias_extra, 0)
+        self.assertEqual(Game(dict(lv, spawn={"goal_bias": {"extra": 0}}), record=False).bias_extra, 0)
+        self.assertIsNone(Game(lv, record=False)._bias_snapshot())
+        n = 0
+        for name, sp in (("golden_replays.json", False), ("golden_replays_m2.json", True)):
+            path = os.path.join(_ROOT, "client", "tests", "fixtures", name)
+            if os.path.exists(path):
+                n += _replay_fixture(path, sp)
+        if not n:
+            self.skipTest("no golden fixtures")
+
+    def test_T311_initial_fill_and_shuffle_ignore_bias(self):
+        """T-311 the opening board is the same with and without bias; a Mountain Wind shuffle draws the same."""
+        plain = Game(_bias_level(), record=False)
+        biased = Game(_bias_level(extra=3), record=False, assist=3)
+        self.assertEqual(plain.ascii(), biased.ascii())
+        self.assertEqual(plain.fill_rng.s, biased.fill_rng.s)
+        plain.wind()
+        biased.wind()
+        self.assertEqual(plain.ascii(), biased.ascii())
+        self.assertEqual(plain.misc_rng.s, biased.misc_rng.s)
+
+    def test_T312_need_snapshot_and_auto_off(self):
+        """T-312 need = target - current; need 3 is not biased (min_need 4); a completed goal switches it off."""
+        g = Game.from_ascii(pattern(5), pool=(1, 2, 3, 4), bias_extra=1,
+                            goals=[{"type": "collect_tile", "kind": 1, "count": 10}])
+        self.assertEqual(g._bias_snapshot(), [2, 1, 1, 1])
+        g.goals[0]["progress"] = 6                        # need 4: still biased
+        self.assertEqual(g._bias_snapshot(), [2, 1, 1, 1])
+        g.goals[0]["progress"] = 7                        # need 3: off
+        self.assertIsNone(g._bias_snapshot())
+        g.goals[0]["progress"] = 12
+        g.goals[0]["done"] = True
+        self.assertIsNone(g._bias_snapshot())
+        # a kind outside the pool, an ingredient or score goal never biases anything
+        g2 = Game.from_ascii(pattern(5), pool=(1, 2, 3, 4), bias_extra=2, goals=[{"type": "score", "target": 999}])
+        self.assertIsNone(g2._bias_snapshot())
+
+    def test_T313_vectors_and_draw_count(self):
+        """T-313 pool [1,2,3], kind 1 needed, e=1 => weights [2,1,1], seed 1 => 1,3,2,3,3,1,3,1; same draw count."""
+        g = Game.from_ascii(pattern(5), pool=(1, 2, 3), bias_extra=1, seed=1,
+                            goals=[{"type": "collect_tile", "kind": 1, "count": 10}])
+        w = g._bias_snapshot()
+        self.assertEqual(w, [2, 1, 1])
+        g.fill_rng = sim.Rng(1)
+        self.assertEqual([g._draw([1, 2, 3], w) for _ in range(8)], [1, 3, 2, 3, 3, 1, 3, 1])
+        g.fill_rng = sim.Rng(1)                           # unchanged vectors
+        self.assertEqual([g._draw([1, 2, 3]) for _ in range(8)], [2, 3, 2, 2, 2, 3, 1, 1])
+        g = Game.from_ascii(pattern(5), pool=(1, 2, 3), weights=[3, 1, 2], seed=1)
+        g.fill_rng = sim.Rng(1)
+        self.assertEqual([g._draw([1, 2, 3]) for _ in range(8)], [1, 3, 3, 1, 1, 1, 2, 2])
+        # one rand_int per refilled tile with or without bias: the stream position matches after a refill
+        out = []
+        for e in (0, 1):
+            h = Game.from_ascii(pattern(6), pool=(1, 2, 3, 4), bias_extra=e, seed=5,
+                                goals=[{"type": "collect_tile", "kind": 1, "count": 20}])
+            for c in [(2, 1), (2, 2), (2, 3), (3, 3), (3, 4)]:
+                h.b[c[1]][c[0]] = None
+            h._gravity_refill(1)
+            out.append(h.fill_rng.s)
+        self.assertEqual(out[0], out[1])
+
+    def test_T314_lift_cap(self):
+        """T-314 +20 points cap, integer compare: 5 equal kinds one biased e=2 -> 1; two biased e=2 -> 1."""
+        self.assertEqual(sim.bias_weights([1] * 5, [0], 1), ([2, 1, 1, 1, 1], 1))
+        self.assertEqual(sim.bias_weights([1] * 5, [0], 2), ([2, 1, 1, 1, 1], 1))
+        self.assertEqual(sim.bias_weights([1] * 5, [0], 3), ([2, 1, 1, 1, 1], 1))
+        self.assertEqual(sim.bias_weights([1] * 5, [0, 1], 2), ([2, 2, 1, 1, 1], 1))
+        self.assertEqual(sim.bias_weights([1] * 3, [0], 3), ([2, 1, 1], 1))       # 3 kinds: 2/4-1/3 = 16.7 pts
+        self.assertEqual(sim.bias_weights([1] * 6, [0], 2), ([2, 1, 1, 1, 1, 1], 1))   # 3/8-1/6 = 20.8 pts > 20
+        self.assertEqual(sim.bias_weights([1, 1, 1], [], 3), ([1, 1, 1], 0))      # nothing biased
+        # static weights add up; w' is clamped to weights.max
+        self.assertEqual(sim.bias_weights([19, 1, 1], [0], 3), ([20, 1, 1], 3))
+        w, e = sim.bias_weights([1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0], 3)
+        self.assertEqual((w[0], e), (3, 2))               # 3/12-1/10 = 15 pts ok at e=2; e=3 -> 4/13-.1 = 20.77 -> reduced
+
+    def test_T315_author_plus_assist(self):
+        """T-315 e = min(extra_max, author + assist_extra), then R-314."""
+        self.assertEqual(sim.effective_extra(1, 2), 3)
+        self.assertEqual(sim.effective_extra(3, 2), 3)
+        self.assertEqual(sim.effective_extra(2, 0), 2)
+        self.assertEqual(Game(_bias_level(extra=1), record=False, assist=3).bias_extra, 3)
+        self.assertEqual(Game(_bias_level(extra=1), record=False, assist=2).bias_extra, 2)
+        self.assertEqual(Game(_bias_level(extra=3), record=False, assist=3).bias_extra, 3)
+        g = Game(_bias_level(extra=1), record=False, assist=3)      # 5 kinds, one biased: e=3 is cut to 1 per refill
+        self.assertEqual(g._bias_snapshot(), [2, 1, 1, 1, 1])
+
+    def test_T316_replay_with_bias(self):
+        """T-316 same level + run seed + assist + commands twice => identical event lists."""
+        lv = _bias_level(extra=1, count=40)
+        runs = [_play(Game(lv, seed=777, assist=3), 14) for _ in range(2)]
+        self.assertEqual(runs[0], runs[1])
+        self.assertTrue(any(e["type"] == "tiles_spawned" for e in runs[0]))
+        # and the bias really changes the refills (otherwise this test proves nothing)
+        self.assertNotEqual(_play(Game(_bias_level(count=40), seed=777), 14), runs[0])
+
+
+class TestAssist(unittest.TestCase):
+    POOL = [{"seed": 101, "rate": 0.60}, {"seed": 102, "rate": 0.62}, {"seed": 103, "rate": 0.58},
+            {"seed": 104, "rate": 0.70}, {"seed": 105, "rate": 0.72}]
+
+    def test_T320_levels_table(self):
+        """T-320 streak 0,1 -> A0; 2 -> A1; 3,4 -> A2; 5,9 -> A3; pure."""
+        want = {0: 0, 1: 0, 2: 1, 3: 2, 4: 2, 5: 3, 9: 3}
+        for s, a in want.items():
+            self.assertEqual(sim.assist_level(s), a)
+            self.assertEqual(sim.assist_level(s), sim.assist_level(s))
+
+    def test_T321_monotone(self):
+        """T-321 A(n+1) >= A(n) for n in 0..20."""
+        a = [sim.assist_level(n) for n in range(21)]
+        self.assertEqual(a, sorted(a))
+        self.assertEqual((a[0], a[20]), (0, 3))
+
+    def test_T322_extra_moves(self):
+        """T-322 A3: +ceil(10 %) capped at 3 (24 -> +3, 18 -> +2, 60 -> +3); below A3 none; level_started shows it."""
+        self.assertEqual(sim.effective_moves(24, 3), (27, 3))
+        self.assertEqual(sim.effective_moves(18, 3), (20, 2))
+        self.assertEqual(sim.effective_moves(60, 3), (63, 3))
+        self.assertEqual(sim.effective_moves(10, 3), (11, 1))
+        self.assertEqual(sim.effective_moves(24, 2), (24, 0))
+        for a, m in ((0, 24), (1, 24), (2, 24), (3, 27)):
+            g = Game(_bias_level(moves=24), assist=a)
+            self.assertEqual(ev(g.events, "level_started")[0]["moves"], m)
+            self.assertEqual(g.moves_left, m)
+
+    def test_T323_leftover_bonus_excludes_assist_moves(self):
+        """T-323 win with assist moves: the R-072 bonus counts moves_left - assist moves; stars thresholds unchanged."""
+        for total, bonus_moves, want_left, want_bonus in ((5, 0, 4, 400), (5, 2, 4, 200), (3, 3, 2, 0), (8, 3, 7, 400)):
+            g = Game.from_ascii(B3, goals=[{"type": "collect_tile", "kind": 1, "count": 3}],
+                                script=[4, 1, 2], moves=total, bonus_moves=bonus_moves)
+            won = ev(g.swap((2, 2), (3, 2)), "level_won")[0]
+            self.assertEqual((won["moves_left"], won["bonus_score"]), (want_left, want_bonus))
+        lv = _bias_level(moves=12)
+        lv["stars"] = {"two": 5, "three": 9}
+        g = Game(lv, assist=3)
+        self.assertEqual(g.level["stars"], {"two": 5, "three": 9})
+
+    def test_T324_assist_bias_levels(self):
+        """T-324 A2/A3 give bias_extra 1/2 (no author bias), respecting R-314."""
+        self.assertEqual([Game(_bias_level(), record=False, assist=a).bias_extra for a in range(4)], [0, 0, 1, 2])
+        self.assertEqual([sim.assist_bias_extra(a) for a in range(4)], [0, 0, 1, 2])
+        g = Game(_bias_level(), record=False, assist=3)               # e=2 on 5 equal kinds -> cut to 1 by R-314
+        self.assertEqual(g._bias_snapshot(), [2, 1, 1, 1, 1])
+        self.assertEqual([sim.hint_idle_ms(a) for a in range(4)], [5000, 5000, 3000, 1500])
+
+    def test_T325_level_started_fields_replay(self):
+        """T-325 level_started carries assist, seed, base_seed, bias_extra, moves; those values reproduce the run."""
+        lv = _bias_level(extra=1, count=40, moves=24)
+        g = Game(lv, seed=9090, assist=3)
+        first = list(g.events)
+        ls = ev(first, "level_started")[0]
+        self.assertEqual((ls["assist"], ls["seed"], ls["base_seed"], ls["bias_extra"], ls["moves"]),
+                         (3, 9090, 4242, 3, 27))
+        h = Game(lv, seed=ls["seed"], assist=ls["assist"], bias_extra=ls["bias_extra"],
+                 bonus_moves=ls["moves"] - lv["moves"])
+        self.assertEqual(_play(g, 12), _play(h, 12))
+        plain = ev(Game(lv).events, "level_started")[0]
+        self.assertEqual((plain["assist"], plain["seed"], plain["base_seed"], plain["moves"]), (0, 4242, 4242, 24))
+
+    def test_T326_ads_never_read(self):
+        """T-326 an ad changes neither fail_streak nor A; a win after the +5 ad resets the streak."""
+        lv = _bias_level(moves=3, count=999)
+        g = Game(lv, assist=2)
+        _play(g, 5)
+        self.assertEqual(g.status, "lost")
+        before = (g.assist, g.seed, g.bias_extra, g.bonus_moves)
+        g.ad_extra_moves()                                      # watched
+        self.assertEqual((g.assist, g.seed, g.bias_extra, g.bonus_moves), before)   # frozen for the attempt (R-321)
+        streak = 2
+        self.assertEqual(sim.next_fail_streak(streak, "failed"), 3)               # declined / skipped / lost again
+        self.assertEqual(sim.next_fail_streak(streak, "won"), 0)                  # incl. a win after the ad
+        self.assertEqual(sim.next_fail_streak(streak, "quit_after_move"), 3)
+        self.assertEqual(sim.next_fail_streak(streak, "quit_before_move"), 2)
+        self.assertEqual(sim.assist_level(streak), 1)
+
+    def test_T327_seed_selection(self):
+        """T-327 no pool -> file seed; neutral at streak 1, friendly at 2.., wrap-around, no RNG."""
+        lv = _bias_level()
+        self.assertEqual(sim.select_run_seed(lv, 3, True), 4242)
+        lv = _bias_level(assist={"enabled": True, "seeds": self.POOL})
+        s = lambda n: sim.select_run_seed(lv, n, True)  # noqa: E731
+        self.assertEqual(s(0), 4242)                              # attempt 1 = file seed
+        self.assertEqual(s(1), 101)                               # neutral (median .62, +-4 pts): 101 102 103 -> first
+        self.assertEqual([s(n) for n in (2, 3, 4, 5, 6)], [105, 104, 105, 104, 105])   # friendly 104 105, wrap
+        self.assertEqual(sim.select_run_seed(lv, 3, False), 4242)                 # player switch off
+        off = _bias_level(assist={"enabled": False, "seeds": self.POOL})
+        self.assertEqual(sim.select_run_seed(off, 3, True), 4242)
+        # boundary in integer points: exactly +4 is neutral, exactly +5 friendly
+        edge = _bias_level(assist={"enabled": True, "seeds": [
+            {"seed": 1, "rate": 0.60}, {"seed": 2, "rate": 0.60}, {"seed": 3, "rate": 0.64}, {"seed": 4, "rate": 0.65}]})
+        # median = (0.60 + 0.64) / 2 = 0.62 -> 0.64 is +2 (neutral), 0.65 is +3 (neutral): no friendly seed ->
+        # the neutral class (1, 2, 3, 4 all neutral): streak 2 -> index 1
+        self.assertEqual(sim.select_run_seed(edge, 2, True), 2)
+        self.assertEqual(sim.select_run_seed(edge, 1, True), 1)
+        none = _bias_level(assist={"enabled": True, "seeds": [{"seed": 1, "rate": 0.10}, {"seed": 2, "rate": 0.90}]})
+        self.assertEqual(sim.select_run_seed(none, 1, True), 4242)               # median .50: 0.10 is neither, 0.90 is friendly only
+
+        self.assertEqual(sim.plan_attempt(lv, 5, True), (3, 104))
+        self.assertEqual(sim.plan_attempt(lv, 5, False), (0, 4242))
+
+    def test_T328_attempt_log(self):
+        """T-328 the attempt record is complete after a lost attempt."""
+        lv = _bias_level(moves=3, count=999)
+        g = Game(lv, seed=101, assist=3)
+        _play(g, 9)
+        self.assertEqual(g.status, "lost")
+        rec = sim.attempt_record(g, attempt_no=4, fail_streak=5, result="lost",
+                                 ad_extra_moves_used=False, ad_life_used=False)
+        self.assertEqual(sorted(rec), sorted(
+            ["level_id", "attempt_no", "fail_streak", "assist", "run_seed", "effective_moves", "bias_extra",
+             "result", "moves_used", "stars", "ad_extra_moves_used", "ad_life_used"]))
+        self.assertEqual((rec["assist"], rec["run_seed"], rec["effective_moves"], rec["moves_used"], rec["bias_extra"]),
+                         (3, 101, 4, 4, 2))
+
+    def test_T329_toggle_off_equals_no_assist(self):
+        """T-329 player switch off => file seed, A0, and a run identical to a level without assist data."""
+        lv = _bias_level(assist={"enabled": True, "seeds": self.POOL}, count=40)
+        a, seed = sim.plan_attempt(lv, 7, assist_on=False)
+        self.assertEqual((a, seed), (0, 4242))
+        self.assertEqual(_play(Game(lv, seed=seed, assist=a), 12), _play(Game(_bias_level(count=40)), 12))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

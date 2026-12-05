@@ -35,10 +35,10 @@ A region opens when the previous region's last city is complete (linear; no star
 | 6:30 | Round 5: **free Mountain Wind** at its tutorial (a staged dead board). |
 | 8:00 | Rounds 6–7 consolidate; the first Grapevine appears in round 7. |
 | 10:00 | Map: city 1 progress and fog; first Khinkali meter explanation (M3). |
-In M1 only the first two rows exist. Lives start mattering after round 3 (fails in rounds 1–3 are free for the tutorial grace; proposal, owner to confirm).
+In M1 only the first two rows exist. **Lives count from round 1** (owner Q35, 2026-12-04: no free fails). What protects a beginner instead: Sagarejo 1–3 carry a move buffer (26 / 20 / 22 moves, D-312), round 1 has `refill: safe`, a scripted hint and no assist, a loss can be rescued with the +5-moves ad, and the fail screen and the first 0-Khinkali screen show the ad and the 20-minute timer as equal choices (economy.md §4). The Khinkali meter is explained at the first fail, not at minute 10.
 
 ## 6. Monetisation
-Rewarded ads only; rules, caps and the dark-pattern list in `economy.md` §4.
+Rewarded ads only; rules, caps and the dark-pattern list in `economy.md` §5.
 
 ## 7. Scope per milestone
 M1 core + 10 Kakheti score levels · M2 specials, combos, boosters, the 3 launch obstacles, drop and boss goals · M3 Khinkali, saving, DDA assist · M4 map, 110 launch levels · M5 art, audio, ads (TECHNICAL_PLAN §7).

@@ -7,7 +7,6 @@ extends RefCounted
 ## The format versions this client implements (level-format.md S-23: v3 = obstacles.md content).
 const FORMAT_VERSIONS: Array[int] = [2, 3]
 const FORMAT_VERSION: int = 3
-const RESERVED_SPAWN_KEYS: Array[String] = ["goal_bias"]
 const INGREDIENT_CHARS := "ijk"
 const ITEM_MAX: int = 3
 const BLOCKER_GOALS: Array[String] = ["floor", "crate", "lock", "vine"]
@@ -51,6 +50,15 @@ var vine_cap: int = -1
 var has_ing_spawn: bool = false
 var ing_schedule: Array[Dictionary] = []
 var ing_max: int = -1
+## m2-specs.md R-325 level block `assist: {enabled, seeds: [{seed, rate}]}` (optional).
+## Absent = enabled with no seed pool (file seed on every attempt). Tutorial levels are never
+## assisted (assist_enabled is forced false; an explicit `enabled: true` there is an error).
+var has_assist_block: bool = false
+var assist_enabled: bool = true
+## [{"seed": int, "rate": float 0..1}] in file order.
+var assist_seeds: Array[Dictionary] = []
+## m2-specs.md R-310 `spawn.goal_bias.extra` (0 = off): the author's spawn-bias weight (S-38).
+var goal_bias_extra: int = 0
 var errors: PackedStringArray = PackedStringArray()
 
 
@@ -99,11 +107,6 @@ func _parse(d: Dictionary, rules: RulesConfig) -> void:
 			if ch in ["1", "2", "3", "4", "5", "6"] and not tile_pool.has(int(ch)):
 				errors.append("fixed tile %s not in tile_pool (S-03)" % ch)
 	var spawn: Dictionary = d.get("spawn", {})
-	for k in RESERVED_SPAWN_KEYS:
-		if spawn.has(k):
-			errors.append("spawn.%s is reserved (S-19)" % k)
-	if d.has("assist"):
-		errors.append("assist is reserved (S-19)")
 	for w in spawn.get("weights", []):
 		weights.append(int(w))
 	if not weights.is_empty():
@@ -129,6 +132,8 @@ func _parse(d: Dictionary, rules: RulesConfig) -> void:
 			has_tutorial_hint = true
 			tutorial_hint_from = _cell(tut["hint"]["from"])
 			tutorial_hint_to = _cell(tut["hint"]["to"])
+	_parse_assist(d)
+	_parse_goal_bias(spawn, rules)
 	var blk: Dictionary = d.get("blockers", {})
 	for row in blk.get("floor", []):
 		floor_grid.append(str(row))
@@ -165,6 +170,68 @@ func _parse(d: Dictionary, rules: RulesConfig) -> void:
 		errors.append("ingredients and vines present while features.blockers is false (S-20)")
 	_check_m2_content(rules)
 	_check_v3_content(rules)
+
+
+func is_tutorial() -> bool:
+	return tutorial_id != "" or band == "tutorial"
+
+
+## S-38 (level-format v4): extra 0..spawn_bias.extra_max; a non-zero extra needs a collect_tile goal
+## and is refused on tutorial / breather levels.
+func _parse_goal_bias(spawn: Dictionary, rules: RulesConfig) -> void:
+	if not spawn.has("goal_bias"):
+		return
+	var gb: Variant = spawn["goal_bias"]
+	if typeof(gb) != TYPE_DICTIONARY:
+		errors.append("spawn.goal_bias must be an object (S-38)")
+		return
+	var ex: Variant = (gb as Dictionary).get("extra", 0)
+	if typeof(ex) != TYPE_INT and typeof(ex) != TYPE_FLOAT:
+		errors.append("spawn.goal_bias.extra must be a number (S-38)")
+		return
+	goal_bias_extra = int(ex)
+	if goal_bias_extra < 0 or goal_bias_extra > rules.spawn_bias_extra_max:
+		errors.append("spawn.goal_bias.extra must be 0..%d (S-38)" % rules.spawn_bias_extra_max)
+	if goal_bias_extra != 0:
+		var has_collect := false
+		for g in goals:
+			if g["type"] == "collect_tile":
+				has_collect = true
+		if not has_collect:
+			errors.append("spawn.goal_bias needs a collect_tile goal (S-38)")
+		if band == "tutorial" or band == "breather" or tutorial_id != "":
+			errors.append("spawn.goal_bias is not allowed on tutorial / breather levels (S-38)")
+
+
+func _parse_assist(d: Dictionary) -> void:
+	if not d.has("assist"):
+		assist_enabled = not is_tutorial()
+		return
+	has_assist_block = true
+	if typeof(d["assist"]) != TYPE_DICTIONARY:
+		errors.append("assist must be an object (R-325)")
+		assist_enabled = false
+		return
+	var a: Dictionary = d["assist"]
+	var en: Variant = a.get("enabled", true)
+	if typeof(en) != TYPE_BOOL:
+		errors.append("assist.enabled must be true or false (R-325)")
+		en = false
+	if is_tutorial() and en == true and a.has("enabled"):
+		errors.append("assist.enabled must be false on tutorial levels (R-325)")
+	assist_enabled = en == true and not is_tutorial()
+	var seeds: Variant = a.get("seeds", [])
+	if typeof(seeds) != TYPE_ARRAY:
+		errors.append("assist.seeds must be a list (R-325)")
+		return
+	for e in seeds:
+		if typeof(e) != TYPE_DICTIONARY or not (e as Dictionary).has("seed") or not (e as Dictionary).has("rate"):
+			errors.append("assist.seeds entries need seed and rate (R-325)")
+			continue
+		var rate := float(e["rate"])
+		if rate < 0.0 or rate > 1.0:
+			errors.append("assist.seeds rate %s outside 0..1 (R-325)" % str(e["rate"]))
+		assist_seeds.append({"seed": int(e["seed"]), "rate": rate})
 
 
 ## The M2 fields the client relies on (level-format.md S-04..S-06); the designer's validator

@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "_comment": "No currency, no coins, no IAP (owner Q20/Q23). Mirror of docs/design/economy.csv; the client reads this file. Reasons: docs/design/decisions.md.",
+  "_comment": "No currency, no coins, no IAP (owner Q20/Q23). Mirror of docs/design/economy.csv; the client reads this file. Reasons: docs/design/decisions.md (D-310..D-317). M3 (2026-12-05): no free fails (Q35), +1 Khinkali ad capped 5 a day (Q36).",
   "lives": {
     "max": 3,
     "regen_minutes": 20,
@@ -8,17 +8,23 @@
     "quit_before_first_move_is_free": true,
     "quit_after_first_move_is_fail": true,
     "win_costs": 0,
-    "timer_runs_while_closed": true
+    "timer_runs_while_closed": true,
+    "free_fails_rounds": 0,
+    "charge_max_per_attempt": 1,
+    "lost_again_after_extra_moves_ad_is_fail": true,
+    "mid_level_kill_is_fail": false
   },
   "ads": {
     "extra_moves": {
       "moves": 5,
-      "per_round": 1
+      "per_round": 1,
+      "scope": "attempt"
     },
     "free_life": {
       "lives": 1,
       "only_when_below_max": true,
-      "daily_cap": null
+      "daily_cap": 5,
+      "daily_cap_period": "local_calendar_day"
     },
     "first_offer_round": 1
   },
@@ -47,5 +53,9 @@
         "once": "per_region"
       }
     }
+  },
+  "assist": {
+    "reads_ads": false,
+    "ads_read_assist": false
   }
 }

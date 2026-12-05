@@ -28,7 +28,7 @@
     3,
     4
   ],
-  "moves": 21,
+  "moves": 26,
   "goals": [
     {
       "type": "score",
@@ -36,8 +36,8 @@
     }
   ],
   "stars": {
-    "two": 4640,
-    "three": 5340
+    "two": 5030,
+    "three": 5660
   },
   "tutorial": {
     "id": "ftue_swap",
@@ -55,11 +55,14 @@
   "design": {
     "target_pass_rate": 0.95,
     "bot_pass_rate": {
-      "random": 0.79,
-      "casual": 0.95,
+      "random": 0.97,
+      "casual": 1.0,
       "mixed": 1.0,
       "greedy": 1.0
     },
-    "notes": "rules 0.3, retuned for specials ON (M2, wave 1). Bot sweep 100 seeds: casual 0.95 (pass@seed 0.89), casual avg moves left 8.0; specials OFF (M1 build): random 0.55 casual 0.77 mixed 1.00 greedy 1.00. Stars = casual-on winning-score median / 85th percentile. Was moves 25, seed 1001, stars 4500/5000 (specials-off tuning)."
+    "notes": "FTUE buffer (Q35, D-312): moves 21 -> 26, stars re-derived (casual win-score median / p85, 200 seeds). Specials ON, 200 trials: random 0.97 casual 1.00 mixed 1.00; greedy not re-run (mixed is 1.00). Was moves 21, stars 4640/5340, random 0.78 casual 0.96. Above the casual column of the tutorial band on purpose: no free fails, a new player must not lose a Khinkali here. Earlier history: rules 0.3, retuned for specials ON (M2, wave 1). Bot sweep 100 seeds: casual 0.95 (pass@seed 0.89), casual avg moves left 8.0; specials OFF (M1 build): random 0.55 casual 0.77 mixed 1.00 greedy 1.00. Stars = casual-on winning-score median / 85th percentile. Was moves 25, seed 1001, stars 4500/5000 (specials-off tuning)."
+  },
+  "assist": {
+    "enabled": false
   }
 }

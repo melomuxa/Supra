@@ -3,12 +3,15 @@ extends GutTest
 ## covers: R-013, R-020..R-023, R-021b and every M1 event of §14 (golden replays);
 ## M2: specials, combos, Falcon targeting, boosters, blocker primitives and obstacles.md
 ## (Qvevri, ingredients, Grapevine) in golden_replays_m2.
+## M3: spawn bias + the assist plan (m2-specs §2/§3) in golden_replays_m3: real levels at a fail
+## streak started with AssistPolicy.plan (checked against the reference's plan), crafted bias boards.
 
 const H := preload("res://tests/unit/m3_helper.gd")
 ## The reference boards live in the designer's doc, read in place (repo checkout).
 const LEVEL_FORMAT_DOC := "res://../docs/design/level-format.md"
 const GOLDEN := "res://tests/fixtures/golden_replays.json"
 const GOLDEN_M2 := "res://tests/fixtures/golden_replays_m2.json"
+const GOLDEN_M3 := "res://tests/fixtures/golden_replays_m3.json"
 
 
 ## {level_id: {"seed": int, "rows": Array[String]}} parsed from "Reference initial boards".
@@ -100,16 +103,27 @@ func test_golden_replays_match_python_reference() -> void:
 	gut.p("golden replays: %d events compared" % n_events)
 
 
-## Replays one fixture entry; returns the number of events compared.
-func _replay(rp: Dictionary, r: RulesConfig) -> int:
+## Replays one fixture entry; returns the number of events compared. `plan` = the M3 attempt plan
+## (golden m3); null = the fixture's level_dict / level file decides (m2: no plan).
+func _replay(rp: Dictionary, r: RulesConfig, plan: Variant = null) -> int:
 	var lv: LevelData
 	if rp.has("level_dict"):
 		lv = LevelData.from_dict(rp["level_dict"], r)
 	else:
 		lv = DataLoader.load_level("res://" + str(rp["level"]), r)
 	assert_true(lv.is_valid(), "%s: %s" % [lv.id, str(lv.errors)])
+	if rp.has("streak"):
+		# the meta layer's plan for this fail streak must be the reference's plan
+		var p := AssistPolicy.plan(lv, int(rp["streak"]), true, r)
+		var want: Dictionary = rp["plan"]
+		for key in ["assist", "run_seed", "bias_extra", "assist_moves", "moves"]:
+			assert_eq(p[key], int(want[key]), "%s streak %d: plan.%s" % [lv.id, int(rp["streak"]), key])
+		plan = p
+	elif plan == null and rp.has("plan"):
+		plan = rp["plan"]
 	var g := Match3Game.new(r)
-	var diff: String = H.subset_diff(rp["level_started"], H.normalise(g.start(lv)))
+	var started: Array[Dictionary] = g.start(lv, -1, plan if plan != null else {})
+	var diff: String = H.subset_diff(rp["level_started"], H.normalise(started))
 	assert_eq(diff, "", "%s level_started" % lv.id)
 	var n := 0
 	var t := 0
@@ -157,6 +171,24 @@ func test_golden_replays_m2_specials_boosters_blockers() -> void:
 	for rp in replays:
 		n_events += _replay(rp, r)
 	gut.p("golden M2 replays: %d events compared" % n_events)
+
+
+func test_golden_replays_m3_spawn_bias_and_assist() -> void:
+	var golden: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GOLDEN_M3))
+	assert_eq(golden.get("rules_version"), H.rules().rules_version, "regenerate fixtures after a rules change")
+	var f: Dictionary = golden["features"]
+	var r := H.rules().with_features(f["specials"], f["boosters"], f["blockers"])
+	var replays: Array = golden["replays"]
+	assert_true(replays.size() >= 12, "real levels at fail streaks + crafted bias boards")
+	var n_events := 0
+	var assisted := 0
+	for rp in replays:
+		var ls: Dictionary = rp["level_started"][0]
+		if int(ls["bias_extra"]) > 0 or int(ls["assist"]) > 0:
+			assisted += 1
+		n_events += _replay(rp, r)
+	assert_true(assisted >= 10, "the fixture exercises bias and assist")
+	gut.p("golden M3 replays: %d events compared" % n_events)
 
 
 func test_comparator_detects_differences() -> void:

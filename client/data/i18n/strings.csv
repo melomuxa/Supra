@@ -1,6 +1,6 @@
 key,ka,en,notes
-title,სუფრა,Supra,Game title — owner's choice (Q31, 2026-12-03). Store-name uniqueness UNVERIFIED.
-ui.app_name,სუფრა,Supra (game title),Owner's choice (Q31, 2026-12-03). Never auto-uppercase.
+title,სუფრა,Supra,"Game title — owner's choice (Q31, 2026-12-03). Store-name uniqueness UNVERIFIED."
+ui.app_name,სუფრა,Supra (game title),"Owner's choice (Q31, 2026-12-03). Never auto-uppercase."
 ui.loading,იტვირთება…,Loading…,Single ellipsis character U+2026.
 ui.welcome,"მობრძანდი, სტუმარო! სუფრა გაშლილია.","Welcome, guest! The table is set.",First launch. Informal შენ throughout.
 ui.play,თამაში,Play,Button.
@@ -15,7 +15,12 @@ ui.settings.sound,ხმოვანი ეფექტები,Sound effects,T
 ui.settings.music,მუსიკა,Music,Toggle.
 ui.settings.haptics,ვიბრაცია,Haptics,Toggle. Plain 'vibration' is what Georgian phones use. needs native proofread.
 ui.settings.reduce_motion,ანიმაციის შემცირება,Reduce motion,Accessibility toggle. Alt: მოძრაობის შემცირება. needs native proofread.
-ui.settings.text_size,ტექსტის ზომა,Text size,Accessibility (if UX keeps it).
+ui.settings.text_size,ტექსტის ზომა,Text size,Accessibility. Optional row in M3 (UX m3-screens §4).
+ui.settings.text_size.normal,ჩვეულებრივი,Normal,M3. Segment option. needs native proofread.
+ui.settings.text_size.large,დიდი,Large,M3. Segment option. needs native proofread.
+ui.settings.text_size.xlarge,ძალიან დიდი,Extra large,M3. Segment option. needs native proofread.
+ui.settings.assist,მცირე დახმარება,A little help,"M3 assist switch (Q41), default ON; UX option O1 'Helping hand' in idiomatic ka. Same reading on and off; no difficulty/easy words (R-329). Alt label: მეგობრული ხელი ('a friendly hand'). needs native proofread."
+ui.settings.assist.desc,"თამაში ზოგჯერ შეიძლება ოდნავ დაგეხმაროს. გამორთე, თუ გინდა, რომ ყველა დონე ზუსტად ისე ითამაშო, როგორც შეიქმნა.","The game may sometimes help you a little. Turn it off if you want to play every level exactly as it was made.","M3. Takes effect from the next attempt (no dialog). Alt: 'დონეები შეიძლება ოდნავ მოერგოს შენს თამაშს. გამორთულზე ყველა დონე ყველასთვის ერთნაირია.' (UX O2 meaning). needs native proofread."
 ui.hud.score,ქულა,Score,HUD label.
 ui.hud.moves,სვლები,Moves,HUD label above the counter.
 ui.hud.target,მიზანი,Target,HUD label above the target score.
@@ -39,14 +44,17 @@ ui.fail.title,სვლები ამოიწურა,Out of moves,
 ui.fail.encourage,ცოტა დაგაკლდა! კიდევ სცადე.,So close! Try again.,
 ui.fail.points_short,მიზნამდე დაგაკლდა {n} ქულა,{n} points short of the target,needs native proofread.
 ui.fail.goals_left,დარჩა შესაგროვებელი:,Still to collect:,Followed by goal icons + numbers.
-ui.fail.khinkali_lost,ამჯერად 1 ოქროს ხინკალი დაკარგე.,You lost 1 Golden Khinkali this time.,"M3. Plain cost, no guilt. needs native proofread."
+ui.fail.khinkali_lost,1 ოქროს ხინკალი დაიხარჯა.,1 Golden Khinkali was used.,"M3. S11 state B line + toast after a costly quit. Plain cost, no guilt: 'was used' (დაიხარჯა) instead of the earlier 'you lost' (დაკარგე), which blamed the player. needs native proofread."
+ui.fail.first,ეს ყველას ემართება ხოლმე.,It happens to everyone.,"M3. First-ever fail, one reassuring line under the Khinkali line. No 'easy' wording. needs native proofread."
+ui.fail.extra_moves_offer,"გინდა კიდევ 5 სვლა, რომ დონე დაასრულო?",Want 5 more moves to finish this level?,"M3. S11 state A, what the ad gives. needs native proofread."
 ui.retry,კიდევ სცადე,Try again,Button.
 ui.to_map,რუკაზე დაბრუნება,Back to map,Button.
 ui.paused,პაუზა,Paused,
 ui.resume,გაგრძელება,Resume,Same ka as ui.continue (intended).
 ui.quit_level,დონის დატოვება,Leave level,Confirm button (never just 'OK').
-ui.pause.quit_free,ჯერ არცერთი სვლა არ გაგიკეთებია — შეგიძლია უფასოდ გახვიდე.,"You haven't moved yet, so leaving is free.",Owner Q14b. needs native proofread.
-ui.pause.quit_costs,"თუ ახლა გახვალ, ეს წაგებად ჩაითვლება და 1 ოქროს ხინკალს დაკარგავ.",Leaving now counts as a loss and costs 1 Golden Khinkali.,Owner Q14b. needs native proofread.
+ui.pause.quit_free,"ჯერ სვლა არ გაგიკეთებია — თუ ახლა გახვალ, ოქროს ხინკალი არ დაიხარჯება.","You haven't made a move yet, so leaving now uses no Golden Khinkali.","Owner Q14b. Rewritten M3: dropped უფასოდ ('for free', price vocabulary the UX spec bans) and არცერთი (normative spelling is არც ერთი). needs native proofread."
+ui.pause.quit_costs,"თუ ახლა გახვალ, დონე წაგებულად ჩაითვლება და 1 ოქროს ხინკალი დაიხარჯება.",Leaving now counts as a loss and uses 1 Golden Khinkali.,"Owner Q14b. Also the body of the quit confirm (S27). M3: aligned with ui.fail.khinkali_lost (დაიხარჯება 'will be used', not დაკარგავ 'you will lose'). needs native proofread."
+ui.quit.confirm_title,დატოვებ დონეს?,Leave the level?,"M3. S27 confirm title; buttons are ui.quit_level and ui.resume. needs native proofread."
 ui.board.shuffling,შესაძლო სვლა აღარ ჩანს — სუფრას ხელახლა ვშლით!,No moves possible. We're setting the table again!,No-moves auto-shuffle. Avoids 'სვლა აღარ დარჩა' (would read as out-of-moves). needs native proofread.
 ui.hint,მინიშნება,Hint,Label.
 ui.hint.idle,"აი, ერთი კარგი სვლა!",Here's a good move!,Shown with the idle hint highlight.
@@ -59,6 +67,20 @@ ui.khinkali.full,ყველა ოქროს ხინკალი შენ
 ui.khinkali.next_in,შემდეგი ხინკალი: {time},Next khinkali in {time},M3. {time} = mm:ss; colon so no suffix on the placeholder.
 ui.khinkali.empty.title,ოქროს ხინკალი აღარ დაგრჩა,No Golden Khinkali left,M3.
 ui.khinkali.empty.body,ცოტა დაისვენე — ახალი ხინკალი მალე მოიხარშება.,Rest a moment — a fresh khinkali is boiling.,M3. Playful: khinkali are boiled. needs native proofread.
+ui.khinkali.new,ახალი ოქროს ხინკალი მოიხარშა!,A new Golden Khinkali is ready!,"M3. Toast / S12 title when the countdown reaches 0. Literally 'is boiled', pairs with ui.khinkali.empty.body. needs native proofread."
+ui.khinkali.count_label,"ოქროს ხინკალი: {n}, მაქსიმუმ {max}","Golden Khinkali: {n}, at most {max}","M3. Screen-reader label only. Avoids '{n}/{max}' (read aloud as 'slash') and suffixes on placeholders. needs native proofread."
+ui.ad.label,რეკლამა,Ad,"M3. Badge inside every ad button. needs native proofread."
+ui.ad.watch_khinkali,უყურე რეკლამას: +1 ოქროს ხინკალი,Watch an ad: +1 Golden Khinkali,"M3. S12 primary button. Alt: ნახე რეკლამა. needs native proofread."
+ui.ad.watch_moves,უყურე რეკლამას: +5 სვლა,Watch an ad: +5 moves,"M3. S11 state A primary button. Singular after a number. needs native proofread."
+ui.ad.no_thanks,"არა, გმადლობ","No, thanks","M3. Neutral decline. Informal გმადლობ to match შენ; გმადლობთ is the polite form if the owner prefers. needs native proofread."
+ui.ad.left_today,დღეს კიდევ დარჩა: {n},Left for today: {n},"M3. S12 caption under the ad button ({n} = ad Khinkali left today). Colon so no suffix on {n}. needs native proofread."
+ui.ad.daily_done,დღევანდელი დამატებითი ხინკალი უკვე მიიღე. ხვალ ისევ შეძლებ.,You've had today's extra khinkali. You can get more tomorrow.,"M3. S12 at the daily cap (5/5). No guilt, no pressure. needs native proofread."
+ui.ad.failed,რეკლამა ახლა ვერ ჩაიტვირთა. ცოტა ხანში ისევ სცადე.,The ad couldn't load right now. Try again in a moment.,"M3. S11 A and S12 inline line. needs native proofread."
+ui.ad.not_finished,"რეკლამა ბოლომდე არ დასრულდა, ამიტომ ჯილდო არ დაემატა.","The ad didn't play to the end, so no reward was added.","M3. Neutral subject (the ad), not 'you didn't watch'. needs native proofread."
+ui.ad.khinkali_added,+1 ოქროს ხინკალი,+1 Golden Khinkali,M3. S12 success toast. needs native proofread.
+ui.ad.moves_added,+5 სვლა,+5 moves,M3. S07 success toast. Singular after a number. needs native proofread.
+ui.resume.toast,გრძელდება დონე {n},Level {n} continues,"M3. Cold-start resume toast; same pattern as ui.level (დონე {n}), no suffix on {n}. needs native proofread."
+ui.error.save_retry,შენახვა ვერ მოხერხდა. ცოტა ხანში ისევ ვცდით.,Couldn't save. We'll try again shortly.,"M3. Toast; the client retries on its own. needs native proofread."
 ui.map,რუკა,Map,
 ui.map.locked,ჩაკეტილია,Locked,
 ui.map.coming_soon,საქართველოს ახალი კუთხეები მალე დაემატება!,More regions of Georgia are coming soon!,Region = კუთხე.
@@ -85,8 +107,8 @@ booster.chokha_whip,მათრახი,Chokha Whip,Optional longer flavour na
 booster.chokha_whip.desc,ერთ არჩეულ ფიგურას აქრობს. სვლა არ იხარჯება.,Removes one piece you choose. Costs no move.,needs native proofread.
 booster.mountain_wind,მთის ქარი,Mountain Wind,
 booster.mountain_wind.desc,დაფას ურევს. სვლა არ იხარჯება.,Shuffles the board. Costs no move.,
-ui.booster.pick_target,"შეეხე ფიგურას, რომელიც უნდა გაქრეს.",Tap the piece you want to remove.,"Chokha Whip target-mode banner (UX S07/F07). UNVERIFIED: added by game-developer, needs cultural-lead copy and native proofread."
-ui.booster.none_left,ეს დამხმარე აღარ გაქვს.,You have none of this helper left.,"Tap on an empty booster slot (UX F07). UNVERIFIED: added by game-developer, needs cultural-lead copy and native proofread."
+ui.booster.pick_target,"შეეხე ფიგურას, რომელიც უნდა გაქრეს.",Tap the piece you want to remove.,"Chokha Whip target-mode banner (UX S07/F07). Developer copy reviewed by cultural-lead M3: kept. needs native proofread."
+ui.booster.none_left,ეს აღარ დაგრჩა.,You have none of these left.,"Tap on an empty booster slot (UX F07). Cultural-lead M3: dropped დამხმარე ('helper') so boosters do not share a word with the assist switch (მცირე დახმარება); the slot icon names the booster. needs native proofread."
 obstacle.grapevine,ვაზი,Grapevine,"Kakheti. Art: no wine, no cross-shaped vine."
 obstacle.clay_qvevri,თიხის ქვევრი,Clay Qvevri,"Kartli. Empty clay jar; breaks into shards, no liquid."
 obstacle.river_cobblestone,რიყის ქვა,River Cobblestone,Mtskheta-Mtianeti.

@@ -1,6 +1,6 @@
 # M2 wave 2 specs — boss orders, goal-aware spawn bias, DDA assist, Chili Pepper and Sea Wave
 
-Status: **SPEC ONLY** (v0.4 draft, 2026-12-04). Nothing here is implemented: `sim.py`, `validator`, `test_rules.py`, `rules.json`, level files and the client are untouched. Owner: `game-designer`. Extends [`match-rules.md`](match-rules.md) (`R-0xx`/`R-1xx`), [`obstacles.md`](obstacles.md) (`R-2xx`) and [`level-format.md`](level-format.md) v3. This file owns **`R-3xx`** (§1 R-300.., §2 R-310.., §3 R-320.., §4 Chili R-330.., Sea Wave R-340..) and **`T-3xx`**. The obstacle ids `R-26x`/`R-27x` that `obstacles.md` reserved are superseded by R-33x/R-34x here, so the families do not collide with `R-2xx`.
+Status: **§2 spawn bias and §3 assist are implemented in the Python reference** (M3 wave A, 2026-12-05: `sim.py`, `validate_levels.py` S-38/S-39, `bot.py`, tests T-310..T-316 and T-320..T-329 in `test_rules.py`, `rules.json` blocks, level format v4). §1 boss, §4 Chili and Sea Wave remain **SPEC ONLY**. Owner: `game-designer`. Extends [`match-rules.md`](match-rules.md) (`R-0xx`/`R-1xx`), [`obstacles.md`](obstacles.md) (`R-2xx`) and [`level-format.md`](level-format.md) v3. This file owns **`R-3xx`** (§1 R-300.., §2 R-310.., §3 R-320.., §4 Chili R-330.., Sea Wave R-340..) and **`T-3xx`**. The obstacle ids `R-26x`/`R-27x` that `obstacles.md` reserved are superseded by R-33x/R-34x here, so the families do not collide with `R-2xx`.
 
 Conventions: every number is a key in the **proposed `rules.json` block** at the end of each section (merge into `client/data/rules.json` when implemented); player text is string keys only (cultural-lead writes the Georgian); cultural items marked UNVERIFIED until the accuracy check. A feature is **gated by level content** (a level without the new fields behaves exactly as today).
 
@@ -210,6 +210,15 @@ Rejected options: free boosters on streaks (boosters are earned-only, D-110), lo
 | T-329 | assist toggle off ⇒ file seed, A0, identical to the no-assist run |
 
 ---
+
+### 3.4 Reference-implementation notes (M3, binding for ports)
+
+- **R-315 / R-324:** `level_started.bias_extra` is `min(extra_max, author + assist_extra)`; the R-314 lift cap is applied **per refill** from the live need snapshot and is not part of the field. A replay is `(level, run seed, assist, commands)`; `bias_extra` and `moves` in `level_started` are redundant checks, and the reference accepts them as overrides for tests (`Game(..., bias_extra=, bonus_moves=)`).
+- **R-314 base:** the lift is computed over the **whole pool** (`Σ w` of every pool kind), also under `refill: "safe"`; the safe filter only restricts the candidate list of the draw.
+- **R-320 fail:** a *fail* ends an attempt that did not win and was not quit before the first move: the fail screen is left without taking the +5 offer, **or the round is lost again after the +5 ad** (the ad is a second chance, not insurance), or the player quits after the first move. At most one fail (one Khinkali, one streak step) per attempt. `sim.next_fail_streak(streak, outcome)`.
+- **R-325 exact:** `streak 0` or assist off or `assist.enabled: false` or no pool → file seed. Otherwise eligible = pool seeds of the class of `A(streak)` (A0 neutral, A1..A3 friendly), compared in integer units `round(rate · 10000)`; neutral = `|r − median| ≤ 4 pts`, friendly = `r − median ≥ 5 pts`; median = the middle value, or the mean of the two middle values for an even count (compare against `2·median` to stay integral); result `eligible[(streak − 1) mod len]`. **Empty class:** if the friendly class is empty (easy levels saturate near 100 %, so no seed can be +5 points better) A1..A3 use the neutral class (never a harder seed than A0 — otherwise A1 would fall back to a possibly harder file seed and break R-326); if that is empty too → file seed. Because A0 covers streaks 0 and 1 only, the neutral class is read at streak 1 only (its first entry).
+- **R-322:** `effective_moves = moves + min(extra_moves_cap, ceil(moves · pct / 100))` at A3, integer maths `(moves · pct + 99) // 100`. The R-072 bonus is `max(0, moves_left − assist_moves)`.
+- **R-326 tooling:** `bot.py assist-check`; the casual bot cannot see the hint, so the hint constants are not measured.
 
 ## 4. Chili Pepper Barrier (Samegrelo) and Sea Wave (Adjara) — for OWNER REVIEW (Q24)
 

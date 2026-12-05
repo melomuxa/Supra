@@ -1,6 +1,8 @@
 # Screen inventory — v1 (M1 update)
 
-**v1 changelog (2026-12-03):** Georgian only (S02 removed); no currency, shop or purchases (S18-S20 removed; S16/S17 wardrobe removed; S21/S22 account and cloud save parked); S14 is now the Album (M4); lives are 3 Golden Khinkali (S12, M3); new S29 extra-moves ad offer; S07 board is 8 × 9 with score/target instead of stars; S11 has no paid continue; boosters are Chokha Whip and Mountain Wind. Phase tags P1-P4 are superseded by M1-M5 (see `flows.md` changelog). Where a section below disagrees, its **v1 override** wins. Added M1 screen: **Dev level list** (developer-only list of test levels).
+2026-12-05: S04/S11/S12/S13 stale lists replaced by pointers to m3-screens.md
+
+**v1 changelog (2026-12-03):** Georgian only (S02 removed); no currency, shop or purchases (S18-S20 removed; S16/S17 wardrobe removed; S21/S22 account and cloud save parked); S14 is now the Album (M4); lives are 3 Golden Khinkali (S12, M3); new S29 extra-moves ad offer; S07 board is 8 × 9 with score/target instead of stars; S11 has no paid continue; boosters are Chokha Whip and Mountain Wind. Phase tags P1-P4 are superseded by M1-M5 (see `flows.md` changelog). Where a section below disagrees, its **v1 override** wins. **M3 (2026-12-05): `m3-screens.md` is the single delta for S04 top bar, S08, S09, S11, S12, S13 and S29; it wins over everything below for those screens.** Added M1 screen: **Dev level list** (developer-only list of test levels).
 
 Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit.md` / `tokens.json` (measurements). All visible text is a placeholder key `[ui.*]`; final copy and ka/en strings come from `cultural-lead`. Reference frame 390×844 pt; also checked at 360×740 and 768×1024 (see `ui-kit.md`).
 
@@ -48,7 +50,7 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 | S26 | Reward reveal | P2 / P3 | Sheet |
 | S27 | Generic confirm dialog | P1 | Dialog |
 | S28 | Region gate sheet | M4 | Bottom sheet |
-| S29 | Extra moves offer (rewarded ad, once per round) | M5 (prototype fakes it) | Popup |
+| S29 | Extra moves offer (rewarded ad, once per round) | M3 UX / M5 real ads | State A of S11 (`m3-screens.md` §2), not a separate popup |
 | DEV | Dev level list | **M1** | Full screen |
 
 ---
@@ -96,14 +98,14 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 
 ## S04 Region map (journey) — P1
 
-**Purpose**: show progress, choose the next level, reach Collection, Shop and Settings.
+**Purpose**: show progress, choose the next level, reach Album and Settings.
 **Elements**
-- Top bar (52 pt): lives pill (heart + `3/5` + next-life `mm:ss`, P2; hidden in P1), coins pill (tap opens Shop, P3), gear → S13.
+- Top bar (52 pt): Golden Khinkali bar with `mm:ss` countdown and gear → S13. Placement and states: `m3-screens.md` §1. No currency pill.
 - Scrolling vertical path, start at the bottom. Region header bands (name key + small ornament slot). Level nodes: number inside, stars below (shape + count), states locked / unlocked / current / completed (each differs by icon or shape, not colour alone: padlock icon, filled disc, ringed double-size disc, check mark).
 - Region gate node at each region end (progress text + bar) → S28.
 - "Coming soon" band after the last built region (`[ui.map.coming_soon]`).
 - "Jump to current level" button (48 pt, bottom right, above the tab bar) when the current node is off-screen.
-- Tab bar (64 pt + inset): Map · Collection · Shop, with numeric badges.
+- Tab bar (64 pt + inset): Map · Album, with numeric badges.
 **Entry**: launch, win/fail exits, tab bar. **Exit**: node → S06 (or S12 if 0 lives); gate → S28; tabs; gear → S13.
 **States**
 - Default: map centred on the current node.
@@ -133,7 +135,7 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 ## S06 Level start popup — P1
 
 **Purpose**: show what the level asks and start it.
-**Elements**: Close X (top right, 44 pt); title `[ui.level] N`; goal list (each goal = shape icon + number + short key; up to 4); moves count (`[ui.moves]` + numeral); (P3) pre-level booster row with check toggles; **Play** (primary, 56 pt, bottom); (P2) lives pill reminder.
+**Elements**: Close X (top right, 44 pt); title `[ui.level] N`; goal list (each goal = shape icon + number + short key; up to 4); moves count (`[ui.moves]` + numeral); (no pre-level boosters, no purchases) **Play** (primary, 56 pt, bottom); (P2) lives pill reminder.
 **Entry**: tap node, **Next level** on S10. **Exit**: Play → S07; Close / Back → S04.
 **States**
 - Default.
@@ -151,7 +153,7 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 **Layout** (reference 390×844, details in `ui-kit.md`):
 - Top bar (64 pt, read-only): level label `ui.level` (left), **moves counter** (centre, 32 pt numerals), **score/target** (right, `ui.hud.score` over `score/target`, no wrap). No stars. (M1)
 - Goal strip (72 pt, M2): up to 4 goal chips = shape icon (32) + remaining count; a completed goal swaps its number for a check icon.
-- Board: up to **8 columns × 9 rows** (owner cap), 8 pt side margins; tile pitch ≈ 43.5 pt at 390 wide and ≈ 41 pt at 360 wide, **below the 44 pt target**: accepted because a swipe needs only the tile to be grabbed, tap-tap is the alternative, and tiles touch with no gaps. Boards with fewer columns use a larger pitch. Check: 9 rows × 41 = 369 pt tall fits between HUD and bottom bar at 360×740 (≈ 380 pt free). Centred, centred in the space between the goal strip and the bottom bar. Extra vertical space on tall phones is scenery, not extra UI.
+- Board: up to **8 columns × 9 rows** (owner cap), 12 pt side margins; tile pitch ≈ 44.8 pt at 390 wide (12 pt margins + 4 pt padding) and ≈ 41 pt at 360 wide, **below the 44 pt target**: accepted because a swipe needs only the tile to be grabbed, tap-tap is the alternative, and tiles touch with no gaps. Boards with fewer columns use a larger pitch. Check: 9 rows × 41 = 369 pt tall fits between HUD and bottom bar at 360×740 (≈ 380 pt free). Centred, centred in the space between the goal strip and the bottom bar. Extra vertical space on tall phones is scenery, not extra UI.
 - Bottom bar (96 pt + inset, thumb zone): **Pause** (48 pt, left) and **two booster slots**: Chokha Whip and Mountain Wind (64 pt each, count badge, M2). A slot with 0 is disabled (dashed, count 0), never a "+".
 **Entry**: S06 Play, Try again, tutorial. **Exit**: win → S10; fail → S11; Pause → S08; (P2) system interruption → S08.
 **States**
@@ -172,24 +174,21 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 
 ## S08 Pause menu — P1
 
-> **v1 override:** buttons Resume, Settings, Leave level (`ui.quit_level`). Caption under them: `ui.pause.quit_free` before the first move, `ui.pause.quit_costs` after it (M3). Restart is removed.
+> **M3: full spec in `m3-screens.md` §2** (popup order, Khinkali bar, captions, costly-quit confirm). The old element list (Restart, Quit to map) is removed.
 
 **Purpose**: stop, adjust, or leave.
-**Elements**: Close X (= Resume); title `[ui.paused]`; **Resume** (primary); **Restart**; **Settings** (opens S13, Back returns here); **Quit to map**. Under Restart/Quit, a one-line cost note (P2): `[ui.pause.costs_life]`.
-**Entry**: Pause button, Back, app returned from background. **Exit**: Resume → S07; Restart / Quit → S27 confirm → S07 / S04.
+**Elements**: see `m3-screens.md` §2. Close X = Resume · title `[ui.paused]` · Khinkali bar (full) · **Resume** (primary) · **Settings** (→ S13, Back returns here) · **Leave level** (`[ui.quit_level]`) with caption `[ui.pause.quit_free]` before the first move or `[ui.pause.quit_costs]` after it. No Restart.
+**Entry**: Pause button, Back, app returned from background. **Exit**: Resume → S07; Leave → S04 (after the S27 confirm when the quit costs a Khinkali).
 **States**: Default · Loading/Empty/Offline n/a · Error n/a · First-time: none · Large text: buttons stack and the popup scrolls.
 
 ## S09 Resume interrupted level — P2
 
-**Purpose**: recover a level after the app was killed.
-**Elements**: `[ui.resume.title]`, level number, **Resume** (primary), **Leave level** (secondary, states the life cost). Close X = Leave level.
-**Entry**: launch with an unfinished level in the save. **Exit**: Resume → S07 at the saved board; Leave → S04.
-**States**: Default · Error: saved board fails validation → dialog `[ui.resume.corrupt]` and the level is dropped without a life penalty · others n/a.
+> **M3: REPLACED by `m3-screens.md` §5.** No dialog: the board opens directly with a one-line toast `[ui.resume.toast]`. Corrupt replay: back to the list with `[ui.error.generic]`, no Khinkali penalty. Full table in §5.
 
 ## S10 Win — P1
 
 **Purpose**: reward the player and offer the next step.
-**Elements**: title `[ui.win.title]`; stars (3 shapes, filled or outlined) with text `[ui.stars] n/3`; (P2+) reward rows: coins, booster, collectible fragment; (replay) `[ui.win.no_new_rewards]`; buttons bottom: **Next level** (primary), **Map** (secondary), **Replay** (tertiary, only if stars < 3).
+**Elements**: title `[ui.win.title]`; stars (3 shapes, filled or outlined) with text `[ui.stars] n/3`; (P2+) reward rows: booster, album item; (replay) `[ui.win.no_new_rewards]`; buttons bottom: **Next level** (primary), **Map** (secondary), **Replay** (tertiary, only if stars < 3).
 **Entry**: S07 goals complete. **Exit**: Next → S06; Map → S04; Replay → S07; collectible → S26 first; last region level → S05.
 **States**
 - Default: stars + buttons.
@@ -202,52 +201,30 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 
 ## S11 Fail (out of moves) — P1
 
-> **v1 override:** no paid continue. Content: title, `ui.fail.points_short`, goals left (M2), `ui.fail.khinkali_lost` (M3). Buttons: Retry (primary, `ui.retry`), Back to map (`ui.to_map`); close X = back to map. If 0 Khinkali, Retry opens S12.
+> **M3: full spec in `m3-screens.md` §2.** One popup with two states: **A "offer"** (rewarded +5 moves ad, once per round; skipped when no ad is available) and **B "result"** (Khinkali −1 shown, Retry, Back to map). No paid continue, no coins, no Restart. Retry at 0 Khinkali opens S12.
 
 **Purpose**: explain the loss kindly and offer a fast retry.
-**Elements**: Close X (= Leave); title `[ui.fail.title]`; goals-left list (icon + remaining number); (P3) **+N moves — X coins** button with price, disabled with shortfall text if unaffordable; **Try again** (primary) with cost line `[ui.fail.costs_life]` (P2); **Leave** (secondary).
-**Entry**: S07 moves 0 with goals unmet. **Exit**: Try again → S07 (or S12 if no lives); +moves → S07 continues; Leave / X → S04.
-**States**
-- Default.
-- Loading/Empty n/a.
-- Error: continue purchase fails → S27 dialog `[ui.error.generic]` with **Try again**; coins are not deducted.
-- Offline: n/a (coins are local; if the continue is a real-money offer, disabled with reason).
-- First-time (first ever fail): one extra line `[ui.fail.first]` reassuring and pointing out boosters.
-- Out of lives: **Try again** replaced by the S12 flow.
-- Reduce motion: no screen shake, no falling-tiles effect.
+**Elements**: see `m3-screens.md` §2 (state A and state B tables). Close X = Back to map in state B, and "no thanks" in state A.
+**Entry**: S07 moves 0 with goals unmet. **Exit**: Retry → S07 (or S12 at 0 Khinkali); +5 moves ad → S07 continues; Back to map / X → S04.
+**States**: Default · Ad loading / failed / closed early / Offline (state A skipped) / Error (Khinkali save retried): see `m3-screens.md` §2 · First-time: one line `[ui.fail.first]` in state B · Reduce motion: instant bar change, 100 ms crossfade between states.
 
-## S12 Out of lives — P2
+## S12 Out of lives (out of Khinkali) — P2
 
-> **v1 override:** M3. Title `ui.khinkali.empty.title`, body, next-khinkali countdown, primary button "watch an ad, +1 khinkali" labelled as an ad, close X always. Offline: ad button disabled with `ui.offline.short`. Never blocks leaving to the map.
+> **M3: full spec in `m3-screens.md` §3** (countdown, rewarded ad for +1 Golden Khinkali, daily cap 5, offline and cap states, Play now at countdown 0). The old heart row `0/5`, coin refill and paid-ad rows are removed.
 
 **Purpose**: explain the wait honestly and give choices.
-**Elements**: Close X; title `[ui.lives.empty.title]`; heart row (all outlined) with text `0/5`; real countdown `[ui.lives.next_in] mm:ss`; (P3) **Refill — N coins**; (P4, optional) **Watch an ad — 1 life**; **Close** secondary. No fake discount and no timer on any offer.
-**Entry**: tap node with 0 lives; Try again with 0 lives. **Exit**: Close → S04; Refill → S06; shortfall → S18; countdown at 0 → the popup turns into **Play now**.
-**States**: Default · Loading: countdown shows `--:--` until the clock is read · Empty n/a · Error: ad fails to load → inline text `[ui.error.ad]`, button re-enabled · Offline: ad button disabled with reason; countdown still works from the monotonic clock · First-time: adds an opt-in notification card `[ui.notify.lives_full]` (P4) · Reward: lives refill with a count-up (instant with reduce motion).
+**Elements**: see `m3-screens.md` §3. Close X · title `[ui.khinkali.empty.title]` · three dashed Khinkali · `[ui.khinkali.next_in]` countdown · rewarded ad button labelled as an ad · **Back to map**. No coins, no shop, no timer on any offer.
+**Entry**: tap a level at 0 Khinkali; Retry at 0; tap the Khinkali bar at 0. **Exit**: Back to map / Close → S04; countdown at 0 → **Play now**; ad success from Retry → that level.
+**States**: see `m3-screens.md` §3 table (Default, Loading `--:--`, Ad loading / failed / closed early, Offline, Daily cap reached, Reduce motion).
 
 ## S13 Settings — P1
 
-> **v1 override:** rows are sound, music, haptics, reduce motion, text size, tile symbols (M2), about. No language, account or restore-purchases rows.
+> **M3: full spec in `m3-screens.md` §4.** M3 rows: Sound (effects, music, haptics), Accessibility (reduce motion, optional text size), Play (assist switch, default ON). The old language, account, purchases and about rows are not in M3.
 
-**Purpose**: language, sound, accessibility, account, legal.
-**Elements** (grouped list, rows ≥ 56 pt, toggles 48 pt hit area):
-- *Language*: segmented control `ქართული | English` (endonyms).
-- *Sound*: Music toggle, Effects toggle (P2 adds volume sliders). *Haptics* toggle.
-- *Accessibility*: Reduce motion toggle; Text size (Normal / Large / Extra large) with a live preview line; Tile symbols toggle (P2).
-- *Account* (P2): status row → S21. *Notifications* (P4). *Privacy* (P4) → S24.
-- *Purchases*: Restore purchases (P3/P4). *Help*: How to play (P2).
-- *About* → S23. *Delete my data* (P4, destructive, bottom, S27 confirm).
-- Back arrow top left (44 pt).
+**Purpose**: sound, accessibility and the assist switch.
+**Elements**: see `m3-screens.md` §4 (grouped list, rows ≥ 56 pt, toggles show `[ui.on]` / `[ui.off]` in the track).
 **Entry**: Map gear, Pause. **Exit**: Back to caller.
-**States**
-- Default.
-- Loading: n/a (all local); account row shows `[ui.loading]` briefly if it must query.
-- Empty n/a. Error: a setting cannot be saved → toast `[ui.error.save_retry]` and the toggle reverts.
-- Offline: account and restore rows disabled with reason text.
-- First-time: n/a.
-- Language change: instant in-place re-render; scroll position kept.
-- Text-expanded: segmented control wraps to two rows if a label does not fit; row labels wrap.
-- Large text: rows grow; list scrolls.
+**States**: see `m3-screens.md` §4 table (Default, Error on save with `[ui.error.save_retry]` and the toggle reverting, Offline identical, Reduce motion, Large text). Language change does not exist (Georgian only).
 
 ## S14 Collection hub — P3 (placeholder in P1 prototype)
 
@@ -386,9 +363,9 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 
 | Component | Used on | Notes |
 |---|---|---|
-| Top bar (map) | S04 | lives, coins, gear; 52 pt |
+| Top bar (map) | S04 | Khinkali bar, gear; 52 pt |
 | Top bar (HUD) | S07 | read-only; 64 pt |
-| Tab bar | S04, S14, S18 | Map · Collection · Shop; 64 pt + inset; numeric badges |
+| Tab bar | S04, S14, S18 | Map · Album; 64 pt + inset; numeric badges |
 | Popup / dialog | S06, S08, S09, S12, S22, S27 | centred, ≤ 342 pt wide, Close X, scrolls if tall |
 | Bottom sheet | S17, S18c, S19, S28 | anchored bottom, grab handle is decorative, Close X present |
 | Toast / banner | everywhere | S25 |
@@ -402,9 +379,11 @@ Owner: ux-ui-designer. Companion to `flows.md` (how screens connect) and `ui-kit
 ---
 ## S29 Extra moves offer (new in v1, M5 ads)
 
+> **M3 change:** S29 is merged into S11 as state A, in one popup frame with state B. **Full spec: `m3-screens.md` §2.** The offer is skipped (state B directly) when the ad is unavailable or offline, not shown as a disabled button.
+
 **Purpose**: when moves run out, offer +5 moves for watching a rewarded ad, once per round.
-**Layout**: popup over S07. Title `ui.fail.title`, line `ui.fail.points_short`, primary button "watch an ad, +5 moves" (label says it is an ad), text button "no thanks" (decline), close X top right (same as decline).
-**States**: default; ad loading (button shows progress, close stays); ad unavailable/offline (button disabled, `ui.offline.short`); reward granted (board unlocks with 5 moves, toast); already used this round (popup is skipped, go to S11).
+**Layout**: see `m3-screens.md` §2 (state A). Title `ui.fail.title`, line `ui.fail.points_short`, primary "watch an ad, +5 moves" (labelled as an ad), "no thanks" (decline), close X (same as decline).
+**States**: see `m3-screens.md` §2 (default, ad loading, ad failed or closed early, success, reduce motion).
 **Rules**: once per round; never shown on a win; no timer; the offer does not change level difficulty.
 
 ## Keys requested from cultural-lead (missing in strings.csv, shown as `[key]` in the prototype)

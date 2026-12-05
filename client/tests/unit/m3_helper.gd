@@ -40,7 +40,9 @@ static func piece_score() -> int:
 ## 'c2' crate hp 2, '3!' locked tile, '3~' tile under a vine (R-230), 'i1' ingredient item 1
 ## (R-210). Options: pool, goals, moves, seed, script, refill, weights, rules, stars ([two, three]),
 ## features ({specials, boosters, blockers}), floor (rows of '.' / hp tokens, space separated like
-## the reference), vine_cap, schedule ([{after_move, x, item}]), ing_max.
+## the reference), vine_cap, schedule ([{after_move, x, item}]), ing_max, and the M3 plan fields
+## bias_extra, assist, assist_moves (the reference's bias_extra / assist / bonus_moves; `moves` is
+## the total, assist moves included, as in the reference).
 static func from_ascii(rows: Array, opts: Dictionary = {}) -> Match3Game:
 	var r: RulesConfig = opts.get("rules", rules())
 	var g := Match3Game.new(r, opts.get("features", {}))
@@ -64,6 +66,10 @@ static func from_ascii(rows: Array, opts: Dictionary = {}) -> Match3Game:
 		w.append(int(k))
 	g.weights = w
 	g.seed = int(opts.get("seed", 1))
+	g.base_seed = g.seed
+	g.assist = int(opts.get("assist", 0))
+	g.bias_extra = int(opts.get("bias_extra", 0))
+	g.assist_moves = int(opts.get("assist_moves", 0))
 	g.init_rngs()
 	g.refill_mode = str(opts.get("refill", "random"))
 	g.moves_left = int(opts.get("moves", 20))

@@ -2,11 +2,11 @@ id,category,type,description,amount,unit,cap,cap_period,notes
 lives_max,lives,constant,Golden Khinkali maximum,3,lives,,,Owner spec section 5
 life_regen_minutes,lives,constant,Minutes to regenerate one Golden Khinkali (full refill = 60 min),20,minutes,,,Timer runs while the app is closed (saved wall-clock timestamps)
 life_cost_win,lives,constant,Lives lost by winning a round,0,lives,,,Owner spec section 5
-life_cost_fail,lives,constant,Lives lost by a failed round (out of moves and no +5 moves used or accepted),1,lives,,,Charged when the player leaves the fail screen; never at round start
+life_cost_fail,lives,constant,Lives lost by a failed attempt (see fail_definition),1,lives,1,attempt,Charged when the player leaves the fail screen without a win or quits after the first move; never at round start; at most 1 per attempt
 life_cost_quit_before_move,lives,constant,Lives lost by quitting before the first move,0,lives,,,Owner Q14b
 life_cost_quit_after_move,lives,constant,Lives lost by quitting after the first move,1,lives,,,Owner Q14b: counts as a fail
-ad_extra_moves,ads,source,Rewarded ad on the fail screen: +5 moves,5,moves,1,round,Once per round; the UX may show it only when the player was close to winning
-ad_free_life,ads,source,Rewarded ad when out of Khinkali: +1 Golden Khinkali,1,lives,,,Shown only when lives are below max; no daily cap proposed (owner to confirm)
+ad_extra_moves,ads,source,Rewarded ad on the fail screen: +5 moves,5,moves,1,round,Once per round (per attempt: a retry has its own); a second loss after the ad is a fail
+ad_free_life,ads,source,Rewarded ad when out of Khinkali: +1 Golden Khinkali,1,lives,5,day,Shown only when lives are below max; owner Q36: up to 5 per day (local calendar day); first offer from round 1
 tutorial_whip,boosters,source,Free Chokha Whip at its tutorial,1,boosters,1,lifetime,Teaches the booster
 tutorial_wind,boosters,source,Free Mountain Wind at its tutorial,1,boosters,1,lifetime,Teaches the booster
 city_first_complete_whip,boosters,source,Chokha Whip for the first win of a city's boss round (round 10),1,boosters,1,city,Boss win = city completion; replays give nothing
@@ -16,3 +16,8 @@ region_first_complete_wind,boosters,source,Mountain Wind for completing a region
 booster_inventory_cap,boosters,constant,Maximum stored boosters of each kind,5,boosters,,,Stops hoarding; extra grants are lost (shown to the player)
 booster_move_cost,boosters,constant,Move cost of Chokha Whip and Mountain Wind,0,moves,,,Owner spec section 4
 currency,none,constant,No coins and no in-app purchases,0,,,,Owner Q20/Q23; boosters cannot be bought
+free_fails,lives,constant,Rounds in which a fail costs nothing,0,rounds,,,Owner Q35 (2026-12-04): lives count from round 1 of Sagarejo; no grace; FTUE protection is level data (safe refill, hint, generous moves) not a free life
+fail_definition,lives,rule,An attempt ends in a fail when it is not won and: (a) the fail screen is left without taking the +5 offer or (b) the round is lost again after the +5 ad or (c) the player quits after the first move,1,lives,1,attempt,Quit before the first move is free (Q14b); boosters do not count as the first move; one charge per attempt
+mid_level_kill_is_fail,lives,rule,Killing or crashing the app in a level is not a fail: the attempt resumes by replaying its commands,0,lives,,,Team Lead decision D-420; the kill neither dodges nor causes a fail; a resumed attempt keeps its run seed and assist level
+assist_reads_ads,assist,constant,Whether the DDA assist reads ad actions or purchases,0,flag,,,Never (Q33; R-327); ad flags are logged for QA only
+ad_extra_moves_reads_assist,assist,constant,Whether the +5 moves offer or the +1 Khinkali offer reads the assist level,0,flag,,,Never (R-327)

@@ -210,54 +210,34 @@ flowchart TD
 
 > **v1 override:** no paid continue. When moves run out and the +5 moves offer has not been used this round, show S29 (rewarded ad, once per round, close X = decline). Declined or already used → S11: points short, **Retry** (primary), **Back to map**. A fail costs 1 Golden Khinkali (M3).
 
-1. Moves reach 0 with goals unmet. A 0.6 s beat shows the final board (skippable), then the fail screen (S11).
-2. S11 states how close the player was, in text and numbers: `[ui.fail.goals_left]` with remaining counts. No guilt copy, no mocking.
-3. Options, in this order from the bottom: **Try again** (primary; says in text that it costs 1 life, P2) · **+N moves for X coins** (P3, shown only if the player can afford it, otherwise shown disabled with the missing amount and a link to the Shop) · **Leave** (secondary, back to Map). The close X is the same as Leave.
-4. `ASSUMPTION`: the life is spent at the moment S11 appears. Closing the screen does not cost more.
-5. If lives reach 0, **Try again** is replaced by the out-of-lives popup (F06).
-6. Try again restarts the same level immediately (skips S06) and keeps the same boosters preselected (P3).
-7. After 3 failed attempts on one level the fail screen may add a single, text-only line offering a hint `[ui.fail.hint]` (P2). It never becomes a popup, and nothing is sold on this screen except the optional continue.
+M3 summary: moves reach 0 with goals unmet → state A of S11 (rewarded +5 moves ad, skipped when no ad is available). Leaving state A without the ad costs 1 Golden Khinkali, shown in state B → Retry (or S12 at 0 Khinkali) or Back to map. Full spec: `m3-screens.md` §2.
 
 ```mermaid
 flowchart TD
-    A["Moves 0, goals unmet"] --> B["Beat: show final board"]
-    B --> C["Spend 1 life, P2"]
-    C --> D["S11 Fail with goals left"]
-    D --> E{"Choice"}
-    E -->|"Try again"| F{"Lives left?"}
-    F -->|"yes"| G["S07 restart same level"]
-    F -->|"no"| H["S12 Out of lives, F06"]
-    E -->|"+N moves, P3"| I{"Enough coins?"}
-    I -->|"yes"| J["Spend coins, add moves, S07 continues"]
-    I -->|"no"| K["F11 Shop, then return to S11"]
-    E -->|"Leave or X"| L["S04 Map"]
+    A["Moves 0, goals unmet"] --> B{"Ad offer unused and available?"}
+    B -->|"yes"| C["S11 state A: watch ad for +5 moves"]
+    B -->|"no"| E
+    C -->|"ad rewarded"| D["+5 moves, play on"]
+    C -->|"no thanks or X"| E["Khinkali minus 1, S11 state B"]
+    E -->|"Retry, Khinkali at least 1"| F["S07 new attempt"]
+    E -->|"Retry, Khinkali 0"| G["S12 out of Khinkali"]
+    E -->|"Back to map or X"| H["S04 Map"]
 ```
 
 ## F06 Lives — P2
 
 > **v1 override:** 3 Golden Khinkali in the Map top bar. −1 only on fail (winning is free). Quitting is free before the first move; after it, it is a fail. +1 per 20 min, timer continues while closed (store the target timestamp, show `ui.khinkali.next_in`). At 0, Play and Retry open S12 with a rewarded ad for +1; close X is always present. Real countdown only.
 
-Values (max lives, regeneration interval, refill price) live in the economy data owned by the game designer; the UI reads them.
-
-1. The map top bar always shows lives as a heart icon plus a number (`3/5`). Below the maximum, the real time to the next life is shown as text (`mm:ss`), updated live. At the maximum the text is `[ui.lives.full]`.
-2. A life is spent when a level fails or the player confirms Quit (F05, F14). Not at level start.
-3. With 0 lives, tapping a level node opens the Out-of-lives popup (S12) instead of the level start popup.
-4. S12 shows: the real countdown to the next life; **Close** (wait); **Refill for N coins** (P3); **Watch an ad for 1 life** (P4, optional, only if the owner approves ads). There is no fake discount, no timer on the offer.
-5. Time is taken from a trusted source when online and from a monotonic clock offline. A device clock moved backwards never costs the player anything; moved forwards never gives lives while offline (`ASSUMPTION`, backend and game designer to confirm).
-6. Push notification "lives are full" is requested only in context, the first time S12 is shown (P4), as an opt-in with a plain explanation.
+M3 summary: 3 Golden Khinkali in the Map top bar (solid = held, dashed = empty) with a `mm:ss` countdown to the next one (+1 per 20 min, runs while the app is closed). −1 on every failed round, no free fails. At 0, a rewarded ad gives +1 (max 5 a day) on S12; Back to map is always available. No coins, no refill, no shop. Full spec: `m3-screens.md` §1 and §3.
 
 ```mermaid
 flowchart TD
-    A["Tap level node"] --> B{"Lives greater than 0?"}
+    A["Tap level node"] --> B{"Khinkali at least 1?"}
     B -->|"yes"| C["S06 Level start"]
-    B -->|"no"| D["S12 Out of lives with real countdown"]
-    D --> E{"Choice"}
-    E -->|"Close"| F["Back to S04, countdown continues"]
-    E -->|"Refill with coins, P3"| G{"Enough coins?"}
-    G -->|"yes"| H["Lives set to max, S06"]
-    G -->|"no"| I["F11 Shop, return to S12"]
-    E -->|"Watch ad, P4"| J["Rewarded ad, then plus 1 life"]
-    D -.->|"countdown reaches 0"| K["Popup updates in place: Play now"]
+    B -->|"no"| D["S12 Out of Khinkali"]
+    D -->|"Watch ad, rewarded"| E["+1 Khinkali, Play now"]
+    D -->|"Back to map"| F["S04 Map, countdown continues"]
+    D -.->|"countdown reaches 0"| E
 ```
 
 ## F07 Boosters — P2 (in level) / P3 (buy, pre-level)

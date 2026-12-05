@@ -29,7 +29,7 @@
     4,
     5
   ],
-  "moves": 18,
+  "moves": 20,
   "goals": [
     {
       "type": "score",
@@ -37,17 +37,42 @@
     }
   ],
   "stars": {
-    "two": 4420,
-    "three": 5220
+    "two": 4490,
+    "three": 5310
   },
   "design": {
     "target_pass_rate": 0.88,
     "bot_pass_rate": {
-      "random": 0.64,
-      "casual": 0.85,
+      "random": 0.77,
+      "casual": 0.94,
       "mixed": 1.0,
       "greedy": 1.0
     },
-    "notes": "rules 0.3, retuned for specials ON (M2, wave 1). Bot sweep 100 seeds: casual 0.85 (pass@seed 0.90), casual avg moves left 5.9; specials OFF (M1 build): random 0.38 casual 0.59 mixed 1.00 greedy 1.00. Stars = casual-on winning-score median / 85th percentile. Was moves 23, seed 1004, stars 4410/5000 (specials-off tuning)."
+    "notes": "FTUE buffer (Q35, D-312): moves 18 -> 20, stars re-derived (casual win-score median / p85, 200 seeds). Specials ON, 200 trials: random 0.77 casual 0.94 mixed 1.00; greedy not re-run. Was moves 18, stars 4420/5220, random 0.64 casual 0.85. Earlier history: rules 0.3, retuned for specials ON (M2, wave 1). Bot sweep 100 seeds: casual 0.85 (pass@seed 0.90), casual avg moves left 5.9; specials OFF (M1 build): random 0.38 casual 0.59 mixed 1.00 greedy 1.00. Stars = casual-on winning-score median / 85th percentile. Was moves 23, seed 1004, stars 4410/5000 (specials-off tuning)."
+  },
+  "assist": {
+    "enabled": true,
+    "seeds": [
+      {
+        "seed": 32783,
+        "rate": 0.95
+      },
+      {
+        "seed": 48621,
+        "rate": 0.95
+      },
+      {
+        "seed": 24864,
+        "rate": 0.96
+      },
+      {
+        "seed": 56540,
+        "rate": 0.96
+      },
+      {
+        "seed": 183244,
+        "rate": 0.96
+      }
+    ]
   }
 }

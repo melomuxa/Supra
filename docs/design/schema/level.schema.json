@@ -291,8 +291,19 @@
           }
         },
         "goal_bias": {
-          "description": "RESERVED for M2 (goal-aware bias). Must be absent until specified (S-19).",
-          "type": "object"
+          "description": "v4. Goal-aware spawn bias (m2-specs.md section 2, R-310..R-318): refills lean towards the kinds an open collect_tile goal still needs. extra = the author's bonus weight 0..3 (omitted/0 = off). Not on tutorial or breather levels, only with a collect_tile goal (S-38); authors use <= 1, 2..3 come from the assist.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extra"
+          ],
+          "properties": {
+            "extra": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          }
         },
         "ingredients": {
           "description": "v3. Scheduled ingredient spawns (R-217). Each entry enters as the topmost refilled piece of column x once 'after_move' swaps have been made.",
@@ -344,8 +355,41 @@
       }
     },
     "assist": {
-      "description": "RESERVED for M2 (help-only DDA: opt-out flag, vetted seed pool). Must be absent until specified (S-19).",
-      "type": "object"
+      "description": "v4. Help-only DDA assist (m2-specs.md section 3, R-320..R-329). enabled=false switches the assist off for this level (required on tutorial levels, S-39). seeds = the vetted run-seed pool of R-325: rate = casual-bot pass rate measured offline for that seed (bot.py sweep-seeds).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "seeds": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "seed",
+              "rate"
+            ],
+            "properties": {
+              "seed": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4294967295
+              },
+              "rate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
     }
   },
   "definitions": {

@@ -35,6 +35,12 @@ func test_tap_tap() -> void:
 	assert_eq(s.selected, NONE, "tapping the selected tile deselects")
 
 
+## The sandbox inventory (no Meta) is topped up so every booster command is accepted.
+func _refill(screen: GameScreen) -> void:
+	for id in BoosterInventory.IDS:
+		screen.boosters.counts[id] = 2
+
+
 func _assert_mirror(screen: GameScreen) -> void:
 	var g := screen.game
 	var board: BoardView = screen._board
@@ -155,12 +161,12 @@ func _play_demo_in_step(id: String, commands: int) -> Dictionary:
 				if p.is_special() or p.is_crate() or p.locked or p.vine:
 					target = c
 					break
-			screen.boosters.reset()
+			_refill(screen)
 			screen.request_whip(target)
 			await wait_for_signal(screen.turn_finished, 10.0)
 			_assert_mirror_m2(screen, "whip %s" % str(target))
 		elif i % 4 == 3:
-			screen.boosters.reset()
+			_refill(screen)
 			screen.request_wind()
 			await wait_for_signal(screen.turn_finished, 10.0)
 			_assert_mirror_m2(screen, "wind")

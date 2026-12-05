@@ -49,5 +49,30 @@
       "greedy": 0.97
     },
     "notes": "rules 0.3, specials ON (M2 demo). Seed 2074->2076 (D-309): mixed 0.87->0.93, casual 0.78 sweep (pass@seed 0.94). Bot sweep 100 seeds. Stars = casual-bot winning-score median / 85th percentile (not re-derived)."
+  },
+  "assist": {
+    "enabled": true,
+    "seeds": [
+      {
+        "seed": 41671,
+        "rate": 0.93
+      },
+      {
+        "seed": 57509,
+        "rate": 0.93
+      },
+      {
+        "seed": 89185,
+        "rate": 0.93
+      },
+      {
+        "seed": 215889,
+        "rate": 0.94
+      },
+      {
+        "seed": 223808,
+        "rate": 0.94
+      }
+    ]
   }
 }

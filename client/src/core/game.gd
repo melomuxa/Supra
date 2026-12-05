@@ -12,6 +12,8 @@ extends RefCounted
 ## primitives floor / crate / lock (§9).
 ## M2 wave 2 (obstacles.md): Clay Qvevri (crate hp 2), ingredients / River Cobblestone (exit at the
 ## bottom, spawn schedule, drop goal) and Grapevine (telegraph, spread, cut, cap, vine goals).
+## M3 (m2-specs.md §2/§3): the attempt plan (run seed, assist level, spawn-bias extra, assist
+## moves) applied by start(), the goal-aware spawn bias in refills, assist moves out of R-072.
 
 const STATUS_PLAYING := "playing"
 const STATUS_WON := "won"
@@ -68,6 +70,21 @@ var invalid_reason: String = ""
 var cascade_guard_tripped: bool = false
 var elog: EventLog = EventLog.new()
 
+# --- M3 attempt plan (m2-specs.md R-315, R-322, R-324); frozen for the run ---
+## Assist level 0..3 (R-321). The core never reads a fail streak.
+var assist: int = 0
+## The level file's seed (`seed` is the run seed actually used, R-324).
+var base_seed: int = 0
+## R-315 effective spawn-bias extra (0 = off); R-314 may lower it per refill.
+var bias_extra: int = 0
+## R-322 assist bonus moves (already in moves_left at start); excluded from the R-072 bonus.
+var assist_moves: int = 0
+## R-313 weights of the refill in progress (pool-aligned); empty = the static weights.
+var _refill_w: Array[int] = []
+## Scratch for the per-refill need snapshot (reused: a refill allocates nothing new).
+var _bias_idx: Array[int] = []
+var _bias_base: Array[int] = []
+
 # --- obstacles.md state (v3); inert unless the level uses ingredients or Grapevine ---
 ## Accepted swaps (R-217 schedule clock; R-232 vine turns). Boosters and the ad do not count.
 var swaps: int = 0
@@ -120,16 +137,39 @@ func _init(p_rules: RulesConfig, features: Dictionary = {}) -> void:
 # ============================================================== setup
 
 ## Builds the initial board (R-020..R-024) and returns [level_started].
-## seed_override < 0 uses the level's seed. On failure status = "invalid" and [] is returned.
-func start(p_level: LevelData, seed_override: int = -1) -> Array[Dictionary]:
+## `plan` = the frozen attempt plan (AssistPolicy.plan / Meta.start_attempt, or a stored attempt on
+## resume; docs/tech/meta-layer.md). Keys, all optional:
+##   run_seed      the run seed (R-324/R-325); default the level's seed
+##   assist        assist level 0..3 (R-321); default 0
+##   bias_extra    effective spawn-bias extra (R-315); default min(extra_max, goal_bias + assist_extra)
+##   assist_moves  bonus moves (R-322); default from `assist` (top level only)
+## Other keys (moves, effective_moves, hint_idle_ms, ...) are ignored. An empty plan = assist 0,
+## file seed, the author's goal_bias only. seed_override >= 0 wins over plan.run_seed (tests, sweeps).
+## Same level + plan + commands give the same events, on a fresh start and on a replay.
+## On failure status = "invalid" and [] is returned.
+func start(p_level: LevelData, seed_override: int = -1, plan: Dictionary = {}) -> Array[Dictionary]:
 	level = p_level
 	level_id = p_level.id
 	pool = p_level.tile_pool.duplicate()
 	weights = p_level.weights.duplicate()
-	seed = p_level.seed if seed_override < 0 else seed_override
+	base_seed = p_level.seed
+	if seed_override >= 0:
+		seed = seed_override
+	else:
+		seed = int(plan.get("run_seed", p_level.seed))
+	assist = int(plan.get("assist", 0))
+	if plan.has("bias_extra"):
+		bias_extra = maxi(0, int(plan["bias_extra"]))
+	else:
+		bias_extra = SpawnBias.effective_extra(p_level.goal_bias_extra, SpawnBias.assist_extra(assist, rules), rules)
+	if plan.has("assist_moves"):
+		assist_moves = maxi(0, int(plan["assist_moves"]))
+	else:
+		assist_moves = SpawnBias.assist_moves(p_level.moves, assist, rules)
+	_refill_w.clear()
 	init_rngs()
 	refill_mode = p_level.refill
-	moves_left = p_level.moves
+	moves_left = p_level.moves + assist_moves
 	score = 0
 	turn = 0
 	status = STATUS_PLAYING
@@ -222,8 +262,8 @@ func emit_level_started() -> void:
 			ps.append(p.snapshot(c))
 		if board.floor_at(c) > 0:
 			fl.append([c.x, c.y, board.floor_at(c)])
-	elog.emit(EventLog.LEVEL_STARTED, turn, {"level_id": level_id, "seed": seed, "assist": 0,
-			"cols": board.cols, "rows": board.rows, "moves": moves_left,
+	elog.emit(EventLog.LEVEL_STARTED, turn, {"level_id": level_id, "seed": seed, "base_seed": base_seed,
+			"assist": assist, "bias_extra": bias_extra, "cols": board.cols, "rows": board.rows, "moves": moves_left,
 			"goals": Goals.snapshot(goals), "pieces": ps, "floor": fl})
 
 
@@ -311,7 +351,11 @@ func draw_weighted(cands: Array[int]) -> int:
 	return cands[0]
 
 
+## The draw weight of kind k: the refill's biased weights while a refill runs (R-313), else the
+## static spawn.weights (default 1). The initial fill and shuffles never see the bias (R-311).
 func _weight(k: int) -> int:
+	if not _refill_w.is_empty():
+		return _refill_w[pool.find(k)]
 	if weights.is_empty():
 		return 1
 	return weights[pool.find(k)]
@@ -1159,6 +1203,7 @@ func _gravity_refill(step: int) -> void:
 		elog.emit(EventLog.TILES_FELL, turn, {"step": step, "moves": moves})
 	if has_ing:
 		_ingredient_exits(step)
+	_bias_snapshot()   # R-312: one need snapshot per refill
 	var spawned: Array = []
 	for x in board.cols:
 		for seg in board.segments(x):
@@ -1183,8 +1228,45 @@ func _gravity_refill(step: int) -> void:
 				board.put(Vector2i(x, y), p)
 				spawned.append({"id": p.id, "kind": k, "cell": [x, y],
 						"from": [x, y0 - (n - (y - y0))]})
+	_refill_w.clear()
 	if not spawned.is_empty():
 		elog.emit(EventLog.TILES_SPAWNED, turn, {"step": step, "tiles": spawned})
+
+
+## R-312..R-316: fills _refill_w with this refill's effective weights w', or leaves it empty (= the
+## static weights). Biased kind = an incomplete collect_tile goal whose kind is in the pool with
+## need = count − min(progress, count) >= spawn_bias.min_need. Never looks at the board. Same
+## number of draws as without bias: only the weights change (R-313).
+func _bias_snapshot() -> void:
+	_refill_w.clear()
+	if bias_extra <= 0:
+		return
+	_bias_idx.clear()
+	for g in goals:
+		if g["type"] != "collect_tile":
+			continue
+		var i := pool.find(int(g["kind"]))
+		if i < 0:
+			continue
+		var cnt := int(g["count"])
+		var need := cnt - mini(int(g["progress"]), cnt)
+		if need >= rules.spawn_bias_min_need and not _bias_idx.has(i):
+			_bias_idx.append(i)
+	if _bias_idx.is_empty():
+		return
+	_bias_base.resize(pool.size())
+	for i in pool.size():
+		_bias_base[i] = 1 if weights.is_empty() else weights[i]
+	if SpawnBias.weights(_bias_base, _bias_idx, bias_extra, rules, _refill_w) == 0:
+		_refill_w.clear()
+
+
+## Test hook (T-312/T-313): the weights the next refill would use; [] = the static weights.
+func bias_snapshot() -> Array[int]:
+	_bias_snapshot()
+	var out := _refill_w.duplicate()
+	_refill_w.clear()
+	return out
 
 
 func _draw_kind(x: int, y: int) -> int:
@@ -1210,7 +1292,8 @@ func end_turn() -> void:
 
 func _end_turn(swap_turn: bool = false) -> void:
 	if Goals.all_done(goals):
-		var bonus := moves_left * rules.score_leftover_move
+		# R-072 / R-322: assist bonus moves never count towards the leftover bonus (no bought stars)
+		var bonus := maxi(0, moves_left - assist_moves) * rules.score_leftover_move
 		if bonus != 0:
 			score += bonus
 			for g in goals:
@@ -1391,6 +1474,10 @@ func clone() -> Match3Game:
 	g.pool = pool.duplicate()
 	g.weights = weights.duplicate()
 	g.seed = seed
+	g.base_seed = base_seed
+	g.assist = assist
+	g.bias_extra = bias_extra
+	g.assist_moves = assist_moves
 	g.fill_rng = fill_rng.clone()
 	g.misc_rng = misc_rng.clone()
 	g.refill_mode = refill_mode

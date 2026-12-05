@@ -97,7 +97,7 @@ A **turn** is one accepted command (swap or booster). It consists of **steps**; 
 | R-057 | Score and goals are updated once per step, after the chain (§9). | T-020 |
 | R-058 | **Crate damage**, once per step, after the chain: let D = crates marked by R-053 (direct effect hits) ∪ crates orthogonally adjacent to a cell *vacated* this step. Every crate in D takes **exactly 1** damage (never 2 in a step, however many sources). At hp 0 it is destroyed: `blocker_cleared`, its cell's floor takes 1 damage, `clear_blocker crate` +1. Destroyed crates do not damage other crates in the same step. The same "vacated" set also cuts adjacent vines (obstacles.md R-238). Clay Qvevri = hp 2 (R-200..R-201). | T-050 T-051 T-201 T-202 |
 | R-059 | **Gravity**: in each segment, process bottom to top; every piece (tiles, specials, crates, locked tiles, vined tiles, ingredients) falls to the lowest empty cell below it; relative order is kept. Event `tiles_fell` lists only pieces that moved. After gravity, ingredients on a segment's bottom cell exit and gravity runs again until none is left there (obstacles.md R-213, R-214); `tiles_fell` may therefore appear several times in one step. | T-020 T-053 T-056 |
-| R-060 | After gravity all empty cells of a segment are at its top. **Refill** draws, in this order: columns left → right; within a column, segments top → bottom; within a segment, empty cells **bottom → top**. Each new tile gets the weighted draw R-021b over the whole pool. Event `tiles_spawned` carries, per tile, `from` = the virtual cell where it enters (stacked directly above the segment's top cell, same order as it will land). | T-020 T-056 T-110 T-111 |
+| R-060 | After gravity all empty cells of a segment are at its top. **Refill** draws, in this order: columns left → right; within a column, segments top → bottom; within a segment, empty cells **bottom → top**. Each new tile gets the weighted draw R-021b over the whole pool, with the **effective weights `w'`** of the goal-aware spawn bias when the level or the assist asks for it (R-312..R-314, m2-specs.md §2: one need snapshot per refill, same number of draws, refills only). Event `tiles_spawned` carries, per tile, `from` = the virtual cell where it enters (stacked directly above the segment's top cell, same order as it will land). | T-020 T-056 T-110 T-111 |
 | R-061 | Level option `refill: "safe"`: each draw instead uses the weighted draw over the candidates that would not complete a run ≥3 (or, with `features.specials`, a square) with pieces already placed (same filter as R-021); if there are none, fall back to the weighted draw over the whole pool. Gravity itself can still create cascades. | T-083 T-085 |
 | R-062 | Refill spawns only normal tiles. Blockers never spawn here; the only non-tile a refill may create is a **scheduled ingredient** (obstacles.md R-217: the topmost new piece of the segment, no fill draw). | T-217 |
 | R-063 | Test hook: implementations should allow injecting a scripted refill sequence (consumed instead of the RNG) so tests can force exact boards. Not exposed in release builds. | every case with scripted refill |
@@ -108,7 +108,7 @@ A **turn** is one accepted command (swap or booster). It consists of **steps**; 
 |---|---|---|
 | R-070 | `mult_pct(step) = min(100 + cascade_step_pct·(step−1), cascade_cap_pct)` → 100, 150, 200, 250, 300, 300… | T-060 |
 | R-071 | Step score = `removed_pieces · piece · mult_pct // 100` (integer maths; `removed_pieces` counts every piece removed by R-053, including consumed combo pieces and the spawn-cell tile; locked-tile lock removals and crates do not count) **plus** un-multiplied bonuses: crate destroyed `crate_destroyed`, floor layer reaching 0 `floor_removed`, lock removed `lock_removed`. Event `score_changed` once per step if the delta is non-zero. | T-020 T-060 |
-| R-072 | On win: `bonus_score = moves_left · leftover_move` is added to the score before stars are computed (score only; a "leftover moves become specials" show is presentation, M5). | T-061 |
+| R-072 | On win: `bonus_score = max(0, moves_left − assist_moves) · leftover_move` (`assist_moves` = the A3 bonus moves of m2-specs.md R-322, 0 otherwise) is added to the score before stars are computed (score only; a "leftover moves become specials" show is presentation, M5). | T-061 |
 | R-073 | Stars: win = 1; `score ≥ stars.two` = 2; `score ≥ stars.three` = 3. | |
 
 ## 8. Special pieces and combos **(M2)**
@@ -196,7 +196,7 @@ Owner decisions: only **Chokha Whip** and **Mountain Wind**; both cost **no move
 
 ## 13. Level lifecycle
 
-States: `playing` → `won` | `lost`; `lost` → `playing` via R-127 (once). The logic is a pure function of (level file, seed, command list). The seed is the level's `seed` field; a retry replays the identical starting board in M1; from M3 retries draw from the level's vetted seed pool and the assist level is an input (TECHNICAL_PLAN §2a).
+States: `playing` → `won` | `lost`; `lost` → `playing` via R-127 (once). The logic is a pure function of (level file, seed, command list). The seed is the level's `seed` field; a retry replays the identical starting board in M1; from M3 the replay key is `(level id, run seed, assist, commands)` and retries may take another vetted seed (m2-specs.md §3, `sim.select_run_seed`). `level_started.moves` is the effective move count (assist bonus included).
 
 ## 14. Logic event list
 
@@ -204,7 +204,7 @@ Envelope on every event: `type`, `seq` (monotonic int from 1 per run), `turn` (0
 
 | event | payload | when |
 |---|---|---|
-| `level_started` | `level_id, seed, assist (reserved, 0 until M3), cols, rows, moves, goals[{type, kind?/blocker?, count?/target?, progress, done}], pieces[{id, cell, kind, special, hp, locked, ingredient?, vine?}], floor[[x, y, hp]]` (the optional keys exist only when set) | once, first |
+| `level_started` | `level_id, seed (the run seed), base_seed (the file seed), assist (0..3), bias_extra (R-315), cols, rows, moves, goals[{type, kind?/blocker?, count?/target?, progress, done}], pieces[{id, cell, kind, special, hp, locked, ingredient?, vine?}], floor[[x, y, hp]]` (the optional keys exist only when set) | once, first |
 | `swap_rejected` | `from, to, reason` ∈ `not_accepting_input, hole, not_adjacent, immovable, no_match` | R-031 |
 | `swapped` | `from, to, ids[dragged_id, other_id], moves_left` | valid swap (R-035) |
 | `moves_changed` | `moves_left, delta, reason` ∈ `swap, ad_extra_moves` | HUD |

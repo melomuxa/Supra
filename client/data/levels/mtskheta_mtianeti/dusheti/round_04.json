@@ -60,5 +60,38 @@
       "greedy": 1.0
     },
     "notes": "rules 0.3, specials ON (M2 demo). Bot sweep 100 seeds: casual 0.69 (pass@seed 0.72), casual with specials off 0.07; casual avg moves left 9.0. Stars = casual-bot winning-score median / 85th percentile."
+  },
+  "assist": {
+    "enabled": true,
+    "seeds": [
+      {
+        "seed": 202020,
+        "rate": 0.75
+      },
+      {
+        "seed": 225777,
+        "rate": 0.75
+      },
+      {
+        "seed": 35721,
+        "rate": 0.76
+      },
+      {
+        "seed": 106992,
+        "rate": 0.77
+      },
+      {
+        "seed": 146587,
+        "rate": 0.77
+      },
+      {
+        "seed": 51559,
+        "rate": 0.83
+      },
+      {
+        "seed": 43640,
+        "rate": 0.83
+      }
+    ]
   }
 }

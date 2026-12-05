@@ -11,7 +11,11 @@ extends GutTest
 
 func after_each() -> void:
 	Engine.time_scale = 1.0
+	U.cleanup("touch")
 
+
+const U := preload("res://tests/unit/ui_helper.gd")
+const DEV_COUNT := 2
 
 var _vp: SubViewport
 
@@ -21,6 +25,8 @@ func _open_level(features: Dictionary = {}) -> Dictionary:
 	_vp.size = Vector2i(390, 844)
 	add_child_autofree(_vp)
 	var main: Control = load("res://src/ui/main.tscn").instantiate()
+	main.meta = U.make_meta("touch")
+	main.meta.dev_grant_boosters(DEV_COUNT)   # no booster tutorial level until M4
 	_vp.add_child(main)
 	main.game_screen().feature_overrides = features
 	main.open_level(0)
@@ -136,7 +142,7 @@ func test_booster_wind_tap_shuffles_without_a_move() -> void:
 	assert_has(seen, "booster_used")
 	assert_has(seen, "shuffled")
 	assert_eq(screen.game.moves_left, moves_before, "Mountain Wind costs no move")
-	assert_eq(screen.boosters.count("wind"), DevBoosterStub.DEV_COUNT - 1, "one Wind spent")
+	assert_eq(screen.boosters.count("wind"), DEV_COUNT - 1, "one Wind spent")
 	Engine.time_scale = 1.0
 
 
@@ -152,7 +158,7 @@ func test_booster_whip_target_mode_cancel_then_tap_cell() -> void:
 	assert_true(screen.find_child("WhipBanner", true, false).visible, "banner with Cancel")
 	await _tap_control(screen.find_child("WhipCancel", true, false))
 	assert_false(screen.whip_mode, "Cancel leaves target mode")
-	assert_eq(screen.boosters.count("whip"), DevBoosterStub.DEV_COUNT, "cancel costs nothing")
+	assert_eq(screen.boosters.count("whip"), DEV_COUNT, "cancel costs nothing")
 	await _tap_control(whip)
 	assert_true(screen.whip_mode)
 	var moves_before := screen.game.moves_left
@@ -167,7 +173,7 @@ func test_booster_whip_target_mode_cancel_then_tap_cell() -> void:
 	assert_eq(used[0]["cell"], [3, 3])
 	assert_ne(screen.game.piece(target).id, id_before, "the whipped piece is gone")
 	assert_eq(screen.game.moves_left, moves_before, "the Whip costs no move")
-	assert_eq(screen.boosters.count("whip"), DevBoosterStub.DEV_COUNT - 1)
+	assert_eq(screen.boosters.count("whip"), DEV_COUNT - 1)
 	assert_false(screen.whip_mode)
 	Engine.time_scale = 1.0
 

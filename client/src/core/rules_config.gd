@@ -42,6 +42,24 @@ var vine_cap_default: int = 0
 var vine_cap_max_pct: int = 0
 var vine_cut_score: int = 0
 var ingredient_max_on_board_default: int = 0
+## m2-specs.md §2 `spawn_bias` and §3 `assist` (optional blocks: when absent the safe default is
+## "no bias, no assist", A0 only; when present they are validated).
+var has_spawn_bias: bool = false
+var spawn_bias_extra_max: int = 0
+var spawn_bias_min_need: int = 0
+var spawn_bias_max_lift_pp: int = 0
+var has_assist: bool = false
+## thresholds[i] = the minimum fail_streak for assist level i (starts with 0, ascending).
+var assist_thresholds: Array[int] = [0]
+var assist_bias_extra: Array[int] = [0]
+var assist_extra_moves_pct: int = 0
+var assist_extra_moves_cap: int = 0
+## Per assist level; empty = hint_idle_ms at every level.
+var assist_hint_idle_ms: Array[int] = []
+var assist_friendly_min_lift_pts: int = 0
+var assist_neutral_band_pts: int = 0
+var assist_max_total_lift_pts: int = 0
+var assist_player_toggle: bool = true
 var errors: PackedStringArray = PackedStringArray()
 
 
@@ -85,6 +103,7 @@ static func from_dict(d: Dictionary) -> RulesConfig:
 	r.vine_cap_max_pct = r._int(d, "obstacles.vine_cap_max_pct")
 	r.vine_cut_score = r._int(d, "obstacles.vine_cut_score")
 	r.ingredient_max_on_board_default = r._int(d, "obstacles.ingredient_max_on_board_default")
+	r._parse_assist(d)
 	var algo: Variant = r._get_path(d, "rng.algorithm")
 	if algo != null and str(algo) != "xorshift32":
 		r.errors.append("rng.algorithm must be xorshift32")
@@ -113,6 +132,49 @@ func with_features(specials: bool, boosters: bool, blockers: bool) -> RulesConfi
 	r.feature_boosters = boosters
 	r.feature_blockers = blockers
 	return r
+
+
+## The optional m2-specs blocks: absent = safe defaults (no error); present = every key required.
+func _parse_assist(d: Dictionary) -> void:
+	if typeof(d.get("spawn_bias")) == TYPE_DICTIONARY:
+		has_spawn_bias = true
+		spawn_bias_extra_max = _int(d, "spawn_bias.extra_max")
+		spawn_bias_min_need = _int(d, "spawn_bias.min_need")
+		spawn_bias_max_lift_pp = _int(d, "spawn_bias.max_lift_pp")
+	if typeof(d.get("assist")) != TYPE_DICTIONARY:
+		return
+	has_assist = true
+	assist_thresholds = _int_list(d, "assist.thresholds")
+	assist_bias_extra = _int_list(d, "assist.bias_extra")
+	assist_hint_idle_ms = _int_list(d, "assist.hint_idle_ms_by_level")
+	assist_extra_moves_pct = _int(d, "assist.extra_moves_pct")
+	assist_extra_moves_cap = _int(d, "assist.extra_moves_cap")
+	assist_friendly_min_lift_pts = _int(d, "assist.friendly_min_lift_pts")
+	assist_neutral_band_pts = _int(d, "assist.neutral_band_pts")
+	assist_max_total_lift_pts = _int(d, "assist.max_total_lift_pts")
+	var toggle: Variant = _get_path(d, "assist.player_toggle")
+	assist_player_toggle = not (typeof(toggle) == TYPE_BOOL and not toggle)
+	if assist_thresholds.is_empty() or assist_thresholds[0] != 0:
+		errors.append("rules.json: assist.thresholds must start with 0")
+	for i in range(1, assist_thresholds.size()):
+		if assist_thresholds[i] <= assist_thresholds[i - 1]:
+			errors.append("rules.json: assist.thresholds must be strictly ascending")
+	if assist_bias_extra.size() != assist_thresholds.size() \
+			or assist_hint_idle_ms.size() != assist_thresholds.size():
+		errors.append("rules.json: assist.bias_extra / hint_idle_ms_by_level need one entry per level")
+	if assist_thresholds.is_empty():
+		assist_thresholds = [0]
+
+
+func _int_list(d: Dictionary, path: String) -> Array[int]:
+	var out: Array[int] = []
+	var v: Variant = _get_path(d, path)
+	if typeof(v) == TYPE_ARRAY:
+		for x in v:
+			out.append(int(x))
+	elif v != null:
+		errors.append("rules.json: '%s' must be a list" % path)
+	return out
 
 
 func _get_path(d: Dictionary, path: String) -> Variant:

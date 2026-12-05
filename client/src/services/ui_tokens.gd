@@ -24,6 +24,7 @@ const PATHS: Dictionary = {
 	"buttonMinWidth": "components.button.large.minWidth",
 	"listRowMinHeight": "components.listRow.minHeight",
 	"popupMaxWidth": "layout.popupMaxWidth",
+	"popupMaxHeightRatio": "layout.popupMaxHeightRatio",
 	"popupPadding": "components.popup.padding",
 	"popupGap": "components.popup.buttonGap",
 	"radiusLg": "radius.lg",
@@ -48,7 +49,36 @@ const PATHS: Dictionary = {
 	"colorSecondary": "colors.semantic.secondary",
 	"colorBorder": "colors.semantic.border",
 	"colorTileOutline": "colors.semantic.tileOutline",
+	"mapTopBarHeight": "components.mapTopBarHeight",
+	"iconButtonHit": "components.iconButton.hit",
+	"khinkaliGlyph": "components.khinkaliBar.glyphSize",
+	"khinkaliGlyphCompact": "components.khinkaliBar.glyphSizeCompact",
+	"khinkaliGap": "components.khinkaliBar.glyphGap",
+	"khinkaliGapCompact": "components.khinkaliBar.glyphGapCompact",
+	"khinkaliMinHeight": "components.khinkaliBar.minHeight",
+	"khinkaliFillMs": "components.khinkaliBar.fillMs",
+	"khinkaliLostMs": "components.khinkaliBar.lostMs",
+	"khinkaliTickMs": "components.khinkaliBar.tickMs",
+	"adBadgeMinHeight": "components.adBadge.minHeight",
+	"adBadgeIcon": "components.adBadge.iconSize",
+	"adBadgeBorder": "components.adBadge.borderWidth",
+	"adButtonMinHeight": "components.adButton.minHeight",
+	"adLoadingTimeoutMs": "components.adButton.loadingTimeoutMs",
+	"settingsRowMinHeight": "components.settingsRow.minHeight",
+	"toggleTrackWidth": "components.toggle.trackWidth",
+	"toggleTrackHeight": "components.toggle.trackHeight",
+	"toggleHit": "components.toggle.hit",
+	"confirmMaxWidth": "components.confirmDialog.maxWidth",
+	"resumeToastMs": "components.resumeToast.durationMs",
+	"popupBodyGap": "components.popup.bodyGap",
+	"textScaleLarge": "typography.textScaleSteps.large",
+	"textScaleXLarge": "typography.textScaleSteps.extraLarge",
+	"hudNumberMaxScale": "typography.textScaleSteps.hudNumberMaxScale",
 }
+
+## Text size setting (SettingsState.text_size) as a multiplier of every `font*` token. HUD numerals
+## are capped (tokens: hudNumberMaxScale), their slots are fixed.
+static var text_scale: float = 1.0
 
 static var _data: Dictionary = {}
 static var _loaded: bool = false
@@ -77,11 +107,27 @@ static func value(key: String) -> Variant:
 
 
 static func num(key: String) -> float:
-	return float(value(key))
+	var v := float(value(key))
+	if key.begins_with("font") and text_scale != 1.0:
+		v *= minf(text_scale, float(value("hudNumberMaxScale"))) if key == "fontHudNumber" else text_scale
+	return v
 
 
 static func i(key: String) -> int:
+	if key.begins_with("font"):
+		return int(roundf(num(key)))
 	return int(value(key))
+
+
+## "normal" | "large" | "xlarge" (SettingsState.TEXT_SIZES).
+static func set_text_size(size_name: String) -> void:
+	match size_name:
+		"large":
+			text_scale = float(value("textScaleLarge"))
+		"xlarge":
+			text_scale = float(value("textScaleXLarge"))
+		_:
+			text_scale = 1.0
 
 
 static func color(key: String) -> Color:

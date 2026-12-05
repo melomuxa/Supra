@@ -25,6 +25,37 @@
   "whip_crate_damage": 3,
   "ad_extra_moves": 5,
   "hint_idle_ms": 5000,
+  "spawn_bias": {
+    "extra_max": 3,
+    "min_need": 4,
+    "max_lift_pp": 20
+  },
+  "assist": {
+    "thresholds": [
+      0,
+      2,
+      3,
+      5
+    ],
+    "bias_extra": [
+      0,
+      0,
+      1,
+      2
+    ],
+    "extra_moves_pct": 10,
+    "extra_moves_cap": 3,
+    "hint_idle_ms_by_level": [
+      5000,
+      5000,
+      3000,
+      1500
+    ],
+    "friendly_min_lift_pts": 5,
+    "neutral_band_pts": 4,
+    "max_total_lift_pts": 25,
+    "player_toggle": true
+  },
   "score": {
     "piece": 20,
     "crate_destroyed": 100,

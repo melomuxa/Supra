@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** **M2 Specials and launch obstacles ✅ done (2026-12-04)** — QA GO for the rules layer; owner questions answered; touch size, vine readability and real-device speed still need a phone. **Next:** M3 Golden Khinkali lives + saving.
-**Play it on the Mac:** `godot --path client` (from the repo root). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (193 GUT tests + 100 Python rule tests).
+**Current milestone:** **M3 Golden Khinkali + saving ✅ built (2026-12-05)** — lives, 20-min regeneration, save/resume, fail streak + assist, ads stub, Settings, all wired into the UI and checked by touch on the iOS Simulator; QA GO for the logic and default-size screens. **Waiting on the owner's phone** (`docs/qa/m3-device-runsheet.md`) and on the owner's proofreading of the new Georgian strings (`docs/content/proofreading-m3.md`). **Next:** M4 map of Georgia + launch levels (start with the cultural-lead research for Kartli and Mtskheta-Mtianeti and the Q42 boss-host check).
+**Play it on the Mac:** `godot --path client` (from the repo root; debug builds show two DEV buttons on the list). **iOS Simulator:** `docs/tech/mobile-builds.md`. **Run all tests:** see `client/README.md` (GUT suite + 117 Python rule tests; counts in the M3 session log below).
 **Plan:** [TECHNICAL_PLAN.md](TECHNICAL_PLAN.md) · **Owner decisions pending:** [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) · **Game spec:** [design/owner-spec.md](design/owner-spec.md)
 
 ## Milestones
@@ -10,7 +10,7 @@
 | M0 Kickoff — team, engine, first docs | ✅ Done 2026-12-03 |
 | M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 101/101 tests, soak + bot clean, 4 minor (S4) bugs; **iOS Simulator run done 2026-12-04** (found + fixed a touch bug, regression test added, 3 device sizes checked); owner playtest pending |
 | M2 Specials and launch obstacles | ✅ Done 2026-12-04 — 4 specials + 11 combos, 2 boosters, 3 launch obstacles, 215 GUT + 100 rule tests, GDScript = Python reference (11,013 golden events), QA GO; owner answered Q34, Q38–Q43; device checks pending |
-| M3 Golden Khinkali + saving | ⏸ |
+| M3 Golden Khinkali + saving | ✅ Built 2026-12-05 — meta layer (save, lives, progress, attempts, assist, settings, ads stub, booster inventory), assist + spawn bias ported to the core (golden parity), Khinkali bar / fail flow / S12 / Settings / resume in the UI; QA GO for logic; **phone check pending**, Android not set up (T3) |
 | M4 Map of Georgia + 430 levels | ⏸ |
 | M5 Art, audio, rewarded ads | ⏸ |
 | M6 Release prep | ⏸ |
@@ -22,15 +22,15 @@
 | Technical plan | Team Lead | `docs/TECHNICAL_PLAN.md` v1 | ✅ Done |
 | Team & rules | Team Lead | `CLAUDE.md`, 9 role agents | ✅ Done |
 | Engine / tools | Owner + Team Lead | Godot 4.7.2 (Homebrew), local git, GUT 9.7.1 chosen | ✅ Done |
-| Game design | game-designer | GDD v0, match rules v0.1 (R-001..R-152 + event list), level schema + 3 levels, economy v0, Python reference sim (57 rule tests pass), bot, level validator | ✅ P0 done — written before the owner spec; v0.2 reconcile is M1 task 1 |
-| Content | cultural-lead | Kakheti, Adjara, Svaneti bibles; naming standard; strings ka/en (75 keys); sensitivities | ✅ P0 done — ~54 facts + 14 spellings UNVERIFIED |
-| UX/UI | ux-ui-designer | Flows, 28 screens, clickable prototype, tokens, fonts | ✅ P0 done — HUD delta for owner spec in M1 |
-| QA | qa-tester | M1: coverage matrix, 20 extra tests incl. soak, bot run, test report, 3 S4 bugs | ✅ M1 done |
-| Backend | backend-developer | ADR-001 (Firebase behind own API), API contract, privacy notes | ✅ Done — **parked** (owner roadmap is offline) |
+| Game design | game-designer | GDD v0, match rules v0.1 (R-001..R-152 + event list), level schema + 3 levels, economy v0, Python reference sim (57 rule tests pass), bot, level validator | ✅ M3: spawn bias + assist in the Python reference (117 rule tests), level format v4 + seed pools for all 14 levels, M3 economy without free fails (D-310..D-320) |
+| Content | cultural-lead | Kakheti, Adjara, Svaneti bibles; naming standard; strings ka/en (75 keys); sensitivities | ✅ P0 done — ~54 facts + 14 spellings UNVERIFIED · M3: 23 new Georgian strings + owner proofreading list (`docs/content/proofreading-m3.md`) |
+| UX/UI | ux-ui-designer | Flows, 28 screens, clickable prototype, tokens, fonts | ✅ M3 delta `docs/ux/m3-screens.md` (Khinkali bar, two-state fail popup, S12, Settings, resume) · older flows F01/F02/F07/F11/F12/F14 and screens S02/S18–S20 still mention a language picker, shop and restart → clean up in M4 |
+| QA | qa-tester | M1: coverage matrix, 20 extra tests incl. soak, bot run, test report, 3 S4 bugs | ✅ M1, M2, M3 QA done (M3: adversarial meta-layer tests + random-walk soak with real-core resume, UI layout audit at 360/375/390 pt, owner phone run-sheet `docs/qa/m3-device-runsheet.md`, bugs 008–018) |
+| Backend | backend-developer | ADR-001 (Firebase behind own API), API contract, privacy notes | ✅ Done — **parked** (owner roadmap is offline) · M3 side job: ads spike `docs/tech/ads-spike.md` (AdMob via the Poing Studios plugin, one-day gate at the start of M5; Godot 4.7 support UNCONFIRMED) |
 | Art | painter | — | ⏸ M4 (map), M5 (art) |
 | Motion | animator | `motion.json` + motion spec v0 (M2 preview included) | ✅ M1 done |
 | Audio | audio-designer | — | ⏸ M5 |
-| Client | game-developer | Godot project: pure core, view, input, HUD, win/lose, dev level list, Georgian strings, CI workflow, screenshot mode | ✅ M1 done |
+| Client | game-developer | Godot project: pure core, view, input, HUD, win/lose, dev level list, Georgian strings, CI workflow, screenshot mode · M2 specials/obstacles · M3 meta layer (`src/meta/`), assist + spawn bias in the core, Khinkali bar, fail flow, S12, Settings, cold-start resume, `SafeArea` | ✅ M1–M3 built; M3 layout fixes for xlarge text / small phones done |
 
 ## Session log
 
@@ -142,3 +142,35 @@ Owner tested the game in Xcode ("I like it for a start") and answered every open
 - **Meta:** "+1 Khinkali" ad capped at 5 a day (Q36); album items unlock on finishing the city (Q37); tablets supported by scaling (Q5); general audience (Q1-age); library SFX + commissioned folk themes (Q27); the owner proofreads Georgian text (Q22); analytics decided at M6 (Q10).
 - **Still open:** Q16 store markets and listing language (decide before M6); T3 Android Studio (owner: later, before M3 ends; the Team Lead reminds).
 - **Next (M3):** developer — Golden Khinkali bar, 20-minute regeneration timer (continues while closed), save/resume at the round reached, fail streak and the assist, ads stub flows, assist switch in Settings; designer — M3 economy without free fails; UX — lives, out-of-lives and +5-moves screens, Settings; cultural lead — new Georgian strings and boss-host check (Q42); iOS device preset waits for the real bundle id and Apple account (owner).
+
+### 2026-12-05 — Session 6: M3 Golden Khinkali + saving (Team Lead + 10 agent tasks)
+Owner said "start wave 3" = the first M3 wave. Data prepared first by the Team Lead: the approved `assist` / `spawn_bias` blocks in `rules.json` (verbatim from `m2-specs.md`), the ad cap 5/day (Q36) in `economy.json`. Baseline before any agent: 215 GUT, 100 rule tests, 14 levels valid.
+
+| Task | Role · model / effort | Result |
+|---|---|---|
+| Meta layer: save, lives, progress, attempts, assist inputs, settings, ads stub, booster inventory | game-developer · opus / high | ✅ `client/src/meta/` (13 files) + `docs/tech/meta-layer.md`; +85 tests |
+| Spawn bias + assist in the Python reference, level format v4, seed pools, M3 economy | game-designer · sonnet / medium | ✅ 117 rule tests, 14 levels valid, D-310..D-320. Spent ~80 min polishing seed pools; the Team Lead time-boxed it after seeing a 6-round tuning loop on one level |
+| M3 screens spec (Khinkali bar, fail flow, S12, Settings, resume) + cleanup | ux-ui-designer · sonnet / low, then haiku / low | ✅ `docs/ux/m3-screens.md`; old shop/language text replaced by pointers in S04/S08/S09/S11/S12/S13/S29, F05/F06 |
+| 23 new Georgian strings, assist-switch wording, owner proofreading list | cultural-lead · opus / medium | ✅ `docs/content/proofreading-m3.md`; switch label **მცირე დახმარება** |
+| AdMob plugin spike | backend-developer · sonnet / low | ✅ `docs/tech/ads-spike.md` (thin: no page fetch, much UNCONFIRMED; a 1-day gate at the start of M5) |
+| QA of the meta layer (adversarial + random-walk soak) | qa-tester · sonnet / medium | ✅ GO with conditions; bugs 008–012, exploits X1–X12 |
+| Fixes for bugs 009–012, small Meta APIs | game-developer · sonnet / medium | ✅ |
+| Assist + spawn bias ported to the GDScript core, goldens regenerated | game-developer · opus / high | ✅ matches the Python reference event for event; new `golden_replays_m3.json` (16 replays); only Sagarejo 01–03 changed besides the 3 new `level_started` keys (Team Lead checked the diff) |
+| UI wiring | game-developer · sonnet / medium | ✅ flow, `KhinkaliBar`, two-state fail popup, pause + quit confirm, S12, Settings, resume, debug-only DEV buttons; `dev_booster_stub.gd` removed |
+| Safe-area fix + resume telegraph | game-developer · sonnet / low | ✅ `SafeArea` helper; found by the Team Lead on the iOS Simulator |
+| QA of the UI layer, re-tests, owner run-sheet | qa-tester · sonnet / medium (resumed once after the owner's usage limit) | ✅ GO for logic and default-size screens; layout bugs 013/014/016/018 sent back |
+| Layout fixes for xlarge text and small phones (bugs 013, 014, 016, 018) | game-developer · sonnet / medium | ✅ Khinkali countdown wraps; popups capped at a share of the safe area with the body scrolling and the buttons pinned in a footer; booster bar inside the bottom safe band; HUD title picks full title / compact bar / "დონე N" by width; screenshot-mode notch applied before the screens are built. The seven pended QA layout audits are active and pass (the "known defect" escape hatch in the audit was removed, so any finding now fails) |
+
+**Team Lead checks:** re-ran GUT after each integration; verified the golden diff structurally; **ran the M3 build on the iPhone 18 Pro simulator with real touches** — new-player board (26 moves), swipe + cascade, kill the app mid-round → reopened on the same board with all 3 Khinkali, pause → costly-quit confirm → one Khinkali spent, countdown kept running while the app was closed. **Found a bug no headless test could:** the list's Khinkali countdown sat under the Dynamic Island → `SafeArea` fix, re-verified on the simulator. One full-suite failure of mine was a wall-clock budget in QA's soak test under load (not a defect) → QA removed the wall-clock assert.
+
+**Decisions taken by the Team Lead (owner can veto; also in `docs/design/decisions.md` / `docs/tech/meta-layer.md`):**
+- **A mid-level kill is not a fail.** The attempt is autosaved after every move as (level, run seed, assist, commands) and resumes by replaying them (D-310): the kill neither dodges nor causes a fail. If an app update changes the level, the attempt ends as a free quit (data fingerprint).
+- Clock moved **backwards** → re-anchor the timer to now (no free life, never a long freeze); a **forward** clock refills Khinkali and can reset the ad day — accepted for an offline game with no purchases. The ad day is the local calendar day.
+- Failed save → no new round starts (so a fail cannot be dodged). Stored move list capped at 300.
+- Fail popup has two states in one frame (+5-moves ad offer, then the result); **no Retry in the pause popup**; costly quit asks for confirmation.
+- Boss-host check (Q42) moved to M4 with the Kartli / Mtskheta-Mtianeti research.
+
+**Findings for the owner (details in `docs/OPEN_QUESTIONS.md`):** (1) with no free fails (Q35) and a 20-minute regeneration, the casual bot loses about **10 Khinkali an hour** and a casual player runs dry after ~25 min — tight, not broken; the numbers are data and can be tuned after real playtests; (2) a second loss after the +5-moves ad costs a Khinkali (designer's D-313); (3) the first three Sagarejo rounds got a move buffer (26 / 20 / 22) so a new player rarely loses a Khinkali there (chance of ending at 0 fell from 19.7 % to 2.8 %).
+
+**Known gaps / not done:** ads are a stub (AdMob is M5); the dropped-attempt toast reuses the generic error text (bug 015, needs one new Georgian string); no booster-tutorial levels exist yet (Sagarejo 4 and 5 arrive in M4, D-320) so debug builds have a DEV grant button; `sagarejo.07` is an accepted exception to the assist cap (D-319, M4 re-tune); Android not set up (T3); a device build needs a bundle id + Apple ID (T4); nothing tested on a real phone; reduce-motion crossfades and booster-grant toasts are not built.
+**Result of the last test run (Team Lead, machine idle, after the layout fixes):** GUT 34 scripts, **476 tests: 475 pass, 0 fail, 1 pending** (the pending one is the audit for bug 015, the dropped-attempt toast text, a known defect left for M4), 21 434 asserts, 133 s. Python reference sim `test_rules.py` 117 OK; `validate_levels.py` 14 files, 0 failing. The only console noise is Godot's "resources still in use at exit" warning at shutdown. The layout fixes were checked on screenshots only (360×740 with notch and 375×667 at the largest text size), not yet re-run on the iOS Simulator or a real phone.
