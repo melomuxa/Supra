@@ -1,66 +1,55 @@
-# UX flows — v1 (M1 update to the owner's decisions)
+# UX flows
 
-## Changelog v0 → v1 (2026-12-03)
+**Status:** partly superseded. M3 screens and rules live in [`m3-screens.md`](m3-screens.md) and win over this file. This file is the flow map: M1/M3 flows are current, M4 flows (map, album, region progression) and M5 flows (ads consent) are future and labelled. Cleaned 2026-12-05; removed flows are in git history.
 
-A delta, not a rewrite. Where a flow below still says otherwise, the **"v1 override"** note under its heading wins. Milestone tags **M1–M4** replace the old P1–P4 tags (M1 core gameplay, M2 specials/boosters/obstacles, M3 Golden Khinkali lives + saving, M4 map + launch levels + album, M5 art/audio/ads).
+Owner: ux-ui-designer. Screen IDs (`S01`…) refer to [`screens.md`](screens.md). Placeholder text keys appear as `[ui.something]`; final Georgian comes from `cultural-lead`. `ASSUMPTION` marks something that belongs to another role.
 
-- **Georgian only.** Language screen (S02) and the language setting are removed. All prototype text is the `ka` column of `client/data/i18n/strings.csv`; keys not yet in the table show as dotted `[key]` and are listed in `screens.md` ("Keys requested"). Georgian is never uppercased; no all-caps styles anywhere.
-- **Title სუფრა** (`title`). Splash shows it.
-- **No currency, no shop, no purchases.** Removed: coins, shop tab, buy sheets, purchase confirm/pending/failed, restore purchases, paid continue, pre-level booster purchase, wardrobe/dress-up (Q4 obsolete), account and cloud save (backend parked). Tabs are now **Map · Album**.
-- **Lives = 3 Golden Khinkali** in the Map top bar (M3). −1 only on a fail. Quitting is free before the first move; after it, it counts as a fail. +1 per 20 min (runs while closed). At 0, a rewarded ad gives +1 (S12).
-- **Boosters** are **Chokha Whip** (tap a tile to remove it) and **Mountain Wind** (shuffle), both cost no move; the bar has 2 slots, earned only (city completion, boss wins, one free at each tutorial). No "+" on empty slots; an empty slot is disabled (M2).
-- **+5 moves rewarded ad**, once per round, offered when moves run out (new S29, M5 ads; the prototype fakes the ad).
-- **Board up to 8 columns × 9 rows** (was 7 × 8). At 360 pt wide a tile is about 41 pt, under the 44 pt target; see S07.
-- **Album**: one page per region (3 dishes + 3 attire, locked silhouettes) replaces Collection + Wardrobe (M4).
-- 4-in-a-row special is **ისარი** (`special.line`); the Kartli tile stays ხანჯალი.
-- **Score and target** replace stars as the level result (M1). Stars are removed from HUD, win and map nodes.
+## Fixed by the owner (summary)
 
-| Piece | Milestone |
-|---|---|
-| HUD with level, score/target, moves, pause; win / fail with retry; dev level list | **M1** |
-| Goal chips, boosters, tile-symbol toggle, specials | M2 |
-| Golden Khinkali bar, fail cost, quit rule, out-of-lives ad, save/resume | M3 |
-| Map, region/city flow, album, +5 moves and +1 Khinkali ads (real) | M4 / M5 |
+- **Georgian only**, no language switch. Title **სუფრა**. Never uppercased.
+- **No currency, shop, purchases, account or cloud save.** Tabs (M4): **Map · Album**. Honest-ads rules apply to the two rewarded ads only: say what the ad gives, label it as an ad, close X always visible, no fake timers.
+- **Lives = 3 Golden Khinkali.** −1 on every failed round (Q35, no free fails); +1 per 20 min, timer runs while the app is closed; quitting before the first move is free, after it counts as a fail (Q14b); out of Khinkali: rewarded ad +1, max 5 a day (Q36). Back to map is always possible.
+- **Boosters:** Chokha Whip (tap a tile) and Mountain Wind (shuffle), no move cost, earned only, 2 slots, no "+".
+- **Board** up to 8 × 9. **Win screen** shows score vs target and stars 1–3; stars have no rewards tied to them (Q38).
+- **Settings** has an assist switch, default ON (Q41).
 
-Owner: ux-ui-designer. Status: draft for Team Lead review. Placeholder text keys appear as `[ui.something]`; final copy comes from `cultural-lead` (docs/content/). Screen IDs (`S01`…) refer to `docs/ux/screens.md`. The clickable prototype is `docs/ux/prototype/index.html`.
+| Piece | Milestone | Status |
+|---|---|---|
+| HUD, win / fail, dev level list | M1 | built |
+| Goal chips, boosters, specials | M2 | built |
+| Khinkali bar, fail cost, quit rule, out-of-Khinkali ad flow, save/resume, settings, assist | M3 | built (spec: `m3-screens.md`; ads are fakes until M5) |
+| Map, region/city flow, album | M4 | future |
+| Real ads, art, audio | M5 | future |
 
-## 0. How to read this document
+## Flow index
 
-- Each flow has numbered steps, then a Mermaid flowchart of the same flow (render with any Mermaid viewer or GitHub).
-- Phase tag per flow: **P1** = in the P1 prototype (core loop only: map → level → win/fail → map, plus settings), **P2** = vertical slice, **P3** = production, **P4** = soft launch. A flow can have a P1 slice and a later remainder; the table below says which parts.
-- `ASSUMPTION` marks something that belongs to another role (game designer, backend). I decided it so work can continue; the owner of that area may overrule it.
+| ID | Flow | State |
+|---|---|---|
+| F01 | First launch and FTUE | M1 tutorial level; welcome and guided levels M4 |
+| F02 | Returning launch and resume | M3 current |
+| F03 | Core loop: list/map → level start → play → end | M1/M3 current; map is M4 |
+| F04 | Level win | M1 current; booster and album rewards M2/M4 |
+| F05 | Level fail | M3 current (`m3-screens.md` §2) |
+| F06 | Golden Khinkali (lives) | M3 current (`m3-screens.md` §1, §3) |
+| F08 | Region progression | M4 future |
+| F09 | Album | M4 future |
+| F12 | Settings | M3 current (`m3-screens.md` §4) |
+| F14 | Pause, interruption, back button | M3 current |
+| F15 | Offline and errors | M3 current, trimmed |
+| F16 | Consent and privacy (rewarded ads) | M5/M6 future |
 
-### Flow index and phase map
+Removed and not coming (owner decisions): F07 old booster purchase flow (boosters are earned only, specified in `m3-screens.md` and S07), F10 wardrobe, F11 shop and purchase, F13 account and cloud save (backend parked).
 
-| ID | Flow | M1 | Later |
-|---|---|---|---|
-| F01 | First launch and FTUE | splash → tutorial level 1 (no language step) → dev list | M2/M4: guided levels 1-3, free booster, map |
-| F02 | Returning launch | splash → dev level list | M3 resume + saved progress; M4 map |
-| F03 | Core loop: map → level start → play → end | dev list → start → play → end → dev list | M4 map |
-| F04 | Level win and rewards | score + retry/next | M2 booster earned; M4 album reveal |
-| F05 | Level fail, retry | retry / back; points short | M3 Khinkali cost; M5 +5 moves ad (S29) |
-| F06 | Lives (Golden Khinkali) | No | M3 (+ ad M5) |
-| F07 | Boosters | No | M2 |
-| F08 | Region progression | No | M4 |
-| F09 | Album | No | M4 |
-| F10 | Wardrobe / dress-up | **Removed** (Q4 obsolete) | — |
-| F11 | Shop and purchase | **Removed** (Q20, Q23) | — |
-| F12 | Settings | sound, music, haptics, reduce motion, text size, version | — |
-| F13 | Account linking and cloud save | **Parked** (no backend) | — |
-| F14 | Pause, interruption, back button | Yes (quit-free / quit-costs rule from M3) | — |
-| F15 | Offline and errors | save-corruption recovery, generic error | M3/M5 ad unavailable offline |
-| F16 | Consent and privacy | No | M5/M6 (ads consent) |
+## Global navigation rules
 
-### Global navigation rules (apply to every flow)
-
-1. Portrait only. One-handed: primary actions sit in the bottom 40 % of the screen; the top 20 % is read-only status (see `ui-kit.md`).
-2. Main tabs (bottom tab bar): **Map · Album** (M4; in M1 the dev level list stands in for the map). Settings is a gear at the top right of the Map screen and a row inside the pause menu. During play there is no tab bar.
-3. Android system Back / iOS back-swipe: closes the topmost popup → otherwise goes one level up → on the Map root it backgrounds the app (no "are you sure" dialog) → during play it opens Pause (F14).
-4. One popup at a time, except that a confirm dialog (S27) may sit on top of the menu that opened it. If several want to appear, the order is: system error → reward reveal → region unlock → everything else. Offers are never shown on launch, during play, or in the first 3 levels. An offer is only shown after the player taps something that leads to it (shop, empty booster, out of lives).
-5. Every popup, sheet and offer has a visible close button (≥ 44 pt, top right) from the first frame, plus Back behaviour as above.
-6. Nothing in the core loop requires the network or an account. Features that need it are shown disabled with a reason, never hidden (F15).
-7. All state changes in Settings apply immediately; there is no Save button. There is no language setting (Georgian only).
-8. No timers or urgency except real ones the player can verify (the life-regeneration countdown).
+1. Portrait only. One-handed: primary actions in the bottom 40 % of the screen; the top 20 % is read-only status (`ui-kit.md`).
+2. Main tabs (M4): **Map · Album**. Until M4 the dev level list stands in for the map, with the Khinkali bar and gear on its top bar. Settings is a gear on that top bar and a button in the pause popup. During play there is no tab bar.
+3. Android Back / iOS back-swipe: closes the topmost popup, otherwise goes one level up; on the root it backgrounds the app with no dialog; **during play it opens Pause, never quits**.
+4. One popup at a time, except the quit confirm (S27), which may sit on top of the pause popup. Order if several want to appear: system error, reward reveal, region unlock, everything else. Nothing is offered on launch or during play; an ad is offered only after the player reaches a decision point (moves out, Khinkali out).
+5. Every popup and sheet has a visible close button (≥ 44 pt, top right) from the first frame, plus Back behaviour as above.
+6. Nothing in the core loop needs the network. Features that need it (rewarded ads) are shown disabled with a reason, or skipped where a disabled button would be a dead end (`m3-screens.md` §2).
+7. Settings apply immediately; there is no Save button.
+8. No timers or urgency except the real Khinkali countdown.
 
 ### Navigation overview
 
@@ -69,148 +58,90 @@ flowchart TD
     S01["S01 Splash (სუფრა)"] --> Q{"First launch?"}
     Q -->|"yes"| T1["Tutorial level 1 on S07"]
     T1 --> S10a["S10 Win"]
-    S10a --> S04["S04 Map (M4) / dev list (M1)"]
+    S10a --> S04["S04 Map (M4) / dev list (M1-M3)"]
+    Q -->|"unfinished attempt"| S07
     Q -->|"no"| S04
     S04 --> S06["S06 Level start popup"]
-    S06 -->|"0 khinkali (M3)"| S12["S12 Out of khinkali: ad +1"]
+    S06 -->|"0 Khinkali"| S12["S12 Out of Khinkali: ad +1"]
     S06 --> S07["S07 Gameplay HUD"]
     S07 --> S08["S08 Pause"]
     S08 --> S07
     S07 --> S10["S10 Win"]
-    S07 -->|"out of moves, first time"| S29["S29 +5 moves ad"]
-    S29 --> S07
-    S29 --> S11["S11 Fail"]
-    S07 --> S11
+    S07 -->|"moves 0"| S11A["S11 state A: +5 moves ad"]
+    S11A -->|"rewarded"| S07
+    S11A -->|"no thanks or X"| S11B["S11 state B: Khinkali -1, result"]
+    S07 -->|"moves 0, no ad available"| S11B
     S10 --> S04
-    S11 --> S06
-    S11 --> S04
+    S11B --> S06
+    S11B -->|"Retry at 0"| S12
+    S11B --> S04
     S04 --> S13["S13 Settings"]
     S04 --> S14["S14 Album (M4)"]
-    S14 --> S15["S15 Album item detail"]
+    S14 --> S15["S15 Album item detail (M4)"]
 ```
 
 ---
 
-## F01 First launch and FTUE — P1 (lite) / P2 (full)
+## F01 First launch and FTUE — M1 tutorial level; rest M4
 
-> **v1 override:** no language step. First launch = splash → short welcome (`ui.welcome`) → tutorial level 1 with the free first booster (M2). No account prompt.
+Goal: the first match within 30 seconds of the first launch, with no sign-up, no permission prompts and no offers.
 
-Goal: the player is making their first match within 30 seconds of the first launch, in their own language, with no sign-up, no permission prompts and no offers.
+1. Native launch image, then Godot splash (S01).
+2. No save found: first launch. There is no language step.
+3. (M4) Short welcome `ui.welcome`.
+4. Tutorial level 1 (S07 in tutorial mode) starts directly, without the map and the level-start popup. A coach-mark overlay (S03) highlights one thing at a time: swap two adjacent tiles, make a 3-match, watch the goal. Tap-tap and drag both work. `ASSUMPTION` (game designer owns the level).
+5. Win screen (S10), then the list/map with level 2 current.
+6. New mechanics get a one-time coach mark the first time they appear (`hints_seen`). Replay from Settings → How to play is planned, not in M3.
+7. Not in the FTUE, by design: account prompt, notification or tracking prompts, any offer.
+8. Coach marks have a visible Skip; skipping marks the hints as seen.
 
-1. App starts: native launch image → Godot splash (S01). No progress bar unless loading exceeds 1.5 s.
-2. App finds no save → first launch.
-3. Language picker (S02): two large buttons, each labelled in its own language (`[lang.ka.endonym]`, `[lang.en.endonym]`). The device locale is pre-selected, one tap on Continue confirms. Shown even if the device locale is ka or en, because Georgian is a first-class language and the device locale is not always the player's choice.
-4. The choice is saved; the UI re-renders at once. It can be changed later in Settings (F12).
-5. Tutorial level 1 (S07 in tutorial mode) starts directly, without the map and without the level-start popup. A coach-mark overlay (S03) highlights one thing at a time: swap two adjacent tiles → make a 3-match → watch the goal counter. Tap-to-swap and drag both work. Level 1 is a scripted win. `ASSUMPTION` (game designer owns the level).
-6. Win screen (S10), then the Map (S04) with the first region revealed and level 2 as the current node.
-7. New mechanics are introduced by a one-time coach mark the first time they appear on a board (tracked as `hints_seen`). Hints can be replayed from Settings → How to play.
-8. Not in the FTUE, by design: account prompt (first offered after level 10, F13), notification and tracking prompts (after the first win, P4, F16), any store offer.
-9. Skip: coach marks have a visible Skip control; skipping marks the hints as seen.
+## F02 Returning launch and resume — M3
 
-```mermaid
-flowchart TD
-    A["Launch"] --> B["S01 Splash"]
-    B --> C{"Save found?"}
-    C -->|"no"| D["S02 Language picker"]
-    C -->|"yes"| R["F02 Returning launch"]
-    D --> E["Save language and re-render"]
-    E --> F["Tutorial level 1 with coach marks S03"]
-    F --> G{"Skip tapped?"}
-    G -->|"yes"| H["Mark hints seen"]
-    G -->|"no"| I["Complete scripted 3-match"]
-    H --> I
-    I --> J["S10 Win"]
-    J --> K["S04 Map, level 2 current"]
-    K --> L["P4: F16 Consent after first win"]
-```
+1. Splash (S01); the local save loads.
+2. **Unfinished attempt in the save** (moves ≥ 1, not won, not lost): the client replays the saved moves and opens **straight onto the board** with the toast `ui.resume.toast`. No Khinkali is lost by a kill. Killed on the fail screen: board then S11 state A (offer unused) or state B. Full table: `m3-screens.md` §5.
+3. Otherwise land on the list/map (M4: scrolled to the current node). No "welcome back" or daily-reward popup.
+4. Khinkali that regenerated while away are simply shown in the bar.
+5. Corrupt save: recovery screen S25-REC (restore from the backup file, or start over with a confirm that states the loss).
 
-## F02 Returning launch — P1 / P2
+## F03 Core loop — M1/M3 (map M4)
 
-1. Splash (S01); the local save loads (offline-first).
-2. If an account is linked and the network is up: sync in the background, no spinner, no blocking (P2, F13). A conflict is shown only after the player is on the Map, never over the splash.
-3. Check pending purchases and restore (P3/P4). Silent unless something finished, then a toast.
-4. If a level was interrupted (app killed or crashed mid-level), show "Resume level?" (P2). Resume restores the board from the saved seed and move log. Leave counts as quit (F14).
-5. Otherwise land on the Map (S04), scrolled to the current level node. No "welcome back" popup, no daily-reward popup.
-6. Lives that regenerated while away are simply shown in the top bar (F06).
+1. List/map: tap a level. Locked levels answer with an icon swap and a toast `[ui.map.locked]`, never silence.
+2. 0 Khinkali: S12 opens instead of the start popup.
+3. Level start popup (S06): level number, goals (shape icon + number), moves, close X, Play.
+4. Play → S07. No Khinkali is spent yet; the charge happens on fail or a costly quit (`m3-screens.md` §2).
+5. After the board settles: all goals met → Win (F04); moves 0 with goals unmet → Fail (F05).
+6. Close X on S06 or Back returns to the list/map at no cost.
 
 ```mermaid
 flowchart TD
-    A["Launch"] --> B["S01 Splash and load local save"]
-    B --> C{"Account linked and online?"}
-    C -->|"yes"| D["Background sync, non-blocking"]
-    C -->|"no"| E{"Interrupted level saved?"}
-    D --> E
-    E -->|"yes"| F["Resume level dialog"]
-    E -->|"no"| G["S04 Map at current level"]
-    F -->|"Resume"| H["S07 Gameplay restored"]
-    F -->|"Leave"| I["Treat as quit, F14"]
-    I --> G
-    D -.->|"conflict found"| J["S22 Conflict dialog after Map is shown"]
-```
-
-## F03 Core loop: map → level start → play → end — P1
-
-1. Map (S04): the player taps a level node. Nodes are ≥ 56 pt; the current node is 64 pt. Locked nodes respond with a short "locked" shake-free feedback (icon swap + toast `[ui.map.locked]`), never silence.
-2. Level start popup (S06): level number, goals (shape icon + number, not colour alone), move count, close button. In P3 also optional pre-level boosters. If lives = 0, F06 intercepts here.
-3. Tap Play → Gameplay (S07). No life is spent yet (`ASSUMPTION`: a life is spent when the level ends in failure or the player quits, see F05 and F14).
-4. The player makes moves. The HUD updates goals and moves live. Pause is reachable at the bottom left (F14).
-5. End condition is evaluated after the board settles: all goals met → Win (F04); moves = 0 with goals unmet → Fail (F05).
-6. Both end screens lead back to the Map (or straight on to the next level / a retry). The Map scrolls to the relevant node; with reduce motion it jumps.
-7. Close X on the level start popup, or Back, returns to the Map at no cost.
-
-```mermaid
-flowchart TD
-    A["S04 Map"] --> B{"Node state"}
-    B -->|"locked"| C["Toast: locked, stay on map"]
-    B -->|"unlocked or current"| D{"Lives available?"}
-    D -->|"no"| E["S12 Out of lives, F06"]
-    D -->|"yes, or P1"| F["S06 Level start popup"]
+    A["List / Map"] --> B{"Level state"}
+    B -->|"locked"| C["Toast: locked"]
+    B -->|"open"| D{"Khinkali at least 1?"}
+    D -->|"no"| E["S12 Out of Khinkali"]
+    D -->|"yes"| F["S06 Level start popup"]
     F -->|"Close or Back"| A
     F -->|"Play"| G["S07 Gameplay"]
     G --> H{"After board settles"}
     H -->|"goals met"| I["F04 Win"]
     H -->|"moves 0, goals unmet"| J["F05 Fail"]
     H -->|"moves left"| G
-    G -->|"Pause"| K["F14 Pause"]
+    G -->|"Pause or Back"| K["F14 Pause"]
     I --> A
     J --> A
 ```
 
-## F04 Level win and rewards — P1 (stars only) / P2 / P3
+## F04 Level win — M1 (stars and score) / M2 / M4
 
-> **v1 override:** result is score vs target, no stars and no coins. Reward rows: earned booster (M2), album item (M4). Buttons: next level, back to map, retry.
+1. Goals complete. The board settles; a "level complete" banner plays up to 1 s, skippable by tap.
+2. Win screen (S10): score vs target, stars 1–3 as shapes **and** the text `[ui.stars] n/3` (Q38: kept, no rewards tied to stars).
+3. Reward rows (M2 booster, M4 album item) appear one by one; tap skips; with reduce motion all show at once. A new collectible opens the reveal sheet S26 (M4).
+4. Buttons: **Next level** (primary, 56 pt) · **Map** (secondary) · **Replay** (tertiary, only when stars < 3).
+5. A replayed level pays out only improvements; the screen says so in text (`[ui.win.no_new_rewards]`).
+6. Last level of a region: F08 continues from here (M4).
 
-1. Goals complete. The board finishes settling; a "level complete" banner plays for up to 1 s and is skippable by tap.
-2. Win screen (S10) shows stars. Stars are shown as filled/outlined star shapes **and** the text `[ui.stars] 2/3`, so the result is not colour-only.
-3. Rewards appear one by one (P2+): coins, boosters, a collectible fragment. Tap skips to the end. With reduce motion all rewards show at once, without count-up animation.
-4. If this win unlocked a recipe or garment (P3), a reward reveal sheet (S26) follows with **View in collection** and **Continue**.
-5. Buttons: **Next level** (primary, bottom, 56 pt) · **Map** (secondary) · **Replay** (tertiary, only shown when stars < 3).
-6. A replayed level pays out only improvements; the screen says so in text (`[ui.win.no_new_rewards]`), so the player is never confused about missing rewards.
-7. If it was the last level of a region, F08 continues from here.
+## F05 Level fail — M3
 
-```mermaid
-flowchart TD
-    A["Goals complete"] --> B["Banner: level complete, skippable"]
-    B --> C["S10 Win with stars"]
-    C --> D{"Rewards to show?"}
-    D -->|"yes"| E["Reward sequence, tap to skip"]
-    D -->|"no"| G
-    E --> F{"Collectible unlocked?"}
-    F -->|"yes"| F2["S26 Reward reveal"]
-    F -->|"no"| G["Buttons: Next, Map, Replay"]
-    F2 --> G
-    G -->|"Next level"| H["S06 for next level"]
-    G -->|"Map"| I["S04 Map"]
-    G -->|"Replay"| J["S07 same level"]
-    G --> K{"Last level of region?"}
-    K -->|"yes"| L["F08 Region complete"]
-```
-
-## F05 Level fail, continue, retry — P1 (retry / leave) / P3 (paid continue)
-
-> **v1 override:** no paid continue. When moves run out and the +5 moves offer has not been used this round, show S29 (rewarded ad, once per round, close X = decline). Declined or already used → S11: points short, **Retry** (primary), **Back to map**. A fail costs 1 Golden Khinkali (M3).
-
-M3 summary: moves reach 0 with goals unmet → state A of S11 (rewarded +5 moves ad, skipped when no ad is available). Leaving state A without the ad costs 1 Golden Khinkali, shown in state B → Retry (or S12 at 0 Khinkali) or Back to map. Full spec: `m3-screens.md` §2.
+Full spec: `m3-screens.md` §2. Summary: moves reach 0 with goals unmet → S11 **state A** (rewarded +5 moves ad, once per round; skipped to state B when no ad is available). Leaving state A without the ad ends the round and costs 1 Golden Khinkali, shown in **state B**. State B: Retry (at 0 Khinkali opens S12) or Back to map. No paid continue, no coins.
 
 ```mermaid
 flowchart TD
@@ -221,62 +152,34 @@ flowchart TD
     C -->|"no thanks or X"| E["Khinkali minus 1, S11 state B"]
     E -->|"Retry, Khinkali at least 1"| F["S07 new attempt"]
     E -->|"Retry, Khinkali 0"| G["S12 out of Khinkali"]
-    E -->|"Back to map or X"| H["S04 Map"]
+    E -->|"Back to map or X"| H["List / Map"]
 ```
 
-## F06 Lives — P2
+## F06 Golden Khinkali — M3
 
-> **v1 override:** 3 Golden Khinkali in the Map top bar. −1 only on fail (winning is free). Quitting is free before the first move; after it, it is a fail. +1 per 20 min, timer continues while closed (store the target timestamp, show `ui.khinkali.next_in`). At 0, Play and Retry open S12 with a rewarded ad for +1; close X is always present. Real countdown only.
-
-M3 summary: 3 Golden Khinkali in the Map top bar (solid = held, dashed = empty) with a `mm:ss` countdown to the next one (+1 per 20 min, runs while the app is closed). −1 on every failed round, no free fails. At 0, a rewarded ad gives +1 (max 5 a day) on S12; Back to map is always available. No coins, no refill, no shop. Full spec: `m3-screens.md` §1 and §3.
+Full spec: `m3-screens.md` §1 and §3. Summary: 3 Golden Khinkali (solid = held, dashed = empty) with a `mm:ss` countdown to the next (+1 per 20 min, computed from timestamps, runs while closed). −1 on every failed round; winning is free. At 0, a rewarded ad gives +1 (max 5 a day) on S12; Back to map is always available. No coins, refill or shop.
 
 ```mermaid
 flowchart TD
-    A["Tap level node"] --> B{"Khinkali at least 1?"}
+    A["Tap level"] --> B{"Khinkali at least 1?"}
     B -->|"yes"| C["S06 Level start"]
     B -->|"no"| D["S12 Out of Khinkali"]
     D -->|"Watch ad, rewarded"| E["+1 Khinkali, Play now"]
-    D -->|"Back to map"| F["S04 Map, countdown continues"]
+    D -->|"Back to map"| F["List / Map, countdown continues"]
     D -.->|"countdown reaches 0"| E
 ```
 
-## F07 Boosters — P2 (in level) / P3 (buy, pre-level)
+## F08 Region progression — M4 (future)
 
-> **v1 override:** two boosters, **Chokha Whip** (tap-target, then tap a tile) and **Mountain Wind** (instant shuffle); neither costs a move. Earned only; no purchase, no "+" slot, no pre-level boosters. An empty slot is disabled with a count of 0 and a text hint on tap.
+Launch regions: Kakheti, Kartli, Mtskheta-Mtianeti (11 cities). Other regions: the "coming soon" band only.
 
-1. In level: three booster slots sit in the bottom bar (S07), each ≥ 56 pt, showing icon plus a numeric count badge.
-2. Tap a slot with count > 0. **Targeted boosters** enter target mode: a banner `[ui.booster.pick_target]` appears, the board dims lightly, the slot shows a thick outline (selected cue is thickness, not colour). Tap a tile to apply; tap the slot again, the banner's Cancel, or Back to cancel with no cost. **Untargeted boosters** apply on tap.
-3. Applying decrements the count. Whether it also costs a move is a game-designer rule (`ASSUMPTION`: it does not).
-4. A slot with count 0 shows a plus sign. Tap opens a compact buy sheet (S18-compact): item, quantity, price in coins, **Buy** and a close X. Not enough coins → the sheet shows the shortfall and a **Go to shop** button; the level stays paused underneath.
-5. Pre-level boosters (P3): on S06 the player may toggle up to N boosters before Play; a toggled booster shows a check icon and the count is reserved, released again if the player closes the popup.
-6. Boosters earned as rewards show a "+1" on the slot (static with reduce motion).
-
-```mermaid
-flowchart TD
-    A["S07 Tap booster slot"] --> B{"Count above 0?"}
-    B -->|"no"| C["Compact buy sheet"]
-    C --> D{"Enough coins?"}
-    D -->|"yes"| E["Buy, count plus 1, back to S07"]
-    D -->|"no"| F["Show shortfall and Go to shop"]
-    B -->|"yes"| G{"Needs a target?"}
-    G -->|"yes"| H["Target mode banner and Cancel"]
-    H -->|"tap tile"| I["Apply booster"]
-    H -->|"cancel or Back"| A2["Back to S07 normal"]
-    G -->|"no"| I
-    I --> J["Count minus 1, resolve board"]
-```
-
-## F08 Region progression — P1 (stub) / P2 / P3
-
-> **v1 override:** launch regions are Kakheti, Kartli, Mtskheta-Mtianeti (11 cities, M4). Other regions: the "coming soon" band only.
-
-1. The Map (S04) is one vertical journey, bottom to top, divided into regions (seed: Kakheti → Adjara → Svaneti). Each region has a header band with its name (ka and en keys) and a gate node at its end.
-2. A gate shows what is needed to pass (`ASSUMPTION`: all levels cleared, optionally N stars, game designer decides) as progress text and a bar, e.g. `[ui.gate.progress] 34/45`.
-3. Tap a locked gate → bottom sheet: requirement, current progress, and a **Go to level X** shortcut to the nearest unfinished level that helps. Close X present.
-4. Finishing the last level of a region → **Region complete** screen (S05): recipes collected x/y, garments collected y/z, **Continue**. Optional share image (P3+).
-5. Continue → travel transition: the map moves to the next region (jump with reduce motion), then a short region intro card (name, one line of intro text, one dish and one garment illustration), dismissed by tap or Close.
-6. Regions not built yet end in a "Coming soon" band (`[ui.map.coming_soon]`), never a dead end or a broken node. This is the P1 end state.
-7. Georgia overview (P3, optional S04b): a stylised map of all regions, drawn with Georgia within its internationally recognised borders (project rule 8). Any content decision touching those borders goes to the owner before it is drawn.
+1. The Map (S04) is one vertical journey, bottom to top, divided into regions, each with a header band and a gate node at its end.
+2. A gate shows what is needed to pass (`ASSUMPTION`: game designer decides) as progress text and a bar, e.g. `[ui.gate.progress] 34/45`.
+3. Tap a locked gate → bottom sheet S28: requirement, progress, **Go to level X**, close X.
+4. Finishing a region's last level → **Region complete** (S05): recipes x/y, garments y/z, **Continue**.
+5. Continue → travel transition (jump with reduce motion), then a region intro card.
+6. Regions not built end in a "Coming soon" band, never a dead end.
+7. Georgia overview (optional S04b): within Georgia's internationally recognised borders (project rule 8); border decisions go to the owner first.
 
 ```mermaid
 flowchart TD
@@ -287,271 +190,106 @@ flowchart TD
     E --> F["Region intro card"]
     F --> G["S04 Map in new region"]
     D -->|"no"| H["Coming soon band on Map"]
-    A2["Tap locked gate"] --> I["Bottom sheet: requirement and progress"]
+    A2["Tap locked gate"] --> I["S28 sheet: requirement and progress"]
     I -->|"Go to level X"| J["S06 Level start"]
     I -->|"Close"| A
 ```
 
-## F09 Collection: recipes — P3 (placeholder screen in P1 prototype)
+## F09 Album — M4 (future)
 
-> **v1 override:** this is the **Album** (M4): one page per region, 3 dishes + 3 attire with a short fact each; locked = dashed silhouette plus text.
+One page per region (3 launch regions), each with Dishes (3) and Attire (3) cards; no Recipes/Wardrobe sub-tabs.
 
-1. Tab bar → Collection (S14). Sub-tabs: **Recipes · Wardrobe**; the last used sub-tab is remembered.
-2. Recipes are grouped by region. Collected: full art and name. Not yet collected: silhouette and a hint of how to get it (`[ui.collection.locked_hint]` with the level or region). Never a blank hole.
-3. New items carry a "New" label (text plus dot) until opened. The tab icon shows a numeric badge with the count of new items.
-4. Tap a card → Recipe detail (S15): art, name (ka and en), region, short story and ingredients from `cultural-lead`, and where it was earned. Close/Back returns to the same scroll position.
-5. Empty state (nothing collected): the grid shows all silhouettes with a one-line explanation and a **Play** button to the Map.
-6. Text on this screen is the longest in the game. Detail text scrolls, never truncates, and respects Text size (F12).
+1. Tab bar → Album (S14), a pager of region pages.
+2. Collected: full art and name. Not collected: dashed silhouette + lock icon + text hint (`[ui.collection.locked_hint]`). Never a blank hole.
+3. New items carry a "New" label (text plus dot) until opened; the tab shows a numeric badge.
+4. Tap a card → item detail (S15): art, name, region, short fact (UNVERIFIED until reviewed), where it was earned. Back returns to the same scroll position.
+5. Empty state `ui.album.empty`: all silhouettes, one line, **Play** button to the Map.
+6. Detail text scrolls, never truncates, and respects Text size.
 
 ```mermaid
 flowchart TD
-    A["Tab: Collection S14"] --> B{"Sub-tab"}
-    B -->|"Recipes"| C["Grid grouped by region"]
-    B -->|"Wardrobe"| W["F10 Wardrobe"]
-    C --> D{"Any collected?"}
+    A["Tab: Album S14"] --> D{"Any collected?"}
     D -->|"no"| E["Silhouettes plus Play button"]
     E --> M["S04 Map"]
     D -->|"yes"| F["Tap card"]
     F --> G{"Collected?"}
-    G -->|"yes"| H["S15 Recipe detail"]
-    G -->|"no"| I["Locked hint sheet with Go to level"]
-    H -->|"Back"| C
+    G -->|"yes"| H["S15 Item detail"]
+    G -->|"no"| I["Locked hint with Go to level"]
+    H -->|"Back"| A
 ```
 
-## F10 Wardrobe / dress-up — P3 (placeholder screen in P1 prototype)
+## F12 Settings — M3
 
-> **v1:** REMOVED. The owner spec has no dress-up screen (Q4 obsolete).
+Full spec: `m3-screens.md` §4. Entry: gear on the list/map top bar, or the Settings button in the pause popup (Back returns to the pause popup). Rows: sound effects, music, haptics, reduce motion, text size (optional), assist switch. No language, account, purchase or notification rows. About / licences (S23) is planned (the OFL texts for the embedded fonts must be reachable before release, M6).
 
-1. Collection → Wardrobe (S16). Layout: a large character preview on top (≥ 40 % of the screen height), slot tabs below (placeholder slots: Head · Body · Belt · Accessory — final slots from `cultural-lead` and `painter`), and a garment grid at the bottom in the thumb zone.
-2. Tap an owned garment: it is applied to the preview immediately. Tap it again to remove. There is no Save button; the outfit saves automatically. A **Reset** button restores the default look.
-3. Tap an unowned garment: an info sheet (S17) shows the silhouette, where it is unlocked (region and level or recipe goal), and a close X. Garments are earned by progress, never bought with real money in v1 (`ASSUMPTION`: cosmetic only, no gameplay effect; owner to confirm).
-4. Owned garment: S17 also shows region, the cultural note (UNVERIFIED until reviewed), and **Wear**.
-5. Regional sets show progress (`3/5`) and a complete-set mark in text and icon.
-6. Optional (later): share a picture of the outfit through the OS share sheet. No account needed.
-7. No idle animation of the character with reduce motion on.
+## F14 Pause, interruption, back button — M3
+
+Full spec: `m3-screens.md` §2 (pause captions).
+
+1. Pause button in the HUD opens the pause popup (S08): **Resume** (primary), **Settings**, **Leave level**. **No Retry, no Restart.** Close X = Resume.
+2. **Before the first move:** caption `ui.pause.quit_free`; Leave acts at once, no confirm, no Khinkali change.
+3. **After the first move:** caption `ui.pause.quit_costs`; Leave opens the S27 confirm (`ui.quit.confirm_title`, buttons `ui.quit_level` and `ui.resume`). Confirming spends 1 Khinkali, returns to the list, toast `ui.fail.khinkali_lost`. Back / X in the confirm means "stay".
+4. Android Back or iOS back-swipe during play opens Pause, never quits.
+5. Interruptions (call, app switch): on return the pause popup is open; no auto-resume. App killed: F02 resume.
 
 ```mermaid
 flowchart TD
-    A["S16 Wardrobe"] --> B["Pick slot tab"]
-    B --> C["Garment grid"]
-    C --> D{"Owned?"}
-    D -->|"yes"| E["Apply to preview now"]
-    E --> F["Auto-save outfit"]
-    E -->|"tap again"| G["Remove from preview"]
-    D -->|"no"| H["S17 Info sheet with unlock hint"]
-    H -->|"Close"| C
-    C -->|"long press or info icon"| I["S17 Garment detail"]
-    A --> J["Reset button, confirm"]
-    A --> K["Back to S14"]
-```
-
-## F11 Shop and purchase — P3 (soft currency) / P4 (real money)
-
-> **v1:** REMOVED. No currency, shop or purchases (Q20, Q23). The honest-monetization rules now apply only to the two rewarded ads: say what the ad gives, label it as an ad, close X always visible, no fake timers.
-
-Honest monetisation rules for this flow: the real price in local currency is always visible on the button; there is one soft currency (coins) in the UI and no second premium currency; no countdown timers, no struck-through fake "was" prices, no pre-ticked extras; every offer has a close X from the first frame.
-
-1. Entry: tab bar → Shop (S18), or from an empty-booster sheet (F07), the fail screen (F05) or Out of lives (F06). When entered from another flow, Back returns to that flow, not to the Map.
-2. Product cards: item art, quantity, price. Real-money prices come from the store SDK as already formatted strings; the game never computes or converts them.
-3. Tap Buy → confirmation sheet (S19): what you get, what it costs, **Buy** and **Cancel**. Real-money purchases then use the system store sheet.
-4. Pending (slow network, "ask to buy", deferred): a non-blocking banner `[ui.purchase.pending]`; the card shows "pending"; the player keeps playing. On resolution a toast and a reward reveal (S26).
-5. Failed: user-cancelled → silent return. Network → dialog with **Try again**. Store error → dialog with **Try again** and **Contact support**. Nothing is charged until the store says so, and the dialog says that in text.
-6. Success: reward reveal (S26), balance updates in the top bar.
-7. **Restore purchases** is in the Shop footer and in Settings.
-8. Offline: the Shop shows the cached catalogue dimmed, Buy buttons disabled, and a banner explaining why (`[ui.offline.shop]`). Never an empty screen.
-9. Server-side receipt validation and refunds are a backend decision (open question).
-
-```mermaid
-flowchart TD
-    A["S18 Shop"] --> B{"Online?"}
-    B -->|"no"| C["Cached catalogue, Buy disabled, offline banner"]
-    B -->|"yes"| D["Tap Buy"]
-    D --> E["S19 Confirm sheet with real price"]
-    E -->|"Cancel or X"| A
-    E -->|"Buy"| F["Store or coin payment"]
-    F --> G{"Result"}
-    G -->|"success"| H["S26 Reward reveal, balance updates"]
-    G -->|"pending"| I["Banner: pending, keep playing"]
-    I -.->|"resolved"| H
-    G -->|"cancelled"| A
-    G -->|"failed"| J["Error dialog: Try again or Contact support"]
-    J -->|"Try again"| E
-    J -->|"Close"| A
-```
-
-## F12 Settings — P1
-
-> **v1 override:** no language row; no account, restore-purchases or cloud rows.
-
-Entry: gear on the Map top bar (S04), or the Settings row in the pause menu (S08, in-level shortcuts only: sound, haptics, language).
-
-1. Settings (S13) is one scrolling list of grouped rows. Each row ≥ 56 pt tall; toggles have a 48 pt hit area.
-2. **Language** (P1): segmented choice `ქართული | English` (endonyms). Tapping applies immediately; the screen re-lays itself out in place. No restart, no confirmation.
-3. **Sound** (P1): music toggle (+ volume slider P2), effects toggle. **Haptics** (P1): toggle.
-4. **Accessibility** (P1): *Reduce motion* toggle (default taken from the OS setting where readable, see accessibility doc), *Text size* Normal / Large / Extra large with a live preview line, *Tile symbols* toggle (P2: adds a small symbol badge to each tile type on top of the always-distinct shapes).
-5. **Account** (P2): link status and F13.
-6. **Notifications** (P4), **Privacy** (P4, F16), **Restore purchases** (P3/P4), **How to play** (replays hints, P2), **Help** (P2).
-7. **About** (S23, P1): version, credits, open-source licences (the OFL texts for the embedded fonts), terms and privacy links.
-8. **Delete my data / account** (P4): requires a confirmation dialog stating what is removed and that it cannot be undone. Apple requires in-app account deletion when accounts can be created in the app.
-
-```mermaid
-flowchart TD
-    A["S04 Map gear icon"] --> S["S13 Settings"]
-    P["S08 Pause: Settings row"] --> S
-    S --> L["Language: tap ka or en"]
-    L --> L2["Re-render in place, saved"]
-    S --> M["Sound and haptics toggles, saved"]
-    S --> N["Reduce motion toggle, saved"]
-    S --> O["Text size: Normal, Large, Extra large"]
-    O --> O2["Live preview and re-layout"]
-    S --> AC["Account row, F13, P2"]
-    S --> AB["S23 About and licences"]
-    S --> X["Back to caller"]
-```
-
-## F13 Account linking and cloud save — P2
-
-> **v1:** PARKED. Backend is parked (TECHNICAL_PLAN §7); progress is local.
-
-Principle: playing never needs an account. Linking only protects progress and moves it between devices.
-
-1. Entry points: Settings → Account → **Link account**; and a single dismissible card on the Map after level 10 (`[ui.account.card]`, buttons **Link** and **Not now**). After **Not now** the card does not return by itself.
-2. Provider choice (S21): providers decided by the backend ADR. Rule: if any third-party sign-in is offered on iOS, Sign in with Apple must be offered too.
-3. System auth sheet. Cancel → return silently to S21.
-4. Success: the app compares the cloud save with the local save.
-   - No cloud save: upload local; toast `[ui.account.protected]`.
-   - Cloud save is the same or older: upload; toast.
-   - Both differ: **Conflict dialog** (S22). Two cards (This device / Cloud), each showing region, level, stars, collection count, last played. The card with more progress is labelled **More progress** in text. Nothing is pre-selected. The player picks one and confirms; the other is kept as a backup for the period set by the backend.
-5. Offline: **Link account** is disabled with the reason `[ui.offline.account]`.
-6. Failure: dialog with **Try again** and **Close**; local progress is untouched.
-7. Sign out (S21): explains that progress stays on this device. Delete account (P4): see F12.
-
-```mermaid
-flowchart TD
-    A["Settings Account or Map card"] --> B{"Online?"}
-    B -->|"no"| C["Disabled with reason"]
-    B -->|"yes"| D["S21 Choose provider"]
-    D --> E["System auth sheet"]
-    E -->|"cancel"| D
-    E -->|"error"| F["Error dialog: Try again or Close"]
-    E -->|"ok"| G{"Cloud save exists?"}
-    G -->|"no"| H["Upload local, toast: protected"]
-    G -->|"yes, same or older"| H
-    G -->|"yes, differs"| I["S22 Conflict dialog"]
-    I -->|"Use this device"| J["Overwrite cloud, keep backup"]
-    I -->|"Use cloud"| K["Replace local, keep backup"]
-    I -->|"Close"| D
-```
-
-## F14 Pause, interruption, back button — P1
-
-> **v1 override:** the Pause screen shows `ui.pause.quit_free` before the first move and `ui.pause.quit_costs` after it; the quit confirm repeats the same text. Restart is removed (retry = quit + play).
-
-1. Pause button sits bottom left in the HUD (S07), reachable with the thumb; tap opens the Pause menu (S08). The game is turn-based, so pausing is free and nothing runs behind it.
-2. S08 options: **Resume** (primary) · **Restart** (confirm dialog: states it costs 1 life, P2) · **Settings** (sound, haptics, language shortcuts) · **Quit to map** (confirm dialog: states it costs 1 life, P2). Close X = Resume.
-3. Android Back or iOS back-swipe during play opens Pause (never exits the level directly).
-4. Interruptions: phone call, notification shade, app switch → when the app returns, the Pause menu is open. No auto-resume; no animation is lost mid-cascade because the board resolves before pausing.
-5. App killed or crashed mid-level: F02 offers Resume.
-6. At P1, lives do not exist, so Restart and Quit carry no cost and the confirm dialogs only prevent accidental taps.
-
-```mermaid
-flowchart TD
-    A["S07 Gameplay"] -->|"Pause button or Back"| B["S08 Pause menu"]
+    A["S07 Gameplay"] -->|"Pause button or Back"| B["S08 Pause popup"]
     A -.->|"App backgrounded"| B
     B -->|"Resume or X"| A
-    B -->|"Restart"| C["Confirm: costs 1 life, P2"]
-    C -->|"Confirm"| D["S07 new attempt"]
-    C -->|"Cancel"| B
-    B -->|"Quit to map"| E["Confirm: costs 1 life, P2"]
-    E -->|"Confirm"| F["S04 Map"]
-    E -->|"Cancel"| B
+    B -->|"Leave, before first move"| F["List / Map, free"]
+    B -->|"Leave, after first move"| E["S27 confirm: costs 1 Khinkali"]
+    E -->|"Leave level"| F2["Khinkali -1, List / Map"]
+    E -->|"Resume, Back or X"| B
     B -->|"Settings"| G["S13 Settings, Back returns to S08"]
 ```
 
-## F15 Offline and errors — P1 (partial) / P2 / P4
+## F15 Offline and errors — M3
 
-> **v1 override:** store and purchase states are removed. Added: rewarded ad unavailable or offline → the ad button is disabled with `ui.offline.short`, the close X stays.
+Principles: the core loop never depends on the network; errors say what happened, what is safe and what to do; no raw codes in front of players.
 
-Principles: the core loop never depends on the network; errors say what happened, what is safe, and what to do next; no raw error codes in front of players (codes go in a collapsible "details" line for support).
+1. **Offline** costs nothing in M3: Khinkali timer uses the device clock; the only network features are the two rewarded ads. S12: ad button disabled with `ui.offline.short` under it. S11: state A is skipped, no dead-end button.
+2. **Toast** (non-blocking, 3 s, above the bottom bar): confirmations and minor failures (`ui.error.save_retry`, `ui.error.generic`). Important information is never toast-only.
+3. **Save failure:** no new round starts until a save works, so a fail cannot be dodged (decision L3); the toast says it will retry.
+4. **Corrupt save:** recovery screen S25-REC with **Restore from backup** and **Start over** (confirm, states the loss).
+5. **Boot failure:** full-screen `ui.error.boot` with **Try again**.
+6. Retry policy: manual Try again; background retries never show UI.
+7. Force update / maintenance (S25-FU): only if a backend ever exists (parked).
 
-1. **Offline indicator**: a small cloud-off icon plus the text `[ui.offline.short]` in the Map top bar. Non-blocking. It disappears when the connection returns. No toast on every change.
-2. **Disabled with reason**: Shop purchases, account linking, cloud sync, rewarded ads. Controls stay visible and are disabled with an adjacent text reason (`[ui.offline.needs_network]`), never hidden.
-3. **Toast** (non-blocking, 3 s, bottom above the tab bar): confirmations and minor failures. Important information is never toast-only.
-4. **Inline banner** (persistent until resolved): pending purchase, sync problem.
-5. **Dialog** (blocking, with explicit buttons): purchase failed, conflict, destructive confirmations.
-6. **Boot failure** (S01 → error): corrupt local save → recovery screen with **Restore from cloud** (if linked), **Restore from backup** (the previous save file is kept), **Start over** (confirmation, states the loss).
-7. **Force update / maintenance** (S25-FU, P4): full-screen with a single **Update** button or **Try again**; shown only when the backend marks the build unsupported.
-8. Retry policy: manual **Try again** buttons; background retries use exponential backoff and never show UI by themselves.
+## F16 Consent and privacy — M5/M6 (future)
 
-```mermaid
-flowchart TD
-    A["Network or storage problem"] --> B{"Blocks core loop?"}
-    B -->|"no"| C{"Needs action?"}
-    C -->|"no"| D["Toast or offline indicator"]
-    C -->|"yes"| E["Inline banner or dialog with Try again"]
-    B -->|"yes: save corrupt"| F["Recovery screen"]
-    F -->|"Restore from cloud"| G["Download cloud save"]
-    F -->|"Restore from backup"| H["Load previous save file"]
-    F -->|"Start over"| I["Confirm data loss, then new save"]
-    A --> J{"Build unsupported, P4?"}
-    J -->|"yes"| K["Force update screen"]
-```
+Concerns rewarded ads only.
 
-## F16 Consent and privacy — P4
-
-> **v1 override:** consent now concerns rewarded ads only (M5/M6).
-
-1. Not shown before the first win. The player must have enjoyed the game once before being asked for anything.
-2. Pre-prompt screen: plain explanation of what is asked and why, one **Continue** button. (Only if ads or tracking exist; otherwise skipped.)
-3. iOS only, if tracking is used: the system App Tracking Transparency prompt.
-4. Analytics / ads consent (GDPR/UK where required): a choice screen where **Accept** and **Decline** have equal size, weight and prominence. No pre-ticked boxes, no hidden decline link.
-5. Choices are stored and changeable at any time in Settings → Privacy.
-6. Age handling: depends on the target audience decision (open question); if the game is directed at children, ads and IAP rules change substantially.
-
-```mermaid
-flowchart TD
-    A["First win completed"] --> B{"Ads or tracking enabled?"}
-    B -->|"no"| Z["Nothing shown"]
-    B -->|"yes"| C["Pre-prompt explanation"]
-    C --> D{"iOS and tracking?"}
-    D -->|"yes"| E["System ATT prompt"]
-    D -->|"no"| F["Consent screen"]
-    E --> F
-    F -->|"Accept"| G["Store choice"]
-    F -->|"Decline"| G
-    G --> H["Settings Privacy can change later"]
-```
+1. Not shown before the first win.
+2. If ads need consent: a plain pre-prompt with one **Continue**, then the consent choice where **Accept** and **Decline** have equal size, weight and prominence; no pre-ticked boxes. iOS: the system ATT prompt only if tracking is used.
+3. Choices stored locally and changeable in Settings (privacy row added at M5/M6).
+4. Age handling depends on the target-audience decision (owner); if the game is directed at children, ad rules change substantially.
 
 ---
 
 ## UX decision log
 
-| # | Decision | Why | Alternatives considered |
-|---|---|---|---|
-| UX-1 | Portrait only; reference 390×844 pt; Godot stretch `canvas_items`, aspect `expand`; on wide screens content sits in a centred ≤ 430 pt column, backgrounds full bleed. | One layout to test; tablets stay playable without a second design. | Separate tablet layout (cost); `keep_width` (tablet would get less height than a phone). |
-| UX-2 | Thumb-zone rule: tap targets in the bottom 40 %; pause and boosters in a bottom bar; top bar is read-only. | One-handed play (role requirement). | Pause top-left (genre habit, but out of thumb reach). |
-| UX-3 | Both drag-swap and tap-tap-swap supported. | Motor accessibility, mis-drag forgiveness. | Drag only. |
-| UX-4 | Life spent on fail/quit, not at level start. `ASSUMPTION` for game designer. | Less punishing; a crash or backgrounding never costs a life. | Spend at start (common). |
-| UX-5 | One soft currency (coins) visible in UI; real prices shown as store-formatted strings; no premium-currency conversion layer. Proposal for game designer / owner. | "No confusing currency conversions". | Dual currency (coins + gems). |
-| UX-6 | Close X on every offer from frame one; no urgency timers except real life regen; no offers before level 4 or on launch. | Honest monetisation rule. | Delayed close buttons (dark pattern, rejected). |
-| UX-7 | Account is optional and never blocks play; first prompt after level 10; conflicts are resolved by the player with nothing pre-selected. | Offline-first pillar; protects against silent data loss. | Auto-pick newest. |
-| UX-8 | Language picker is shown once on first launch (device locale pre-selected); switching in Settings is instant, no restart. | Georgian is first-class; Georgians often have English devices. | Follow device locale silently. |
-| UX-9 | No all-caps and no letter-spacing for ka. | Mtavruli exists only for all-caps typography and font support is uneven; Georgian text is already longer. | CSS-style uppercase transform. |
-| UX-10 | Tutorial is play-based (level 1 opens directly, coach marks, skippable, replayable). | Fastest time to first match. | Slide-deck tutorial. |
-| UX-11 | Fail screen reports how close the player was; continue offers are text-priced in coins and never pushed on early levels. | Fairness and trust. | Generic "Out of moves!" |
-| UX-12 | Collection items are cosmetic only (no gameplay bonuses). `ASSUMPTION` for game designer. | Avoids pay-to-win and keeps the collection a cultural layer. | Set bonuses. |
-| UX-13 | Consent and notification prompts come after the first win and in context, never at launch. | Higher trust, better opt-in. | Prompt on first launch. |
-| UX-14 | Mid-level state is saved per move so a kill/crash offers Resume (P2). | Mobile reality; deterministic logic makes it cheap. | Treat as quit. |
+Entries for removed features (currency, language picker, account, consent-on-launch variants) were dropped; see git history.
 
-## Open questions (for Team Lead / owner)
+| # | Decision | Why |
+|---|---|---|
+| UX-1 | Portrait only; reference 390×844 pt; Godot stretch `canvas_items`, aspect `expand`; wide screens use a centred ≤ 430 pt column. | One layout to test; tablets stay playable. |
+| UX-2 | Thumb-zone rule: tap targets in the bottom 40 %; pause and boosters in the bottom bar; top bar is read-only. | One-handed play. |
+| UX-3 | Both drag-swap and tap-tap-swap supported. | Motor accessibility. |
+| UX-4 | The Khinkali is spent when a round is lost or a started round is quit, never at level start, so a crash or backgrounding never costs one. | Fairness. |
+| UX-6 | Close X on every offer from frame one; no urgency timers except the real Khinkali countdown. | Honest monetisation. |
+| UX-9 | No all-caps and no letter-spacing for Georgian. | Mtavruli exists only for all-caps typography; Georgian text is already longer. |
+| UX-10 | Tutorial is play-based (level 1 opens directly, coach marks, skippable). | Fastest time to first match. |
+| UX-11 | Fail screen reports how close the player was; the Khinkali cost is stated before it happens (two-state popup, L4). | Fairness and trust. |
+| UX-12 | Album items are cosmetic only. `ASSUMPTION` for game designer. | Keeps the album a cultural layer. |
+| UX-14 | Mid-level state is saved per move so a kill offers resume (M3, built). | Mobile reality; deterministic logic makes it cheap. |
 
-1. **Target audience and age rating.** If children are a target, ads, IAP, consent and account rules change (COPPA / Families). Needed before P3 monetisation screens.
-2. **Currencies and lives numbers** (game designer): max lives, regeneration time, coin sources, continue price, whether stars gate regions. Screens read these from data; the UX assumes one soft currency.
-3. **Board size.** At 360 pt width, ≥ 44 pt tile pitch caps the board at 7 columns. The prototype uses 7×8. Does the GDD agree?
-4. **Account providers and receipt validation** (backend ADR): Apple + Google? email? Sign in with Apple is mandatory on iOS if any other third-party sign-in is offered.
-5. **Character in the wardrobe** (owner, painter, cultural-lead): one fixed character, or choices? Traditional dress is gendered; how is that presented respectfully? Slots and garment list per region (cultural-lead).
-6. **Ads**: yes or no at P4? Rewarded only? Affects F06, F11, F16.
-7. **Georgian overview map** and region borders: owner sign-off before any map art (project rule 8).
-8. **Reading the OS "reduce motion" and font-scale settings from Godot** on iOS and Android needs a native plugin or engine support (game-developer to confirm).
-9. **Share-outfit / share-recipe image**: wanted at all? (No account needed; OS share sheet.)
-10. **Final copy** for all `[ui.*]` keys, including ka text-length measurements, from cultural-lead; layouts are designed for +40 % growth until then.
+## Open questions
+
+Answered or obsolete ones were removed. Still open:
+
+1. **Target audience and age rating** (owner): affects ad consent and ad rules (F16).
+2. **Reading the OS "reduce motion" and font-scale settings from Godot** on iOS and Android needs a native plugin or engine support (game-developer).
+3. **Georgian overview map** and region borders: owner sign-off before any map art (project rule 8).
+4. **Final copy** for all `[ui.*]` keys, with ka text-length measurements, from cultural-lead; layouts allow +40 % growth until then.
+5. Questions specific to M3 screens: `m3-screens.md` §8.

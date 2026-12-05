@@ -1,7 +1,8 @@
 # Release checklist — v0 (soft-launch release candidate)
 
 Owner: `qa-tester` (runs and records) · Sign-off: Team Lead (release call), owner (content, legal, store accounts)
-Version: v0.1 draft, 2026-12-03 · Applies from P4 Soft launch; items starting earlier are noted.
+Version: v0.2, audited 2026-12-05 (end of M3) · Applies from M6 (P4 Soft launch); items starting earlier are noted.
+Status: **PLANNED**, nothing here has been run as a release gate yet. Tool names below were audited against the repo on 2026-12-05: the suite command and CI that exist are in `test-strategy.md` section 0; tools that do not exist yet are labelled with the milestone that builds them. The game is Georgian-only (owner, 2026-12-03): gates that said "ka + en" now mean `ka`.
 
 **What "v0" means here:** the first build submitted to the stores for a limited-country soft launch (TestFlight/App Store, Play closed/open testing and limited production). Not a worldwide launch; stricter targets apply before widening.
 
@@ -21,15 +22,15 @@ Version: v0.1 draft, 2026-12-03 · Applies from P4 Soft launch; items starting e
 | ID | Gate | Pass criterion | Evidence |
 |---|---|---|---|
 | RC-P-01 | must | RC is a tagged commit; version and build number incremented; changelog written | tag, `git log` |
-| RC-P-02 | must | Full regression suite (L0-L5) green on the RC commit; golden replays unchanged or re-blessed with a recorded design decision | `tests/run_all.sh nightly` output |
-| RC-P-03 | must | Traceability: every R-xxx has at least one passing test; every screen state has a case | `tests/tools/trace.py` report |
+| RC-P-02 | must | Full regression suite (L0-L5) green on the RC commit; golden replays unchanged or re-blessed with a recorded design decision | GUT summary line from the CI run on the RC commit (`.github/workflows/tests.yml`: GUT + `docs/design/tools/test_rules.py` + golden-replay freshness) plus the latest bot report (`docs/design/tools/bot.py`, GDScript bot PLANNED M4) |
+| RC-P-03 | must | Traceability: every R-xxx has at least one passing test; every screen state has a case | the milestone coverage maps `m1-coverage.md`, `m2-coverage.md`, `m3-coverage.md` (and an M4 / M6 update), reviewed by hand; no script |
 | RC-S-01 | must | Build uses the pinned Godot version and export templates; reproducible from a clean checkout | pin file, build log |
 | RC-S-02 | must | Build is made with the SDK/Xcode currently **required** by the store: App Store Connect minimum SDK ([Apple upcoming requirements](https://developer.apple.com/support/upcoming-requirements/)), Google Play target API level (36 for new apps/updates since 2026-08-31, [Google](https://support.google.com/googleplay/android-developer/answer/11926878)); check both pages on the day of release | `bundletool dump manifest` (targetSdkVersion), Xcode build settings |
 | RC-S-03 | must | Android: AAB (not APK), Play App Signing enrolled; **16 KB memory-page-size compliance** of all native libs ([Godot forum on the Play policy](https://forum.godotengine.org/t/godot-and-google-play-policy-warning-about-16-kb-memory-page-size/120934)) | Play Console warnings clear; alignment check on the AAB (**tool UNVERIFIED**, e.g. Google's `check_elf_alignment` script) |
 | RC-S-04 | must | Android manifest and iOS Info.plist list **only** permissions and usage strings actually used; no leftover export defaults | manifest/plist diff |
 | RC-S-05 | must | Crash reporter active in release build; a **deliberate test crash** on RC shows up symbolicated (dSYM / native symbols uploaded) | dashboard screenshot |
 | RC-S-06 | must | `release` preset has **no QA hooks**: QA menu, seed override, clock injection, cheats, debug overlay unreachable; `qa` feature tag absent | smoke on release artifact; `OS.has_feature("qa")` false |
-| RC-S-07 | must | Exported package contains no test addons (`addons/gut`), no `res://qa/`, no test replays, no `*.import` of dev-only assets, no `PLACEHOLDER_*` file | PCK/APK file listing (e.g. a PCK explorer tool, **verify tool**) |
+| RC-S-07 | must | Exported package contains no test addons (`addons/gut`), no `res://tests/`, no test replays, no `*.import` of dev-only assets, no `PLACEHOLDER_*` file | PCK/APK file listing (e.g. a PCK explorer tool, **verify tool**) |
 | RC-S-08 | must | No secrets in the repo or package: no private keys, service tokens, signing credentials; only publishable client keys | secret scan output |
 | RC-S-09 | must | App update path: install previous build, play, update to RC in place (TestFlight / Play update): progress intact, schema migration ok | device run |
 
@@ -70,17 +71,17 @@ Version: v0.1 draft, 2026-12-03 · Applies from P4 Soft launch; items starting e
 | RC-S-12 | must | Stays below Google's Android vitals "bad behaviour" thresholds (about 1.09% crash, 0.47% ANR overall, and per-device-model limits; **UNVERIFIED, check Play Console help**) | Android vitals |
 | RC-S-13 | should (live) | Widening beyond soft-launch countries requires the same targets on live data for 14 days | live dashboards |
 
-## 5. Localization — ka + en (RC-L)
+## 5. Localization — Georgian only (RC-L)
 
 | ID | Gate | Pass criterion | Evidence |
 |---|---|---|---|
-| RC-L-01 | must | **Glyph coverage:** every code point in every ka/en string exists in the bundled fonts, all weights (including U+20BE lari sign if prices are shown) | `glyph_coverage.py` output |
-| RC-L-02 | must | **No overflow or truncation:** string gallery at all matrix viewports in ka, en and pseudo-locale; 0 clipped/overlapping texts; minimum text size per UX tokens on I2 (smallest screen) | gallery report plus device spot checks on A1, I2 |
-| RC-L-03 | must | ka/en key parity, placeholder parity, no raw keys visible, fallback to en works | validator output |
+| RC-L-01 | must | **Glyph coverage:** every code point in every `ka` string exists in the bundled fonts, all weights (including U+20BE lari sign if prices are shown) | `client/tests/unit/test_data.gd::test_fonts_cover_all_georgian_ui_text` (BUILT, partial); full `client/tests/tools/glyph_coverage.py` PLANNED M5 |
+| RC-L-02 | must | **No overflow or truncation:** layout audit at all matrix viewports in `ka` (BUILT for the M3 screens: `client/tests/qa/test_qa_m3_ui.gd`; string gallery and pseudo-locale PLANNED M5); 0 clipped/overlapping texts; minimum text size per UX tokens on I2 (smallest screen) | gallery report plus device spot checks on A1, I2 |
+| RC-L-03 | must | placeholder names intact, no raw keys visible, no Latin letters in player text (BUILT: `test_qa_m3_ui.gd`); key-parity validator PLANNED M4 | test output |
 | RC-L-04 | must | Terms (dishes, garments, places) match the glossary in `docs/content/` | diff report |
-| RC-L-05 | must | Language switch at runtime and OS-locale default work (INT-G) | run-sheets |
-| RC-L-06 | must | Store listings (title, description, what's new, screenshots) exist in ka and en and match the build | listing review |
-| RC-L-07 | should | Currency/price rendering for GEL and other store currencies correct in both languages | sandbox purchase screens |
+| RC-L-05 | must | The game starts in Georgian whatever the OS language is, and there is no language switch (INT-G04, INT-G05) | run-sheets |
+| RC-L-06 | must | Store listings (title, description, what's new, screenshots) exist and match the build (languages: owner decision, see `test-strategy.md` section 17; `ka` at minimum) | listing review |
+| RC-L-07 | should | Currency/price rendering for GEL and other store currencies correct in `ka` | sandbox purchase screens |
 
 ## 6. Accessibility (RC-A)
 
@@ -147,7 +148,7 @@ Version: v0.1 draft, 2026-12-03 · Applies from P4 Soft launch; items starting e
 
 ## 10. Legal: licences for fonts, music, art, code (RC-LG)
 
-Every shipped asset has a row in a **licence register** (location proposal: `docs/legal/asset-licences.md`, owner assigned by the Team Lead; QA audits it). Columns:
+Every shipped asset has a row in a **licence register** (PLANNED M6: `docs/legal/asset-licences.md` does not exist yet; the Team Lead assigns an owner, QA audits it; fonts Noto Sans Georgian / Noto Sans are SIL OFL, `client/assets/fonts/`). Columns:
 
 | Asset (path) | Type (font/music/sfx/art/code) | Author / source URL | Licence (SPDX or contract) | Commercial use OK | Modification OK | Attribution text required | Proof (file/receipt) | Verified by / date |
 |---|---|---|---|---|---|---|---|---|

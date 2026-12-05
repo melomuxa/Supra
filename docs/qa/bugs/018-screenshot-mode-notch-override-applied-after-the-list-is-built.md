@@ -60,3 +60,4 @@ S4 dev tool, P3. Parse `--notch` in `Main._ready()` before `_build()`, or call `
 | Date | Who | Change |
 |---|---|---|
 | 2026-12-05 | qa-tester | opened |
+| 2026-12-05 | game-developer | fixed; QA layout audit in client/tests/qa/test_qa_m3_ui.gd passes with no known-defect exemption; stays `fixed` until the Simulator re-check (QA has not run it) |

@@ -1,7 +1,7 @@
 ---
 id: 011
 title: "A stored mid-level attempt carries no fingerprint of the level/rules data: after an app update its command replay silently produces a different game"
-status: verified (close on commit)
+status: closed (2026-12-05)
 severity: S3
 priority: P2
 component: save
@@ -81,3 +81,4 @@ The DESIGN test above.
 |---|---|---|
 | 2026-12-05 | qa-tester | opened |
 | 2026-12-05 | qa-tester | verified headless |
+| 2026-12-05 | qa-tester | closed: change committed in 29e1d99, regression tests in client/tests/qa/test_qa_m3_retest.gd (suite 476 tests, 0 fail) |

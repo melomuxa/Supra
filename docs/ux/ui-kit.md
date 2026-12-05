@@ -1,8 +1,10 @@
 # UI kit v0 — layout tokens and component rules
 
+**Status:** current for layout, sizes and behaviour (colours are neutral placeholders until the painter's art bible lands, M5). Cleaned 2026-12-05: lives/coin wording, the Language segmented control, the third booster slot and the Restart button label removed.
+
 Owner: ux-ui-designer. Machine-readable values: `client/data/ux/tokens.json` (the source of truth; this file explains it). Screens: `screens.md`. Flows: `flows.md`. **M3 delta (Khinkali bar, ad button, fail flow, settings, resume): `m3-screens.md`.** Accessibility and fonts: `accessibility-and-typography.md`.
 
-**Scope of v0**: layout, behaviour, sizes. **Not in v0**: colour palette, ornament, final fonts' look, icon style. Those come from the painter's art bible (`docs/art/art-bible.md`); when it lands, only the `colors` block of `tokens.json` and the 9-slice textures change. Colours here are neutral greys on purpose.
+**Scope of v0**: layout, behaviour, sizes. **Not in v0**: colour palette, ornament, final fonts' look, icon style. Those come from the painter's art bible (`docs/art/art-bible.md`, **planned, M5, does not exist yet**); when it lands, only the `colors` block of `tokens.json` and the 9-slice textures change. Colours here are neutral greys on purpose.
 
 ## 1. Units, scaling, sizes to test
 
@@ -36,7 +38,7 @@ Source: `DisplayServer.get_display_safe_area()` converted into viewport coordina
 ```
 +------------------------------+  y = 0
 |  status bar / notch          |
-|  TOP 20 %  read-only status  |  lives, moves, goals, level label
+|  TOP 20 %  read-only status  |  Khinkali, moves, goals, level label
 |------------------------------|
 |  MIDDLE 40 %  board / content|  drag-swap targets, reading area
 |------------------------------|
@@ -68,12 +70,12 @@ Font choice and licences: `accessibility-and-typography.md`. Sizes are in pt and
 
 **Georgian (ka) rules**
 - Never all-caps, never letter-spacing. (Mtavruli, the capital forms, exist only for all-caps typography and font support is uneven.)
-- Line height at least 1.5× size for body text; check against the chosen font's vertical metrics in the P1 font spike (Mkhedruli has tall ascenders and descenders).
+- Line height at least 1.5× size for body text; check against the chosen font's vertical metrics in the font spike (Mkhedruli has tall ascenders and descenders).
 - Georgian strings are longer than English. Budget **+40 %** until `cultural-lead` supplies measured strings.
 - Always plan for 2-line labels; allow 3 lines for body text. Labels wrap, containers grow. Never fixed-width labels, never ellipsis on anything the player must read (names of recipes and garments wrap instead).
-- Numerals: digits are Arabic numerals in both languages. Decimal and thousands separators follow the locale (`UNVERIFIED`: confirm the ka convention with `cultural-lead`).
+- Numerals: digits are Arabic numerals. Decimal and thousands separators follow the locale (`UNVERIFIED`: confirm the ka convention with `cultural-lead`).
 
-**Label rules (both languages)**
+**Label rules**
 - Button labels: verb or short noun phrase, up to 2 lines, centred.
 - Tab labels: one word. If ka needs 2 words the tab bar keeps the icon and wraps the label to 2 lines (tab bar height already allows it).
 - Text on illustrated backgrounds always sits on a plate or scrim (contrast, see accessibility doc).
@@ -127,14 +129,14 @@ Width = `min-width` + grows with the label up to 100 % of the container. Height 
 | Variant | Use | Look (greyscale) |
 |---|---|---|
 | primary | The one main action per screen (Play, Next level, Try again) | dark fill, light text, 2 pt border, 4 pt "lip" under the button |
-| secondary | Second action (Map, Leave, Restart) | light-grey fill, dark text, 2 pt border |
+| secondary | Second action (Map, Leave level, Back to map) | light-grey fill, dark text, 2 pt border |
 | tertiary | Low-priority (Replay, Not now, Cancel in sheets) | text only, underlined, 44 pt hit area |
 | destructive | Confirms that lose data or spend something (Quit level, Delete) | white fill, 3 pt double border, warning icon before the label. Label names the action, never "OK" |
 | ad | A rewarded ad (M3: +5 moves, +1 Khinkali) | primary shape with an **ad badge** (`ui.ad.label`, ≥ 24 pt, 1 pt border, icon 16) inside the button, left of the label. No timer, no glow. See `m3-screens.md` |
 | icon | Gear, pause, back, jump-to-current | 48 × 48, 2 pt border, glyph 24–28 |
 | close | Every popup, sheet and offer | 36 pt round glyph in a 48 pt hit area, 12 pt from the top-right corner, visible on the first frame |
 | toggle | Settings switches | 52 × 32 track, 48 pt hit area, text ON / OFF inside the track |
-| segmented | Language, Text size, Collection tabs | rows ≥ 48 pt, selected = filled + check icon, wraps to two rows if labels do not fit |
+| segmented | Text size | rows ≥ 48 pt, selected = filled + check icon, wraps to two rows if labels do not fit |
 
 ### States (every variant)
 | State | Cue that does not rely on colour | Notes |
@@ -147,12 +149,12 @@ Width = `min-width` + grows with the label up to 100 % of the container. Height 
 | selected (toggle, segment, option) | 4 pt border or filled + check icon + `[ui.selected]` for screen readers | |
 
 ### Other components
-- **Booster slot**: 64 × 64, icon + count badge (≥ 22 pt circle with numeral). Count 0 → dashed border, disabled, no "+" (no purchase path). Selected (target mode) → 5 pt border.
+- **Booster slot**: 64 × 64, icon + count badge (≥ 22 pt circle with numeral). Count 0 → dashed border, disabled, no "+" (boosters are earned only). Selected (target mode) → 5 pt border.
 - **Goal chip**: ≥ 72 × 56, shape icon 32 + number; completed → check icon replaces the number and the border becomes dashed.
 - **Level node**: 56 pt circle with number. States: locked (dashed border + padlock), unlocked (solid border), current (64 pt with double ring, bobbing arrow unless reduce motion), completed (filled + stars below as shapes). Path: solid to the current node, dotted beyond.
 - **Moves counter**: bordered box, hudNumber, label above. At ≤ 5 moves: 5 pt double border + warning icon.
-- **Khinkali bar** (lives): 3 glyphs, 32 pt (compact 20 pt), full solid / empty dashed, `mm:ss` countdown; spec in `m3-screens.md` §1. There is no coin pill.
-- **Tab bar**: 64 pt + bottom inset, 3 items min 72 pt wide, icon 28 + 1-word label; current = top bar accent + bold label (not colour). Numeric badge for new items.
+- **Khinkali bar** (the lives display): 3 glyphs, 32 pt (compact 20 pt), full solid / empty dashed, `mm:ss` countdown; spec in `m3-screens.md` §1. There is no coin pill.
+- **Tab bar** (M4 future; Map · Album): 64 pt + bottom inset, 2 items min 72 pt wide, icon 28 + 1-word label; current = top bar accent + bold label (not colour). Numeric badge for new items.
 - **Top bars**: map 52 pt, HUD 64 pt (inside the safe area).
 - **Popup**: ≤ 342 pt wide, max height 80 % of the safe area then scrolls, padding 24, Close X top right, buttons stacked full width, 12 pt apart.
 - **Bottom sheet**: full column width, top corners `xl`, bottom padding includes the inset, Close X top right.
@@ -184,7 +186,7 @@ Heights: top bar 64 · goal strip 72 · bottom bar 96 + bottom inset · board fr
 | 430 × 932 | 59 / 34 | 49.8 | 406 × 456 | 151 |
 | 768 × 1024 (column 430) | 24 / 20 | 49.8 | 406 × 456 | 292 |
 
-Bottom bar horizontal check at 360: margin 16 + pause 48 + gap 16 + 3 boosters × 64 + 2 gaps × 12 + margin 16 = 312 ≤ 360.
+Bottom bar horizontal check at 360: margin 16 + pause 48 + gap 16 + 2 boosters × 64 + 1 gap × 12 + margin 16 = 236 ≤ 360.
 Extra vertical space is scenery for the painter, never extra UI.
 
 ## 12. Motion defaults (proposal to animator)
@@ -198,7 +200,7 @@ Durations: fast 120 ms · base 200 · slow 320 · popup in 220 · popup out 160.
 - Weights come from one variable font via `FontVariation` (see the font recommendation).
 - Do not call `to_upper()` on ka strings. If a style needs capitals, `cultural-lead` supplies a separate string.
 - Text size setting rescales font sizes through the theme (one place), not per node.
-- String keys: `ui.*` (UI chrome), `region.<id>.*`, `content.<kind>.<id>.*` (cultural-lead), `a11y.*` (screen-reader labels), `lang.<code>.endonym`.
+- String keys: `ui.*` (UI chrome), `region.<id>.*`, `content.<kind>.<id>.*` (cultural-lead), `a11y.*` (screen-reader labels).
 - Every interactive `Control` sets `focus_mode` and a visible focus stylebox; every icon-only button has an accessible name key.
 
 ## 14. Text-expansion test (QA / client)

@@ -1,5 +1,7 @@
 # M3 screens — Golden Khinkali, ads, settings, resume
 
+**Status:** current (the truth for M3 screens; the HTML prototype was not rebuilt, see its banner).
+
 Owner: `ux-ui-designer` · v1.0, 2026-12-05 · **The single M3 delta.** Where `screens.md` or `flows.md` disagrees with this file for S04 (top bar), S08, S09, S11, S12, S13 or S29, this file wins. Specs only; the clickable prototype is not rebuilt in this wave.
 
 **Fixed by the owner:** Georgian only; 3 Golden Khinkali; −1 on **every** failed round, no free fails (Q35); +1 per 20 min with a visible `mm:ss` countdown, timer runs while the app is closed; quitting before the first move is free, after it counts as a fail (Q14b); rewarded ads only (+1 Khinkali when out, max 5 a day, Q36; +5 moves once per round on the fail screen); no coins, shop or purchases; board max 8 × 9; Settings has an assist switch (Q41, default assist ON). Assist never reads ads and ads never read assist (R-327).

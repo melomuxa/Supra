@@ -1,5 +1,7 @@
 # M1 test report — core gameplay
 
+Status: **historical** (dated record, 2026-12-04; counts below are as of that run; the latest full run is in `test-strategy.md` section 0). Bugs 001-003 are tracked in `bugs/README.md`.
+
 Date 2026-12-04 · Tester `qa-tester` · Godot 4.7.2 (macOS, Apple M5, headless + Metal window), GUT 9.7.1, Python 3.9 (reference sim) · Client tree as found on 2026-12-04 (no version tag). Coverage map: `m1-coverage.md`.
 
 ## 1. Results
@@ -23,7 +25,7 @@ QA edge tests: holes and gravity through a real swap, swap into/across holes, 60
 
 | id | severity | title |
 |---|---|---|
-| 001 | S4 | `.gutconfig.json` only scans `tests/unit/`; QA tests and the soak are not in the documented suite / CI |
+| 001 | S4 | `.gutconfig.json` only scans `client/tests/unit/`; QA tests and the soak are not in the documented suite / CI |
 | 002 | S4 | Cheer text over the board is low-contrast (mid-cascade screenshot) |
 | 003 | S4 | gurjaani.03 casual 94 % (band 84-93) and sighnaghi.02 pass@seed 99 % vs sweep 90 % (limit +-8) |
 

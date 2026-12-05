@@ -1,6 +1,6 @@
-# Device matrix — proposed (v0.1, 2026-12-03)
+# Device matrix — proposed (v0.1, 2026-12-03; audited 2026-12-05)
 
-Owner: `qa-tester`. Status: proposal for Team Lead and owner. Companion to `test-strategy.md` (sections 3, 9, 10, 11) and `interruption-tests.md`.
+Owner: `qa-tester`. Status: **PLANNED proposal**, audited 2026-12-05 (end of M3) for stale references. No physical device from this matrix has been run yet; what exists is headless layout audits at 6 synthetic viewport / text-size / notch combinations (`client/tests/qa/test_qa_m3_ui.gd`), the `SafeArea` helper (`client/src/services/safe_area.gd`, tested in `client/tests/unit/test_ui_safe_area.gd`) and iOS Simulator runs by the Team Lead; the owner's first phone run is `m3-device-runsheet.md` (M3), the full matrix applies from M5-M6. Proposal for Team Lead and owner. Companion to `test-strategy.md` (sections 3, 9, 10, 11) and `interruption-tests.md`.
 
 **Honesty notes**
 - Agents cannot operate physical devices (CLAUDE.md). Every row marked **PHYS** is `BLOCKED-NEEDS-DEVICE` until the owner or a tester runs it and reports back through a run-sheet (`docs/qa/runs/YYYY-MM-DD-<build>-<device>.md`).
@@ -68,13 +68,13 @@ Use for **crash/launch smoke and screenshot sweeps** on 20-40 extra Android mode
 | ~4:3 / 16:10 tablet | T1, A6 | 1640x2360, 1200x1920 |
 | Extremes (emulator only) | A9 / foldable AVD | 904x2316 (cover screen, ~2.5:1), 1840x2208 (inner, near-square), small windowed (split-screen) |
 
-How safe areas are tested: the game reads `DisplayServer.get_display_safe_area()` through a `SafeArea` provider; the QA menu can override insets (top/bottom/left/right) on desktop, so notch layouts are checked on every commit without a device, and **confirmed** on I1, I3, I4, A1, A4 (notch, island, waterdrop, punch-hole) and landscape-lock behaviour on tablets. The home indicator and Android gesture-navigation bars must not overlap booster bars; swipes at screen edges must not trigger OS gestures (INT-H).
+How safe areas are tested: the game reads `DisplayServer.get_display_safe_area()` through a `SafeArea` provider; the screenshot mode can override the notch on desktop (BUILT: `godot --path client -- --screenshots=<dir> --notch=59,34`; bug 018 fixed); a QA-menu inset override is PLANNED M5 with the `qa` export preset, so notch layouts are checked on every commit without a device, and **confirmed** on I1, I3, I4, A1, A4 (notch, island, waterdrop, punch-hole) and landscape-lock behaviour on tablets. The home indicator and Android gesture-navigation bars must not overlap booster bars; swipes at screen edges must not trigger OS gestures (INT-H).
 
 ## 5. What simulators/emulators cover and what needs hardware
 
 | Area | iOS Simulator / Android emulator | Physical device required |
 |---|---|---|
-| Install, launch, first-run, language, menu navigation, functional passes | Yes | Confirm on T1 set |
+| Install, launch, first-run, Georgian text, menu navigation, functional passes | Yes | Confirm on T1 set |
 | Layout at many resolutions, aspect ratios, orientation lock, split-screen, foldable posture | **Yes (primary method)** | Confirm notch/island/waterdrop on real panels |
 | Safe-area values | Partly (simulators report device-specific insets; emulators have cutout overlays) | Yes, for real cutout rendering |
 | Localization rendering, glyphs, overflow | Yes (rendering on desktop/sim) | Spot check on low-end device (font rasterisation, small text legibility) |
@@ -83,7 +83,7 @@ How safe areas are tested: the game reads `DisplayServer.get_display_safe_area()
 | Touch feel, edge gestures, multi-touch, latency | No | Yes |
 | Audio (silent switch, routes, interruptions by calls/other apps) | Limited | Yes |
 | IAP | StoreKit testing in Xcode works in the Simulator; Android needs a Play-installed build on a device or an emulator image **with Play Store** and a license tester account | Final sandbox / license-tester passes on device |
-| Cloud save, sync, network faults | Yes (shaped network profiles, proxy) | Spot check on cellular and real captive portal |
+| Network faults for ads and (if un-parked) cloud save / sync | Yes (shaped network profiles, proxy) | Spot check on cellular and real captive portal. Cloud save is PARKED (the deleted ADR-001 draft (git history)); only the ad / offline rows apply in M5 |
 | Crash reporting symbolication, release-build behaviour | Partly | Yes: final RC artifact from the stores' test tracks on devices |
 | 16 KB page size, target API, AAB checks | Static checks on the AAB; emulator image with 16 KB pages exists (**verify availability**) | Pixel 8a/9a class device with 16 KB option (**verify**) |
 
@@ -94,7 +94,7 @@ Simulators/emulators in the plan: iOS Simulator with iPhone SE (3rd gen), iPhone
 | When | Devices | Content |
 |---|---|---|
 | Every commit | none (headless) | L0-L5 |
-| Weekly build (P2+) | one simulator and one emulator, rotating | smoke: install, first level, win, lose, language switch, background/foreground |
+| Weekly build (P2+) | one simulator and one emulator, rotating | smoke: install, first level, win, lose, background/foreground |
 | Milestone build (end of each P2/P3 batch) | **Tier 1 set** | smoke + on-device self-test (`qa` build): replay-hash check, 5-min perf capture, memory after 10-min soak, interruption subset (INT-A, INT-B, INT-E) |
 | Release candidate (P4) | Tier 1 + Tier 2, Tier 3 sweep | full `release-checklist.md`, full `interruption-tests.md`, 60-min soak on A1/I1/A3/I4 |
 

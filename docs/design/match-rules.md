@@ -1,6 +1,6 @@
 # Match rules — spec v0.3
 
-Status: reconciled with the owner spec (`owner-spec.md`, 2026-12-03); implementable. v0.3 adds the launch obstacles and the ingredient-drop goal: rule ids `R-2xx` in [`obstacles.md`](obstacles.md) (Clay Qvevri, River Cobblestone/ingredients, Grapevine); everything below stays valid and unchanged unless a row says so. Owner: `game-designer`. Consumers: `game-developer` (implements), `qa-tester` (tests), `animator` (times the event list), `ux-ui-designer` (HUD).
+Status: **current** (as built through M3, 2026-12-05; rules.json `rules_version` 0.2). Reconciled with the owner spec (`owner-spec.md`, 2026-12-03); implementable. v0.3 adds the launch obstacles and the ingredient-drop goal: rule ids `R-2xx` in [`obstacles.md`](obstacles.md) (Clay Qvevri, River Cobblestone/ingredients, Grapevine); everything below stays valid and unchanged unless a row says so. Owner: `game-designer`. Consumers: `game-developer` (implements), `qa-tester` (tests), `animator` (times the event list), `ux-ui-designer` (HUD).
 
 **How to read this.** Every rule has an id `R-nnn`; cite it in code comments, tests and bugs. Numbers live in [`client/data/rules.json`](../../client/data/rules.json) and are written here as `snake_case` keys. A reference implementation ([`tools/sim.py`](tools/sim.py), Python) follows this spec line by line; the executable acceptance cases ([`tools/test_rules.py`](tools/test_rules.py), ids `T-nnn`, run with `python3 docs/design/tools/test_rules.py`) are listed in §15 and should be ported 1:1 to GDScript. If spec and sim disagree, the spec wins — file a bug against the sim.
 
@@ -14,6 +14,7 @@ Status: reconciled with the owner spec (`owner-spec.md`, 2026-12-03); implementa
 |---|---|
 | **M1 core** (`rules.json` `features.specials = false`) | §1 board, §2 RNG, §3 initial board, §4 swap, §5 runs ≥3 (shapes are classified but no special is created), §6 turns, gravity, weighted refill, cascades, §7 scoring, §10 goals (the **score** goal; collect goals are exercised by tests), win/lose, R-127 ad +5 moves, §11 shuffle and the **hint** (R-145). 2×2 squares are **not** matches in M1. |
 | **M2** (`features.specials / boosters / blockers = true`) | squares + Falcon, all specials and combos (§8), boosters Whip and Wind (§12), blockers (§9 primitives; the launch obstacles Qvevri, River Cobblestone and Grapevine are specified in [`obstacles.md`](obstacles.md) R-2xx), ingredient drops (`drop_ingredient`, obstacles.md §2), goal-aware bias. Rows tagged **(M2)** below. |
+| **M3** (built 2026-12-05) | the assist A0–A3 and the vetted run-seed pool (m2-specs.md §3, R-320..R-329), spawn bias live (R-310..R-318), resume by command replay (D-310). Lives are the meta layer (economy.md), not rules. |
 
 The Python reference implements everything; `Game(level, specials=False)` reproduces M1 and `bot.py --specials off|on|both` measures both.
 
@@ -146,7 +147,7 @@ A **turn** is one accepted command (swap or booster). It consists of **steps**; 
 | R-099b | falcon + bomb | one target *T* by R-0F1; the 3×3 square around *T* is hit | T-107 |
 | R-099c | burst + falcon | like R-094, but the converted pieces (plain unlocked tiles of the falcon's kind) become `falcon`; no `misc` draw; each falcon picks its own target when its wave runs | T-107 |
 
-R-097: combos consume both swapped pieces **without** activating them individually (except the R-094/R-095/R-099c partner, which is queued); everything they hit chains normally (R-054). Scoring is the normal R-071. The combo table is genre-standard and **not in the owner spec**; it goes to the owner for review with M2.
+R-097: combos consume both swapped pieces **without** activating them individually (except the R-094/R-095/R-099c partner, which is queued); everything they hit chains normally (R-054). Scoring is the normal R-071. The combo table is genre-standard and not in the owner spec; the owner approved it as is (Q34, 2026-12-04; strengths can still be tuned from playtests).
 
 ## 9. Blockers **(M2)** (generic primitives; the launch obstacles map onto them in [`obstacles.md`](obstacles.md): Qvevri = crate hp 2 (R-200), Grapevine = vine overlay that spreads (R-230), River Cobblestone and drop items = ingredient (R-210))
 
@@ -196,7 +197,7 @@ Owner decisions: only **Chokha Whip** and **Mountain Wind**; both cost **no move
 
 ## 13. Level lifecycle
 
-States: `playing` → `won` | `lost`; `lost` → `playing` via R-127 (once). The logic is a pure function of (level file, seed, command list). The seed is the level's `seed` field; a retry replays the identical starting board in M1; from M3 the replay key is `(level id, run seed, assist, commands)` and retries may take another vetted seed (m2-specs.md §3, `sim.select_run_seed`). `level_started.moves` is the effective move count (assist bonus included).
+States: `playing` → `won` | `lost`; `lost` → `playing` via R-127 (once). The logic is a pure function of (level file, seed, command list). The seed is the level's `seed` field; the replay key is `(level id, run seed, assist, commands)`; a retry may take another vetted seed from the level's `assist.seeds` pool (m2-specs.md §3, `sim.select_run_seed`, built in M3; M1 replayed the file seed). `level_started.moves` is the effective move count (assist bonus included).
 
 ## 14. Logic event list
 
@@ -234,14 +235,14 @@ Envelope on every event: `type`, `seq` (monotonic int from 1 per run), `turn` (0
 
 ## 15. Acceptance cases
 
-Run `python3 docs/design/tools/test_rules.py` (100 cases at the time of writing). Ports to GDScript should keep the ids.
+Run `python3 docs/design/tools/test_rules.py` (117 cases). Ports to GDScript should keep the ids.
 
 | area | ids |
 |---|---|
 | RNG | T-001 vectors · T-002 independent implementation cross-check |
 | swap | T-010 not adjacent · T-011 no-match rejected, no state change · T-012 crate/lock immovable · T-013 hole/out of bounds · T-014 input refused after the level ended |
 | detection | T-020 match-3, gravity, scripted refill, event order · T-021 match-4 → perpendicular line at `to` · T-022 vertical 4 → `line_h` · T-022b fallback spawn at `from` · T-023 match-5 → burst · T-024 L → bomb at the intersection · T-025 deterministic spawn cells · T-026 priority burst > bomb > line · T-027 two groups in one swap · T-028 crate and burst are not matchable · T-029 locked spawn cell falls back |
-| specials | T-030 line in a match clears row + chain · T-031 bomb 5×5 · T-032 bomb clipped at the edge · T-033 line crosses holes · T-034 burst hit by a chain · T-035 new special survives its own step |
+| specials | T-030 line in a match clears row + chain · T-031 bomb 3×3 · T-032 bomb clipped at the edge · T-033 line crosses holes · T-034 burst hit by a chain · T-035 new special survives its own step |
 | combos | T-040 burst+tile · T-041 line+line · T-042 line+bomb · T-043 bomb+bomb · T-044 burst+burst · T-045 burst+line · T-046 burst+bomb · T-047 special swaps always valid · T-048 special + plain tile needs a match |
 | blockers | T-050 crate max 1 damage/step · T-051 crate destroyed counts the goal · T-052 whip on crate · T-053 crate falls · T-054 floor layers · T-055 lock absorbs a clear · T-056 gravity in segments across holes · T-057 whip ignores lock |
 | scoring / end | T-060 cascade multiplier · T-061 win · T-062 lose · T-063 collect counts chain clears · T-064 score goal · T-065 continue · T-066 goal met mid-cascade |

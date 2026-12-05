@@ -1,6 +1,6 @@
 # Obstacles — spec v0.3 (M2 wave 1)
 
-Status: implementable; reference implementation in [`tools/sim.py`](tools/sim.py), executable cases `T-2xx` in [`tools/test_rules.py`](tools/test_rules.py) (port 1:1 to GDScript, keep the ids). Owner: `game-designer`. Consumers: `game-developer`, `qa-tester`, `animator` (events), `ux-ui-designer` (telegraph, goal HUD). Extends [`match-rules.md`](match-rules.md) (rule ids `R-nnn`; this file owns `R-2xx`); data fields are in [`level-format.md`](level-format.md) **v3** (v2 files keep working unchanged). Numbers live in `client/data/rules.json` under `obstacles` (not yet read by the client). Everything here is **gated by level content**: a level without the new fields behaves exactly as in match-rules v0.2.
+Status: **current** (the three launch obstacles are built in the client, M2; Chili and Sea Wave are future, M7). Original note: implementable; reference implementation in [`tools/sim.py`](tools/sim.py), executable cases `T-2xx` in [`tools/test_rules.py`](tools/test_rules.py) (port 1:1 to GDScript, keep the ids). Owner: `game-designer`. Consumers: `game-developer`, `qa-tester`, `animator` (events), `ux-ui-designer` (telegraph, goal HUD). Extends [`match-rules.md`](match-rules.md) (rule ids `R-nnn`; this file owns `R-2xx`); data fields are in [`level-format.md`](level-format.md) **v3/v4** (v2 files keep working unchanged). Numbers live in `client/data/rules.json` under `obstacles` (read by the client since M2). Everything here is **gated by level content**: a level without the new fields behaves exactly as in match-rules v0.2.
 
 **Names.** Internal ids only; player-facing names are Georgian string keys (cultural-lead). Theme names (owner spec §2) → primitives:
 
@@ -10,7 +10,7 @@ Status: implementable; reference implementation in [`tools/sim.py`](tools/sim.py
 | River Cobblestone | Mtskheta-Mtianeti | **ingredient** (item art = a stone) | grid `i` `j` `k`, `spawn.ingredients` |
 | Ingredient drop (rounds 4–6: Shoti bread, Chokha, …) | all regions | **ingredient** (item art = the item) | same |
 | Grapevine | Kakheti | **vine overlay on a tile** | `blockers.vines`, `blockers.vine_cap` |
-| Chili Pepper, Sea Wave | Samegrelo, Adjara | **reserved** for a later wave (R-26x, R-27x); do not implement or design now | — |
+| Chili Pepper, Sea Wave | Samegrelo, Adjara | designed in [`m2-specs.md`](m2-specs.md) §4 as R-33x / R-34x (replaces the reserved R-26x / R-27x); approved Q39 / Q40; built in M7 only | — |
 
 The three goals added: `drop_ingredient`, `clear_blocker` with `blocker: "vine"`, `vine_limit` (§4).
 
@@ -135,6 +135,6 @@ Not constants (deliberately fixed in the rules): one spread per turn, one-turn t
 
 ## 9. Reserved and open
 
-- **Chili Pepper Barrier** (Samegrelo) and **Sea Wave** (Adjara): not designed here; ids R-26x and R-27x are reserved.
+- **Chili Pepper Barrier** (Samegrelo) and **Sea Wave** (Adjara): replaced by m2-specs.md §4 (R-330..R-349), approved by the owner (Q39, Q40), future (M7).
 - Ingredient item art and names per region (`tiles.json` `ingredients`, string keys): `painter` + `cultural-lead`; all three launch regions need at least 2 items (rounds 4–6) and Mtskheta-Mtianeti needs a river stone.
 - Whether the Grapevine telegraph is shown as a sprout on the cell or as a glow: `ux-ui-designer` / `animator`.

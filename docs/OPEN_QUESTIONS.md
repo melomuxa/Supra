@@ -32,7 +32,7 @@ Each question has a recommendation, so "OK" is a valid answer. **Needed by** = t
 | Q7 | Create a Firebase project (Blaze plan, $10 budget alert)? | backend |
 | Q8 | Android sign-in: Play Games Services or Sign in with Google? | backend |
 | Q9 | Transfer code enough to move progress iOS ↔ Android? | backend |
-| Q11 | Legal entity / data controller; lawyer review of `docs/tech/data-and-privacy.md` §8 — **comes back at M6** for the privacy policy. | backend |
+| Q11 | Legal entity / data controller; lawyer review for the privacy policy, store privacy labels and the age rating — **comes back at M6**. The 2026-12-03 draft (`git show 29e1d99:docs/tech/data-and-privacy.md`, deleted 2026-12-05 with the parked backend docs) has the GDPR, children and store-disclosure research; reuse its sections 4–6 and 8, rewritten for an offline game with ads. | backend |
 
 ## Answered
 | # | Question | Answer | Date |

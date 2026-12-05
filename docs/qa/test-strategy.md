@@ -1,14 +1,30 @@
-# Test strategy — Georgian Match-3 (working title *Supra Match*)
+# Test strategy — სუფრა (*Supra*)
 
 | | |
 |---|---|
-| Version | v0.1 (P0 Kickoff draft) |
-| Date | 2026-12-03 |
+| Version | v0.2 (audited against the M3 tree) |
+| Date | 2026-12-03, audited 2026-12-05 |
 | Owner | `qa-tester` |
-| Status | Draft for Team Lead review. Numbers marked *proposed* are calibrated at P1/P2 and changed only with Team Lead approval. |
+| Status | Living strategy. **Audited 2026-12-05 (end of M3).** Each tool/file named below is tagged **BUILT** (real path given), **PLANNED** (milestone given) or **PARKED** (needs the parked backend). Numbers marked *proposed* are calibrated later and changed only with Team Lead approval. Phase names P0-P4 map to milestones: P1 = M1-M2, P2 = M3, P3 = M4-M5, P4 = M6. |
 | Related | `device-matrix.md` · `release-checklist.md` · `interruption-tests.md` · `bugs/README.md` |
 
 Facts I could not verify, or that depend on a decision not yet made, are marked **UNVERIFIED** or listed in section 17.
+
+### 0. What exists at the end of M3 (2026-12-05)
+Last full run: 34 GUT scripts, 476 tests, 475 pass, 0 fail, 1 pending (bug 015 known-defect audit), 21 434 asserts, 133 s. Python: `docs/design/tools/test_rules.py` 117 OK, `docs/design/tools/validate_levels.py` 14 files, 0 failing.
+
+| Item | Status | Real path / milestone |
+|---|---|---|
+| GUT 9.7.1, one documented command | BUILT | `client/addons/gut/`, `client/.gutconfig.json` (scans `res://tests/unit/` and `res://tests/qa/`); `godot --headless --path client --import && godot --headless --path client -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json` |
+| CI | BUILT | `.github/workflows/tests.yml` (Godot 4.7.2 checksum-pinned, GUT, `test_rules.py`, golden-replay freshness check) |
+| Developer unit tests (L1/L2) | BUILT | `client/tests/unit/` (T-nnn ids ported 1:1 from `test_rules.py`) |
+| QA tests (L2/L3/L5/L6 headless) | BUILT | `client/tests/qa/` (`test_qa_edges`, `test_soak`, `test_qa_m2`, `test_qa_m2_soak`, `test_qa_m3_meta`, `test_qa_m3_soak`, `test_qa_m3_retest`, `test_qa_m3_ui`, helper `m3_qa_world.gd`) |
+| Golden replays, GDScript vs Python event for event | BUILT | `client/tests/fixtures/golden_replays{,_m2,_m3}.json`, generator `client/tests/tools/gen_golden.py`, checked by `client/tests/unit/test_parity.gd` |
+| Data validators (L0) | BUILT | `docs/design/tools/validate_levels.py`; `client/tests/unit/test_data.gd` (level files, fonts cover every UI string) |
+| Bot harness | BUILT in Python | `docs/design/tools/bot.py` (4 policies, bands); GDScript bot over the real core is PLANNED M4 (`docs/TECHNICAL_PLAN.md` M4) |
+| Coverage / traceability | BUILT by hand | `m1-coverage.md`, `m2-coverage.md`, `m3-coverage.md` (rule id to test); no script |
+| Everything else in this file (QA export preset, perf logger, string gallery, device passes, IAP/ads sandbox) | PLANNED | M4-M6, see the phase plan (section 18) |
+
 
 ---
 
@@ -18,20 +34,20 @@ Facts I could not verify, or that depend on a decision not yet made, are marked 
 2. **Evidence over impressions.** Every result is a command, an output, a replay file, a log or a screenshot. "Not run" is a legitimate result and is never rounded up to "pass".
 3. **Agents cannot touch physical devices** (CLAUDE.md). QA therefore (a) maximises what is proven headless and on simulators/emulators, (b) writes device run-sheets and an on-device self-test build so the owner or a hired tester needs minutes, not hours, per device, and (c) marks every hardware-only item `BLOCKED-NEEDS-DEVICE` until someone reports back.
 4. **Deterministic core, thin view.** The biggest testability win is an architecture one: match logic is a pure simulation, the scene tree only plays back events (section 6). Requested of `game-developer` in section 15.
-5. **Numbers live in data files** (CLAUDE.md rule 3): bot thresholds, perf budgets and device lists are in `tests/**/*.json`, not hard-coded in test scripts.
+5. **Numbers live in data files** (CLAUDE.md rule 3): difficulty bands are in the level files (`client/data/levels/`, checked by `validate_levels.py`), economy and rules in `client/data/*.json`; QA scripts read them and do not hard-code them. Perf budgets and device lists will be data files when they are first automated (PLANNED M5/M6).
 6. **Fix = re-tested by QA.** A bug is `fixed` by a developer and `verified` only by QA (see `bugs/README.md`).
 
 ## 2. Test levels and owners
 
 | Level | What | Owner | Tooling | Runs | Starts |
 |---|---|---|---|---|---|
-| **L0 Static + data validation** | GDScript parse/lint/format, static-typing warnings as errors, level/economy/string-table schema checks, ka/en key parity and placeholder parity, `PLACEHOLDER_`/`UNVERIFIED` scans | Developer (lint config); **QA** (data validators) | `godot --headless --check-only`, gdtoolkit (`gdlint`/`gdformat`), Python validators in `tests/tools/` | every commit | P1 |
+| **L0 Static + data validation** | GDScript parse/lint/format, static-typing warnings as errors, level/economy/string-table schema checks, ka/en key parity and placeholder parity, `PLACEHOLDER_`/`UNVERIFIED` scans | Developer (lint config); **QA** (data validators) | `godot --headless --check-only`, gdtoolkit (`gdlint`/`gdformat`), Python validators (BUILT: `docs/design/tools/validate_levels.py`, `client/tests/unit/test_data.gd`; string-table key and placeholder parity checks and the `PLACEHOLDER_` / `UNVERIFIED` scans PLANNED M4; `gdlint` / `--check-only` not wired into CI) | every commit | P1 |
 | **L1 Unit** | one class/function: board ops, match finder, gravity, scoring, booster effects, save serializer, economy math | **Developer** | GUT | every commit | P1 |
-| **L2 Module integration** | rules engine end-to-end on fixtures: "this board + this swap = exactly this result" for each R-xxx | **QA** (cases from rules), developer may add | GUT, fixtures in `tests/logic/` | every commit | P1 |
-| **L3 Deterministic replay + property/fuzz** | golden replays, seeded fuzz invariants (section 6) | **QA** | GUT + custom runner | commit (small), nightly (large) | P1 |
-| **L4 Bot simulation** | bot playthrough of every level; unwinnable / soft-lock / pass-rate report (section 7) | **QA** | headless `SceneTree` script | PR (smoke), nightly (full) | P1 (v1), P3 (full) |
-| **L5 Save/load + sync** | schema migration, corruption, kill-during-save, offline to online reconcile (section 8) | **QA** (serializer unit tests by developer) | GUT + fake backend + fault injection | commit / nightly | P1 save, P2 sync |
-| **L6 Scene/UI automated** | real scenes with simulated touch: board swipe, menus, dialogs, state-machine soft-locks, screenshot checks (layout, localization, contrast) | **QA**, needs developer test hooks | GUT (or gdUnit4 scene runner, see 4.4), display or `xvfb` | nightly | P2 |
+| **L2 Module integration** | rules engine end-to-end on fixtures: "this board + this swap = exactly this result" for each R-xxx | **QA** (cases from rules), developer may add | GUT (BUILT: `client/tests/unit/`, `client/tests/qa/`; boards are built in code, there is no `tests/logic/` fixture folder) | every commit | P1 |
+| **L3 Deterministic replay + property/fuzz** | golden replays, seeded fuzz invariants (section 6) | **QA** | GUT (BUILT: `test_parity.gd`, `test_determinism.gd`, `test_soak.gd`, `test_qa_m2_soak.gd`, `test_qa_m3_soak.gd`; nightly 50 000-seed fuzz PLANNED, no nightly job) | commit | P1 |
+| **L4 Bot simulation** | bot playthrough of every level; unwinnable / soft-lock / pass-rate report (section 7) | **QA** | Python `docs/design/tools/bot.py` (BUILT); GDScript `SceneTree` bot PLANNED M4 | on demand (not in CI) | P1 (v1), P3 (full) |
+| **L5 Save/load + sync** | schema migration, corruption, kill-during-save, offline to online reconcile (section 8) | **QA** (serializer unit tests by developer) | GUT + fault injection (BUILT for save: `test_meta_save_lives.gd`, `test_qa_m3_meta.gd`; sync PARKED with the backend) | commit | P1 save |
+| **L6 Scene/UI automated** | real scenes with simulated touch: board swipe, menus, dialogs, state-machine soft-locks, screenshot checks (layout, localization, contrast) | **QA**, needs developer test hooks | GUT, headless (BUILT: layout audit of the M3 screens in `test_qa_m3_ui.gd`, `test_ui_safe_area.gd`, `test_touch_input.gd`); real-window screenshots via `godot --path client -- --screenshots=<dir>` (BUILT, manual review) | every commit | P2 |
 | **L7 On-device self-test** | in-app QA scene: replay-hash check on device, perf capture, soak, memory | **QA writes**; **owner/device-farm runs** | `qa` export preset | per milestone build | P2 |
 | **L8 Manual exploratory + interruption** | charters (section 12), `interruption-tests.md`, device matrix passes | QA on simulators/emulators; **owner/tester on physical** | simulators, devices, run-sheets | per milestone | P2 (sim), P4 (full) |
 | **L9 Release regression** | full gate list in `release-checklist.md` | QA, sign-off Team Lead | all of the above | each RC | P4 |
@@ -43,9 +59,9 @@ Rule of thumb for what goes where: if it can be decided without pixels, it belon
 | Build | Purpose | Contents |
 |---|---|---|
 | Editor / `--headless` desktop | L0–L5 | debug templates |
-| **`qa` export preset** | L7, perf, soak, device passes | **release** export templates plus custom feature tag `qa` (Godot export presets support custom feature tags; check with `OS.has_feature("qa")`): QA menu, seed/level override, time scale, clock injection, safe-area override, perf logger. Perf is **never** measured on debug templates or in the editor. |
+| **`qa` export preset** (PLANNED M5; today debug builds carry DEV buttons) | L7, perf, soak, device passes | **release** export templates plus custom feature tag `qa` (Godot export presets support custom feature tags; check with `OS.has_feature("qa")`): QA menu, seed/level override, time scale, clock injection, safe-area override, perf logger. Perf is **never** measured on debug templates or in the editor. |
 | **`release` export preset** | RC and store builds | **no** QA hooks, no cheat menu, no tests/addons in the PCK. A smoke pass is run on this exact artifact (gate RC-S-06, RC-S-07). |
-| Backends | local fake backend (P1+), staging (P2+), production (P4) | owned by `backend-developer`; QA needs a staging environment with resettable test accounts |
+| Backends | **PARKED** (owner's roadmap is offline + rewarded ads; the deleted ADR-001 draft (git history)). Nothing to test until it is un-parked | |
 
 QA options are delivered by a `user://qa_config.json` read by the QA menu, not by command-line arguments, because that works identically on iOS and Android (intent extras and launch args do not).
 
@@ -83,17 +99,18 @@ What we give up: gdUnit4's touch-screen scene runner and ready-made GitHub Actio
 Engine and test addon are upgraded together, only at a phase boundary, with the full suite re-run and golden replays compared. Pin file: `client/.tool-versions` (or equivalent) lists Godot (proposal: **4.7.2 or the newest 4.7.x patch at P1 start**; [Godot 4.7 release](https://godotengine.org/releases/4.7/)), GUT 9.7.1, gdtoolkit version, export-template version. Verified Godot binary checksum is part of the CI setup.
 
 ### 4.4 Directory and invocation convention (needs `game-developer` agreement)
-- `client/` is the Godot project root; `client/addons/gut/` is installed by the developer; developer unit tests live in `client/test/unit/`.
-- QA tests live in repo-root `tests/` and are mounted into the project as `res://qa/` (proposal: symlink `client/qa -> ../tests`; if symlinks are unwelcome, a copy step in `tests/run_all.sh`). **Spike in P1 week 1** because the Godot project cannot `load()` outside `res://`.
-- Single entry point `tests/run_all.sh [stage]` with stages `check`, `unit`, `replay`, `bots-smoke`, `nightly`, `loc`, `export-smoke`; each prints a one-line PASS/FAIL summary and returns non-zero on failure.
-- Tests declare coverage with a tag comment `## covers: R-012, R-013` so `tests/tools/trace.py` can fail the build when any R-xxx in `match-rules.md` has no test.
+**As built (decided in M1; supersedes the original proposal):**
+- `client/` is the Godot project root; GUT is vendored in `client/addons/gut/`.
+- All GDScript tests live inside the project, because Godot cannot `load()` outside `res://`: developer tests in `client/tests/unit/` (`res://tests/unit/`), QA tests in `client/tests/qa/` (`res://tests/qa/`), fixtures in `client/tests/fixtures/`, tools in `client/tests/tools/`. There is no repo-root `tests/` folder. Selected-folder run: add `-gdir=res://tests/qa -gexit` to the documented command.
+- Entry point is the one documented GUT command (section 0), identical locally and in CI. Extra stages that do not exist yet (bot smoke, nightly fuzz, localization, export smoke) are PLANNED M4-M6 as separate commands.
+- Traceability is the hand-kept rule-to-test tables in `m1-coverage.md`, `m2-coverage.md`, `m3-coverage.md`, checked once per milestone (the M2 report records a script check that every spec T-nnn exists in both `test_rules.py` and the GUT port).
 
 ### 4.5 CI
-No CI host is decided (the folder is not yet a git repository). **P1:** `tests/run_all.sh` runs locally on any machine with the pinned Godot binary. **When a repo host exists** (owner decision, paid CI needs owner OK): Linux runner for L0-L5 and bots (headless, cheap), macOS runner only for iOS export smoke at P4. Godot is installed from the official download with a pinned version and checksum.
+**BUILT:** GitHub Actions `.github/workflows/tests.yml` runs the GUT suite, `test_rules.py` and the golden-replay freshness check on every push, on a Linux runner with a checksum-pinned Godot 4.7.2. A macOS runner for iOS export smoke is PLANNED M6 (needs the owner's OK if paid). Finding for CI (M3 report): GUT skips a test script with a parse error with only a warning, so CI should also fail on a script-count drop (not done).
 
 Headless limits to remember: the headless display server uses a dummy renderer, so **no screenshots, no real input delivery to Controls**. L6 and the localization overflow checks therefore need a window (macOS, or Linux under `xvfb-run` with software GL). iOS/Android simulators are not available on Linux runners.
 
-No Godot, adb or gdtoolkit is installed on the machine where this document was written (checked 2026-12-03), so **nothing in this strategy has been executed yet**.
+Godot 4.7.2 is installed on the QA machine (macOS) and the suite is run there; adb and gdtoolkit are not, so Android and lint checks are still unexecuted.
 
 ## 5. Test-case derivation
 
@@ -101,7 +118,7 @@ No Godot, adb or gdtoolkit is installed on the machine where this document was w
 - Every UX screen **state** (default, loading, empty, error, offline, disabled, success, in-progress purchase) gets an L6 or manual case.
 - Every level data field gets a schema validator rule (L0); every level gets bot coverage (L4).
 - Rules that are ambiguous or contradictory are filed as `docs/qa/bugs/NNN-*.md` with component `spec`, severity S3, and routed through the Team Lead to `game-designer`.
-- Case documents (next phase): `docs/qa/test-cases/<area>.md`; machine-readable fixtures in `tests/logic/fixtures/*.json` (board as ASCII grid, swap, expected board/events/score).
+- Case documents: **BUILT as the per-milestone coverage maps** (`m1-coverage.md`, `m2-coverage.md`, `m3-coverage.md`) and the owner run-sheet `m3-device-runsheet.md`; separate `docs/qa/test-cases/<area>.md` files were not written (the coverage maps replace them). Fixtures are built in test code.
 
 ## 6. Seeded replay and determinism tests
 
@@ -115,7 +132,7 @@ No Godot, adb or gdtoolkit is installed on the machine where this document was w
 | D5 | A canonical `state_hash(state)` (stable serialisation, then `HashingContext` SHA-256 or a documented 64-bit hash). | Cheap step-by-step comparison |
 | D6 | All time goes through one `GameClock` interface (injectable). | Life/timer tests (section 8, `interruption-tests.md`) |
 
-### 6.2 Replay file (`tests/replays/*.replay.json`)
+### 6.2 Replay file (as built: `client/tests/fixtures/golden_replays.json`, `golden_replays_m2.json`, `golden_replays_m3.json`; the format below is the original proposal, the real files carry the level, seed, command list and per-step event lists)
 ```
 { "format": 1, "rules_version": "...", "level_id": "...", "level_data_hash": "...",
   "seed": 123456789, "moves": [ {"type":"swap","a":[r,c],"b":[r,c]}, {"type":"booster","id":"...","at":[r,c]} ],
@@ -124,7 +141,7 @@ No Godot, adb or gdtoolkit is installed on the machine where this document was w
 ```
 - **Golden replays**: at least one per rule family, one per booster, one per obstacle type, one long cascade, one shuffle event, one win and one lose per region sample. Checked in; `level_data_hash` makes stale replays fail loudly instead of silently passing.
 - **Check**: replay twice in the same process and across two processes; hashes must match each other and the golden.
-- **Intentional change**: `tests/run_all.sh replay --rebless` regenerates goldens and prints a diff; a rebless must cite the design decision (`docs/design/decisions.md`) in the commit. Unintended hash changes fail CI.
+- **Intentional change**: re-run `python3 client/tests/tools/gen_golden.py` (BUILT; CI fails if the committed `golden_replays.json` differs from its output) and review the diff; a rebless must cite the design decision (`docs/design/decisions.md`) in the commit. Unintended hash changes fail CI.
 - **Frame-rate independence (L6)**: play the same moves through the real scene at animation speed x1 and x10 and compare the final state hash to the headless result. A mismatch means the view leaked into logic (for example input accepted mid-cascade).
 - **Cross-platform (L7)**: the on-device self-test replays the golden set and writes `user://qa_report.json` with per-replay hashes. Desktop vs iOS arm64 vs Android arm64 (and armv7 if shipped) must agree. Default severity of a mismatch is S2 (S1 if seeds are ever shared or validated server-side, for example daily challenges).
 - **Failure capture**: any bot or fuzz failure writes its `seed` + move list as a replay, so a developer reproduces it with one command.
@@ -139,8 +156,8 @@ For seeds 1..500 (commit) and 1..50 000 (nightly), random legal moves on every l
 
 ## 7. Bot playthrough harness
 
-**Where:** `tests/bots/` (GDScript, `extends SceneTree`), run as
-`godot --headless --path client -s res://qa/bots/run_bots.gd -- --levels all --runs 1000 --bots random,greedy,goal,mcts --shard 1/4 --out reports/`.
+**Where (as built):** `docs/design/tools/bot.py` (Python, designer-owned, QA runs it; 4 policies, `--specials on|off`, 100 trials per policy in the M2 soak). Reports so far are the bot tables in `m1-test-report.md` and `m2-test-report.md`. The GDScript `SceneTree` bot below (`tests/bots/`, `run_bots.gd`) is **PLANNED M4** (developer builds it with the level generator, `docs/TECHNICAL_PLAN.md` M4) and will be QA-run as
+`godot --headless --path client -s res://tests/qa/bots/run_bots.gd -- --levels all --runs 1000 --bots random,greedy,goal,mcts --shard 1/4 --out reports/`.
 Plays the L1 simulation directly (no scene), so a level takes milliseconds per run. Budget (proposed, measured in P1): full set under 30 minutes on one machine, shardable.
 
 ### 7.1 Bots
@@ -166,14 +183,14 @@ Plays the L1 simulation directly (no scene), so a level takes milliseconds per r
 | **Difficulty spike** | win rate drops by more than 2 sigma versus rolling neighbours | info |
 | **Economy soft-lock** (P3) | economy simulator reaches a state where the player cannot progress offline (no lives, no currency, no free source) | S2 |
 
-Thresholds live in `tests/bots/thresholds.json`. Designer supplies `target_pass_rate` (or band) per level in the level format. **Caveat I will state in every report:** a bot's win rate is not a human win rate. Until calibrated against playtests (P2/P3 playtests, P4 soft-launch telemetry), bot rates are used only for *relative* checks (curve smoothness, outliers) and *hard* failures (0% and 100%).
+Thresholds: the per-level difficulty band is supplied by the designer in the level data (checked by `validate_levels.py`). **Caveat I will state in every report:** a bot's win rate is not a human win rate. Until calibrated against playtests (P2/P3 playtests, P4 soft-launch telemetry), bot rates are used only for *relative* checks (curve smoothness, outliers) and *hard* failures (0% and 100%).
 
 ### 7.2.1 Report
 Outputs `reports/bots-<date>-<build>.{json,csv,md}`:
 ```
 level | target | random | greedy | goal | search | avg moves left | p10-p90 moves used | verdict (OK, TRIVIAL, TOO_HARD?, UNWINNABLE?, NO_START_MOVE, SOFTLOCK, OFF_TARGET)
 ```
-plus a pass/fail summary and a delta against `tests/bots/baselines/<release>.json`: a win-rate change greater than a significance threshold after a code or data change flags accidental balance changes. CI fails on any S2 finding; S3/info is reported, not failing.
+plus a pass/fail summary and a delta against a stored baseline (PLANNED M4; stored beside the reports, no path fixed yet): a win-rate change greater than a significance threshold after a code or data change flags accidental balance changes. CI fails on any S2 finding; S3/info is reported, not failing.
 
 ### 7.3 UI monkey bot (L6/L7, P2)
 A QA-menu mode feeds random taps and swipes (including on menus, dialogs, store, settings) through the real input pipeline for 30-60 minutes. Catches crashes, memory growth, and UI soft-locks (a dialog that cannot be dismissed, back-stack loops, a screen with no exit). Output: crash log, final memory delta, count of screens visited, last N events (a replay of the input trail).
@@ -181,7 +198,7 @@ A QA-menu mode feeds random taps and swipes (including on menus, dialogs, store,
 ## 8. Save/load, offline to online sync
 
 ### 8.1 Save/load (P1)
-- **Schema versioning**: every save has `schema_version`; golden fixtures `tests/fixtures/saves/vN.json` are kept for every shipped version; the loader must migrate **every** old fixture to current on every build.
+- **Schema versioning**: every save has `schema_version` (BUILT, v1 only; no migration exists yet, INT-E09 not testable until save v2); golden save fixtures `client/tests/fixtures/saves/vN.json` are PLANNED for the first save v2 (do not exist today) and kept for every shipped version; the loader must migrate **every** old fixture to current on every build.
 - **Round trip (property test)**: random state to save to load, deep-equal; mid-level save to resume gives the same final hash as uninterrupted play (needs D3).
 - **Atomic write**: write temp, flush, rename, keep `.bak`. Fault injection hook `crash_at("save:after_tmp_write")` etc. at each stage; after "restart", the loader must return **either** old **or** new state, never empty/corrupt.
 - **Corruption**: truncated at 100 sampled offsets, zero-length, random byte flips, wrong checksum, unknown extra fields (ignored), missing required fields (defaults or fallback to `.bak`), future schema version (refuse with message, do not overwrite).
@@ -189,7 +206,7 @@ A QA-menu mode feeds random taps and swipes (including on menus, dialogs, store,
 - **Low storage / read-only**: write failure is surfaced, no crash, progress retained in memory, retry later.
 - **Upgrade/downgrade**: v(n-1) install updated in place keeps progress; old build over new save refuses cleanly.
 
-### 8.2 Offline to online sync (P2, depends on the backend ADR in `docs/tech/`)
+### 8.2 Offline to online sync (**PARKED**: the backend is parked, the deleted ADR-001 draft (git history); kept as the test list for when it is un-parked)
 The conflict policy is the backend ADR's decision; QA tests whatever it is, against these properties:
 - **Progress never decreases** after a merge (levels reached, collectibles are a union, stars max).
 - **Idempotent**: the same upload applied twice (retry, duplicate delivery) does not double-credit currency or items.
@@ -201,7 +218,6 @@ The conflict policy is the backend ADR's decision; QA tests whatever it is, agai
 - **Faults** through a fake backend with injectable delay, drop, duplicate, reorder, 5xx, 429, TLS error and a captive-portal 200-with-HTML; plus network shaping on devices (Network Link Conditioner on iOS, emulator network profiles on Android, a local proxy such as mitmproxy for fault injection).
 - **Offline is first-class**: the whole game is playable with the network off; sync is background and never blocks play.
 
-Harness: `tests/fakes/fake_backend.gd` implements the API contract (`docs/tech/`) in-process for headless runs; a scripted two-client scenario suite runs against staging from P2.
 
 ## 9. Performance checks
 
@@ -230,7 +246,7 @@ Other perf items: GPU driver quirks on low-end Android (Mali/PowerVR) for partic
 Georgian is a first-class language (pillar 1), so this is a gated area, not a polish pass.
 
 **10.1 Glyph coverage (automated, L0/L6, P2)**
-- `tests/tools/glyph_coverage.py` (Python `fontTools`): collect every code point used by all `ka` strings and `en` strings (from the string tables in `docs/content/`), and check each against `getBestCmap()` of every bundled font **and** its fallback chain, per weight/style file (bold and regular are different files). Fail on any missing code point.
+- **BUILT (partial, GDScript):** `client/tests/unit/test_data.gd::test_fonts_cover_all_georgian_ui_text` checks every code point of the UI strings against the bundled Noto fonts; `test_qa_m3_ui.gd` also asserts no Latin letters in the `ka` column outside known tokens. The all-weights / lari sign / full-string-table Python version is **PLANNED M5** as `client/tests/tools/glyph_coverage.py` (`fontTools`): collect every code point used by all `ka` strings (`client/data/i18n/strings.csv`; the `en` column is never shown to the player, so it is not a rendering target), and check each against `getBestCmap()` of every bundled font **and** its fallback chain, per weight/style file (bold and regular are different files). Fail on any missing code point.
 - Godot-side check (GUT, headless-capable): for the theme's actual fonts, `font.has_char(codepoint)` for every used character.
 - Ranges to cover: Georgian U+10A0-10FF (Mkhedruli letters are U+10D0-10FA, U+10FC-10FF), Georgian Extended U+1C90-1CBF (Mtavruli, capitals), plus punctuation used in strings (e.g. Georgian quotation marks), digits, and the **lari sign U+20BE (GEL)**, which older fonts lack and which appears in prices.
 - Smoke string: the 33 modern Mkhedruli letters, rendered in a "typography gallery" scene at every text style.
@@ -245,7 +261,7 @@ Georgian is a first-class language (pillar 1), so this is a gated area, not a po
 **10.3 Correctness and terminology**
 - Parity script (L0): every key in `en` exists in `ka` and vice versa; placeholders (`{count}`, `{name}`) match by name; no raw key ever displayed; missing translation falls back to `en` without error.
 - Names (dishes, garments, places) are compared with the glossary in `docs/content/`; anything the cultural lead marks `UNVERIFIED` blocks release (RC-C-03). QA does not judge Georgian linguistic correctness; the cultural lead and owner (native review) do. QA reports mismatches against the glossary only.
-- Language selection: default from OS locale (`ka`, `ka-GE`, `ka_GE` map to `ka`; others to `en`), persisted, switchable at runtime with immediate re-layout (see `interruption-tests.md` INT-G).
+- ~~Language selection / runtime switch~~ **superseded**: owner decision 2026-12-03, locale fixed to `ka`, no language switch, no English shown (CLAUDE.md). QA instead asserts no Latin letters in player-visible text (BUILT in `test_qa_m3_ui.gd`).
 - Georgian keyboard input if any text field exists (player name); sorting/collation in `ka` lists; number/date formats.
 - OS-level Georgian UI language availability differs between iOS and Android (**UNVERIFIED**); where unavailable, `ka` is tested through the in-app setting.
 
@@ -304,7 +320,7 @@ success; user cancels; payment declined; **pending** (Ask to Buy / slow payment)
 ## 15. Requests to other roles (relayed by the Team Lead)
 | To | Request | Needed by |
 |---|---|---|
-| `game-developer` | D1-D6 (section 6.1); `client/` as project root; `res://qa/` mount; `qa` export preset with QA menu (seed/level override, time scale, clock injection, safe-area override, perf logger, replay verifier, monkey mode); string-gallery scene; `SafeArea` provider; atomic save with `.bak`; fault-injection hooks; no `OS.get_unix_time` outside `GameClock`; test addons and `res://qa/` excluded from release export | P1 |
+| `game-developer` | D1-D6 (section 6.1); `client/` as project root (done); `qa` export preset (PLANNED M5) with QA menu (seed/level override, time scale, clock injection, safe-area override, perf logger, replay verifier, monkey mode); string-gallery scene; `SafeArea` provider; atomic save with `.bak`; fault-injection hooks; no `OS.get_unix_time` outside `GameClock`; test addons and `res://tests/` excluded from release export (PLANNED M6) | P1 |
 | `game-designer` | match-rules.md with numbered R-xxx, tie-breaks stated; per-level `target_pass_rate`; shuffle/dead-board rule; economy rules for lives/timers and which clock is authoritative; "no valid move" behaviour; booster interaction table | P1 |
 | `backend-developer` | API contract with idempotency keys and revision counters; staging environment with resettable test accounts; conflict policy ADR; account-deletion endpoint | P2 |
 | `ux-ui-designer` | state inventory per screen; tokens (already present in `docs/ux/tokens.json`); minimum text sizes; reduce-motion behaviour; language-switch location; Mtavruli/uppercase rule | P1-P2 |
@@ -333,8 +349,8 @@ success; user cancels; payment declined; **pending** (Ask to Buy / slow payment)
 
 | Phase | QA deliverables |
 |---|---|
-| **P0 Kickoff** (now) | this strategy, device matrix, bug process, release checklist, interruption list |
-| **P1 Prototype** | GUT installed + `run_all.sh`; D1-D6 verified; L2 cases for all R-xxx; golden replays + fuzz invariants; save/load schema v1 + corruption tests; bot harness v1 (random/greedy/goal-aware) over ~20 levels; data validators (levels, strings parity); desktop perf baseline; test-case docs and traceability |
+| **P0 Kickoff** (done) | this strategy, device matrix, bug process, release checklist, interruption list |
+| **P1 Prototype** (DONE in M1-M3: GUT + CI, golden replays, fuzz/soak invariants, save corruption tests, Python bot; not done: string parity validator, desktop perf baseline) | GUT installed + CI; D1-D6 verified; L2 cases for all R-xxx; golden replays + fuzz invariants; save/load schema v1 + corruption tests; bot harness v1 (random/greedy/goal-aware) over ~20 levels; data validators (levels, strings parity); desktop perf baseline; test-case docs and traceability |
 | **P2 Vertical slice** | L6 UI automation; `qa` export + on-device self-test; **first physical-device smoke on T1 devices**; interruption tests (simulator/emulator first); localization CI (glyph coverage, string gallery, pseudo-locale); accessibility checks v1 (colour-blind, contrast, touch targets, reduce motion); cloud-save/sync tests with fake and staging backend; perf baseline on devices; search bot |
 | **P3 Production** | nightly full bot runs on all levels per region batch; economy simulation; difficulty-curve and baseline delta reporting; soak/leak runs; photosensitivity capture; regression passes per content batch; collection/dress-up screen cases |
 | **P4 Soft launch** | full device matrix; IAP/ads sandbox pass; store-compliance checks; crash-free measurement; RC regression with `release-checklist.md`; licence audit; sign-off |

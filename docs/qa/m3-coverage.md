@@ -1,8 +1,10 @@
 # M3 coverage map — meta layer rule / INT case to test
 
+Status: **historical** (M3 map, 2026-12-05). Counts in section 5 are as of wave B2 (476 tests, 469 pass); latest full run is 475 pass, 0 fail, 1 pending (bug 015). Paths are under `client/`.
+
 Date 2026-12-05 · Build: worktree `claude/start-wave-10447f` on top of 5295ae3 (uncommitted meta layer wave A, `economy.json` M3 numbers, `rules.json` assist) · Author `qa-tester`. Contract under test: `docs/tech/meta-layer.md`. No UI exists, so everything below is logic (headless).
 
-Legend. **D1** `tests/unit/test_meta_save_lives.gd` (26) · **D2** `test_meta_progress_attempts.gd` (19) · **D3** `test_meta_facade.gd` (20) · **D4** `test_meta_assist.gd` (20): the developer's 85 tests. **QM** `tests/qa/test_qa_m3_meta.gd` (63 deterministic adversarial tests) · **QS** `tests/qa/test_qa_m3_soak.gd` (1 seeded random walk: 8 walks x 330 events, invariants after every event, real core, ~13 s). Helper `tests/qa/m3_qa_world.gd`. `pending` = known defect (bug id), becomes a hard assertion when fixed.
+Legend. **D1** `client/tests/unit/test_meta_save_lives.gd` (26) · **D2** `test_meta_progress_attempts.gd` (19) · **D3** `test_meta_facade.gd` (20) · **D4** `test_meta_assist.gd` (20): the developer's 85 tests. **QM** `client/tests/qa/test_qa_m3_meta.gd` (63 deterministic adversarial tests) · **QS** `client/tests/qa/test_qa_m3_soak.gd` (1 seeded random walk: 8 walks x 330 events, invariants after every event, real core, ~13 s). Helper `client/tests/qa/m3_qa_world.gd`. `pending` = known defect (bug id), becomes a hard assertion when fixed.
 
 ## 1. Owner rules
 
@@ -66,7 +68,7 @@ Legend. **D1** `tests/unit/test_meta_save_lives.gd` (26) · **D2** `test_meta_pr
 
 ## 5. Wave B2 additions (UI layer and bug re-tests), 2026-12-05
 
-New suites: **QR** `tests/qa/test_qa_m3_retest.gd` (21) and **QU** `tests/qa/test_qa_m3_ui.gd` (17, 7 pending on bugs 013-016). Full suite 476 tests, 469 pass, 0 fail.
+New suites: **QR** `client/tests/qa/test_qa_m3_retest.gd` (21) and **QU** `client/tests/qa/test_qa_m3_ui.gd` (17, 7 pending on bugs 013-016). Full suite 476 tests, 469 pass, 0 fail.
 
 | Item | Test |
 |---|---|

@@ -1,7 +1,7 @@
 ---
 id: 012
 title: "Loading a syntactically valid save with a null / array leaf value raises a script error (int(null)) in five meta loaders, so every launch breaks"
-status: verified (close on commit)
+status: closed (2026-12-05)
 severity: S3
 priority: P3
 component: save
@@ -89,3 +89,4 @@ The opt-in test above; once fixed make it unconditional.
 |---|---|---|
 | 2026-12-05 | qa-tester | opened |
 | 2026-12-05 | qa-tester | verified headless (1742 mutated loads) |
+| 2026-12-05 | qa-tester | closed: change committed in 29e1d99, regression tests in client/tests/qa/test_qa_m3_retest.gd (suite 476 tests, 0 fail) |

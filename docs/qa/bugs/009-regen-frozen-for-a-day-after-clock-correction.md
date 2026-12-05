@@ -1,7 +1,7 @@
 ---
 id: 009
 title: "A Khinkali lost while the phone clock is ahead freezes regeneration for the size of the later correction (1 day ahead = 24 h 20 min wait)"
-status: verified (close on commit)
+status: closed (2026-12-05)
 severity: S3
 priority: P2
 component: economy
@@ -75,7 +75,7 @@ S3: wrong behaviour, workaround exists (ad, wait). P2: honest-player impact and 
 | Steps re-run exactly as written above | yes: the original tests in `test_qa_m3_meta.gd` (now hard assertions) plus `test_qa_m3_retest.gd` |
 | Result | PASS. 1 day ahead then corrected: wait 1200 s or less (was 87 600 s), one life exactly 1200 s after the re-anchor. Matrix of 8 back-step sizes (1 s to 400 days) x 3 losses x 5 elapsed values: the count never rises on a back-step and the wait is always <= 1200 s. |
 | Adjacent areas re-tested | Back-step at 0 Khinkali and a one-year error; reload with the corrected clock before any read (grants nothing, wait <= 1200 s); an already earned life is kept after a small back-step; back-then-forward oscillation pays out only what a plain forward jump pays (accepted X1, never above max). |
-| Not tested (and why, e.g. no physical device available) | Real clock / automatic-time sync on a phone (run-sheet case 10). |
+| Not tested (and why, e.g. no physical device available) | Real clock / automatic-time sync on a phone (run-sheet case 11). |
 
 ## Regression coverage (filled by QA before closing)
 `test_qa_m3_meta.gd::test_F03b_...` plus INT-F02/F03 on a device with automatic time switched off.
@@ -84,4 +84,5 @@ S3: wrong behaviour, workaround exists (ad, wait). P2: honest-player impact and 
 | Date | Who | Change |
 |---|---|---|
 | 2026-12-05 | qa-tester | opened |
-| 2026-12-05 | qa-tester | verified headless (tried: back 1 day then forward, back at 0 lives, reload before read, oscillation, 8 sizes x 3 x 5 matrix); device clock pass is run-sheet case 10 |
+| 2026-12-05 | qa-tester | verified headless (tried: back 1 day then forward, back at 0 lives, reload before read, oscillation, 8 sizes x 3 x 5 matrix); device clock pass is run-sheet case 11 |
+| 2026-12-05 | qa-tester | closed: change committed in 29e1d99, regression tests in client/tests/qa/test_qa_m3_retest.gd (suite 476 tests, 0 fail) |

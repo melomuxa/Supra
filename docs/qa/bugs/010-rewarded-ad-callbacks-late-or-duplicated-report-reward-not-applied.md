@@ -1,7 +1,7 @@
 ---
 id: 010
 title: "Meta.request_rewarded: a late 'rewarded' callback (attempt already ended) or a second in-flight request reports success although no reward is applied"
-status: verified (close on commit)
+status: closed (2026-12-05)
 severity: S3
 priority: P3
 component: ads
@@ -86,3 +86,4 @@ The two tests above become hard assertions once fixed.
 |---|---|---|
 | 2026-12-05 | qa-tester | opened |
 | 2026-12-05 | qa-tester | verified headless; real async SDK behaviour is M5 |
+| 2026-12-05 | qa-tester | closed: change committed in 29e1d99, regression tests in client/tests/qa/test_qa_m3_retest.gd (suite 476 tests, 0 fail) |

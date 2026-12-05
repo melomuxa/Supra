@@ -1,5 +1,7 @@
 # M1 coverage map — match-rules rule ID to test
 
+Status: **historical** (M1 map, 2026-12-04; still accurate for M1 rules). Paths are under `client/`.
+
 Date 2026-12-04 · Build: client tree as of this date (rules.json `rules_version` v0.2, features.specials = false) · Author: `qa-tester`.
 Scope = the M1 row of `docs/design/match-rules.md` §0. Rules tagged (M2) in the spec are out of scope; where the M1 code already contains the primitive (crates, locks, floors) that is noted but not a gate.
 

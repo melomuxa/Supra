@@ -1,5 +1,7 @@
 # M2 coverage map — match-rules / obstacles rule ID to test
 
+Status: **historical** (M2 map, 2026-12-04; still accurate for M2 rules). Paths are under `client/`.
+
 Date 2026-12-04 · Build: client tree of this date (`rules.json` `rules_version` v0.3, `features.specials/boosters/blockers` ON, 14 levels) · Author: `qa-tester`. Extends `m1-coverage.md` (M1 rules are not repeated).
 
 Legend. **U** = `client/tests/unit/` (developer GUT port; test names `test_Txxx_...` are the Python ids kept 1:1) · **Q2** = `client/tests/qa/test_qa_m2.gd` (new, gap tests G-01..G-21) · **QS** = `client/tests/qa/test_qa_m2_soak.gd` (QA soak: 14 levels x 20 seeds x 70 commands, 280 games, invariants after every command) · **S2** = `client/tests/unit/test_m2_soak.gd` (14 levels, invariants after every command, seeded replay) · **G2** = golden fixture `client/tests/fixtures/golden_replays_m2.json` (25 replays, GDScript vs Python event for event, `test_parity.gd`) · **Py** = `docs/design/tools/test_rules.py` (100 cases; every spec id `T-nnn` of match-rules §15 and obstacles §8 exists both in Py and as a GUT port: checked by script, 0 missing either way).

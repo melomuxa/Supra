@@ -41,15 +41,15 @@ docs/design/   GDD, match rules, level format, economy, decisions.md
 docs/ux/       flows, wireframes, UI kit
 docs/art/      art bible, asset specs, motion spec
 docs/content/  content bible (regions, food, clothing), strings
-docs/audio/    audio bible, cue sheet
-docs/tech/     ADRs (adr-NNN-*.md), API contract
+docs/audio/    audio bible, cue sheet (created in M5)
+docs/tech/     tech notes and ADRs (meta layer, mobile builds, ads spike)
 docs/qa/       test plan, bugs/, release checklist
 client/        Godot project — code owned by game-developer
 client/data/   data files owned by the role that tunes them: levels, rules, economy (game-designer) · motion.json (animator) · i18n strings (cultural-lead) · ux/tokens.json (ux-ui-designer)
-backend/       services (parked — see TECHNICAL_PLAN §7)
-art/           source + exported assets
-audio/         music, SFX
-tests/         cross-cutting / e2e tests
+backend/       services (parked, folder not created — see TECHNICAL_PLAN §7)
+art/           source + exported assets (created in M5)
+audio/         music, SFX (created in M5)
+tests/         cross-cutting / e2e tests (not needed so far: all tests live in client/tests/)
 ```
 
 ## Tech decisions
@@ -57,7 +57,7 @@ tests/         cross-cutting / e2e tests
 |---|---|---|
 | Engine | **Godot 4.7, GDScript with static typing** — DECIDED by owner 2026-12-03. Installed: 4.7.2 via Homebrew, CLI `godot` (`godot --headless` for tests and exports) | Text-based scenes and headless CLI tests/exports suit an agent-driven team (Unity 6 was the alternative) |
 | Platforms | iOS + Android, portrait, one-handed, offline-first | Match-3 is played in short sessions, often with weak signal |
-| Backend | **Parked** — the owner's roadmap is offline + rewarded ads. If needed later: Firebase behind our own `/v0` API (`docs/tech/adr-001`) | Nothing in M1–M5 needs a server |
+| Backend | **Parked** — the owner's roadmap is offline + rewarded ads. If ever needed: write a new ADR; the 2026-12-03 Firebase draft was deleted 2026-12-05 and stays in git history (`git show 29e1d99:docs/tech/adr-001-backend-approach.md`) | Nothing in M1–M5 needs a server |
 | Tests | **GUT 9.7.1**, headless (`godot --headless`) | QA recommendation, `docs/qa/test-strategy.md` |
 | Font | **Noto Sans Georgian** + Noto Sans (SIL OFL) — never auto-uppercase Georgian | UX + cultural recommendation |
 | Art | 2D; vector-friendly source (SVG) exported to PNG atlases | Crisp at every DPI; agents can author SVG |
@@ -106,10 +106,10 @@ At the end of each session (or wave of agent work) the Team Lead updates:
 ## Roadmap
 The owner's five phases, plus release prep — details, tasks and exit criteria in [`docs/TECHNICAL_PLAN.md`](docs/TECHNICAL_PLAN.md) §7:
 - **M0 Kickoff** — team, engine, first docs ✅ (2026-12-03)
-- **M1 Core gameplay** with placeholder shapes (owner phase 1)
-- **M2 Specials and regional obstacles** (owner phase 2)
-- **M3 Golden Khinkali lives and progress saving** (owner phase 3)
-- **M4 Map of Georgia and the launch levels** (owner phase 4)
+- **M1 Core gameplay** with placeholder shapes (owner phase 1) ✅ (2026-12-04)
+- **M2 Specials and regional obstacles** (owner phase 2) ✅ (2026-12-04)
+- **M3 Golden Khinkali lives and progress saving** (owner phase 3) ✅ built (2026-12-05); waiting on the owner's phone test
+- **M4 Map of Georgia and the launch levels** (owner phase 4) — next
 - **M5 Art, audio and rewarded ads** (owner phase 5)
 - **M6 Release preparation**
 - **M7 Region updates** after launch

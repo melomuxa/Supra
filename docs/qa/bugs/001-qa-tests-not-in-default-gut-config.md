@@ -1,7 +1,7 @@
 ---
 id: 001
 title: "Default GUT config (.gutconfig.json) only scans res://tests/unit/, so client/tests/qa/ is not run by the documented suite command or CI"
-status: verified
+status: closed (2026-12-05)
 severity: S4
 priority: P3
 component: build
@@ -64,3 +64,4 @@ Not yet verified (open).
 | Date | Who | Change |
 |---|---|---|
 | 2026-12-04 | qa-tester | verified in the working tree; `closed` once the change is committed |
+| 2026-12-05 | qa-tester | closed: change committed; `.gutconfig.json` scans both `res://tests/unit/` and `res://tests/qa/` (34 scripts run by the one documented command and by `.github/workflows/tests.yml`) |

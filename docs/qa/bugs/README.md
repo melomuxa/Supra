@@ -78,21 +78,21 @@ Rules:
 
 | ID | Title | Severity | Priority | Component | Status | Owner |
 |---|---|---|---|---|---|---|
-| 001 | QA tests not in the default GUT config | S4 | P3 | build | verified (close on commit) | game-developer |
+| 001 | QA tests not in the default GUT config | S4 | P3 | build | closed 2026-12-05 | game-developer |
 | 002 | Cheer text low contrast over the board | S4 | P3 | ui | open | game-developer |
 | 003 | gurjaani.03 / sighnaghi.02 slightly off their difficulty band | S4 | P3 | level-data | verified (re-tested with specials on, 2026-12-04; no automated check) | game-designer |
 | 004 | Level list does not scroll when a drag starts on a button | S4 | P3 | ui | open | game-developer |
 | 005 | kartli.kaspi.07 mixed bot 0.87 vs band >= 0.90 | S4 | P3 | level-data | fixed (seed 2076, mixed 0.93; QA to re-verify) | game-designer |
-| 006 | Placeholder Grapevine overlay drawn as a cross | S2 | P1 | content | verified (code + test; not on device; close on commit) | game-developer |
+| 006 | Placeholder Grapevine overlay drawn as a cross | S2 | P1 | content | verified (code + test; not on device; close after a device or Simulator look) | game-developer |
 | 007 | HUD shows obstacle goals as bare numbers, no icon | S4 | P3 | ui | open | game-developer |
 | 008 | Ad-life daily cap exceeded after clock forward then back (single day slot) | S4 | P3 | ads | wontfix (accepted by Team Lead; exposure is per round trip) | game-developer |
-| 009 | Regen frozen for the size of a clock correction after a loss | S3 | P2 | economy | verified 2026-12-05 (headless; device clock pass pending; close on commit) | game-developer |
-| 010 | Late / duplicated rewarded-ad callbacks report reward not applied | S3 | P3 | ads | verified 2026-12-05 (headless; real SDK is M5; close on commit) | game-developer |
-| 011 | Stored attempt has no level-data fingerprint | S3 | P2 | save | verified 2026-12-05 (close on commit) | game-developer |
-| 012 | Meta loaders raise script errors on null / wrong-typed leaves | S3 | P3 | save | verified 2026-12-05 (1742 mutated loads; close on commit) | game-developer |
+| 009 | Regen frozen for the size of a clock correction after a loss | S3 | P2 | economy | closed 2026-12-05 (headless; device clock pass is run-sheet case 11) | game-developer |
+| 010 | Late / duplicated rewarded-ad callbacks report reward not applied | S3 | P3 | ads | closed 2026-12-05 (headless; real SDK re-check in M5) | game-developer |
+| 011 | Stored attempt has no level-data fingerprint | S3 | P2 | save | closed 2026-12-05 | game-developer |
+| 012 | Meta loaders raise script errors on null / wrong-typed leaves | S3 | P3 | save | closed 2026-12-05 (1742 mutated loads) | game-developer |
 | 013 | Extra large text: unwrapped Khinkali countdown widens list and pause popup, Settings gear off-screen | S3 | P2 | ui | fixed 2026-12-05 (layout audit passes; Simulator re-check pending) | game-developer |
 | 014 | HUD level title truncated at normal text (round number hidden) | S3 | P3 | ui | fixed 2026-12-05 (layout audit passes; Simulator re-check pending) | game-developer |
-| 015 | Dropped-attempt toast uses the generic error text | S4 | P3 | ui/content | open | game-developer + cultural-lead |
+| 015 | Dropped-attempt toast uses the generic error text | S4 | P3 | ui/content | open (needs a Georgian string, M4; pending note in test_qa_m3_ui.gd) | game-developer + cultural-lead |
 | 016 | Tall popups not clamped: buttons off-screen on small phones / xlarge; booster bar in home band | S3 | P2 | ui | fixed 2026-12-05 (layout audit passes; Simulator re-check pending) | game-developer |
 | 017 | Level list top bar under the Dynamic Island | S3 | P2 | ui | verified (layout; Simulator/device re-check pending) | game-developer |
 | 018 | Screenshot mode --notch not applied to the first list screenshot | S4 | P3 | tools | fixed 2026-12-05 (layout audit passes; Simulator re-check pending) | game-developer |

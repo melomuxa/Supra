@@ -1,6 +1,8 @@
 # Economy v0.3 — no currency, no free fails (M3)
 
-Rewritten to the owner spec (§4, §5) and Q14/Q14b/Q20/Q23, then updated 2026-12-05 for **Q35** (lives count from round 1 — no free fails), **Q36** (the +1 Khinkali ad is capped at 5 a day), **Q33/Q41** (help-only assist, never reads ads) and the mid-level resume. The model is [`economy.csv`](economy.csv) (one row per rule) mirrored by [`client/data/economy.json`](../../client/data/economy.json) (the file the client reads). `python3 docs/design/tools/economy_model.py` prints the flow numbers below. Reasons for each number: [`decisions.md`](decisions.md) (D-310..D-317).
+Status: **current** (built in M3; the numbers are checked against `client/data/economy.json`; `economy.csv` is current too and has no header line so that the model script can parse it).
+
+Rewritten to the owner spec (§4, §5) and Q14/Q14b/Q20/Q23, then updated 2026-12-05 for **Q35** (lives count from round 1 — no free fails), **Q36** (the +1 Khinkali ad is capped at 5 a day), **Q33/Q41** (help-only assist, never reads ads) and the mid-level resume. The model is [`economy.csv`](economy.csv) (one row per rule) mirrored by [`client/data/economy.json`](../../client/data/economy.json) (the file the client reads). `python3 docs/design/tools/economy_model.py` prints the flow numbers below. Reasons for each number: [`decisions.md`](decisions.md) (D-310..D-320).
 
 ## 1. What exists
 
@@ -49,7 +51,7 @@ My earlier recommendation was free fails in rounds 1–3; the owner chose no fre
 
 After the buffer (bot sweep, 200 trials per cell, specials on): random bot **.97 / .77 / .86**, casual **1.00 / .94 / .97**, mixed 1.00 / 1.00 / 1.00; the chance of 0 Khinkali before round 4 falls to **2.8 %** at random-bot skill and 0.04 % at casual skill. Is the buffer enough? Yes for the launch: the remaining 2.8 % worst-case beginner has the +5 ad, the +1 ad and a 20-minute timer, and the buffer is data (`moves`) that one playtest can raise or cut. Round 4 onward has **no buffer**: Dusheti 4 and Kaspi 7 style medium rounds run 0.69–0.78 at casual skill, and that is where Khinkali start to run out (section 3).
 
-**Booster tutorials:** Whip at Sagarejo round 4, Wind at round 5 (`tutorial.id` `ftue_whip` / `ftue_wind`, D-320); the level files are not written yet.
+**Booster tutorials:** Whip at Sagarejo round 4, Wind at round 5 (`tutorial.id` `ftue_whip` / `ftue_wind`, D-320); the level files do not exist yet (M4: Sagarejo 4 and 5 are authored with the launch levels).
 
 ## 5. Monetisation and dark-pattern check
 

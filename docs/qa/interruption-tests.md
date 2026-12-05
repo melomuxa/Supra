@@ -1,6 +1,8 @@
 # Interruption and edge-case tests — mobile Match-3
 
-Owner: `qa-tester` · v0.1 draft, 2026-12-03 · Companion to `test-strategy.md` (L7/L8) and `device-matrix.md`.
+Owner: `qa-tester` · v0.1 draft, 2026-12-03, audited 2026-12-05 (end of M3) · Companion to `test-strategy.md` (L7/L8) and `device-matrix.md`.
+
+**Status (2026-12-05).** PLANNED list with part executed. M3 cases (INT-A save/resume, INT-E save corruption, INT-F lives and clock, INT-A10/A11/J02 level-data change) are run headless and mapped to tests in `m3-coverage.md` (`client/tests/qa/test_qa_m3_meta.gd`, `test_qa_m3_soak.gd`, `test_qa_m3_retest.gd`, `test_qa_m3_ui.gd`); phone-only cases are in `m3-device-runsheet.md`. INT-C (sync) rows and INT-F06 / F11 (server time) are **PARKED** with the backend (the deleted ADR-001 draft (git history)). INT-D (purchases) and the ad rows against a real SDK are PLANNED M5-M6. Removed 2026-12-05 as superseded by the owner's Georgian-only, no-language-switch decision: INT-G01, G02, G03, G05, D13 (ids are not reused).
 
 **Expected results are proposals.** They state the behaviour QA will hold the game to unless `game-designer` / `game-developer` / `ux-ui-designer` decide otherwise; where a design decision is needed it is marked **(design)**. Cases about lives, timers and daily rewards apply only if the economy contains them (open question 5 in the strategy).
 
@@ -112,7 +114,6 @@ Money cases are **S1** if they fail. See `test-strategy.md` section 13 for tooli
 | INT-D10 | Restore purchases: fresh install; second device; offline | restore in each case | Entitlements restored; offline gives a clear message | S>P | M | P4 |
 | INT-D11 | Refund / revocation while running and while closed | refund in store test tools | Entitlement removed (or per design); no crash | S>P | R | P4 |
 | INT-D12 | Purchase with low storage / failing save | fill storage, buy | Entitlement persisted or retried; never lost | S>P | R | P4 |
-| INT-D13 | Language switch while purchase pending | switch en/ka | Delivered; strings update | S | R | P4 |
 | INT-D14 | Store-country / currency change | change store region | Localised price shown; GEL and other currencies render (glyphs) | P | R | P4 |
 | INT-D15 | Device clock changed during purchase / validation | set clock +1 day | Validation independent of device clock | S>P | R | P4 |
 | INT-D16 | Reinstall after purchase | reinstall | Non-consumables restored; consumable balance per cloud/design | S>P | M | P4 |
@@ -166,12 +167,8 @@ Proposed policy to be confirmed **(design/backend)**: server time is authoritati
 
 | ID | Scenario | Steps | Expected | Where | Run | Phase |
 |---|---|---|---|---|---|---|
-| INT-G01 | **Language switch en to ka (and back) mid-level** | open settings from the pause menu, switch | All visible text updates immediately; layout reflows without overflow; board, score, moves, goals unchanged; continuing play still matches the replay hash **(design: whether switching is possible mid-level)** | S | M | P2 |
-| INT-G02 | Language switch mid-cascade (if reachable) | switch while cascading | Deferred or safe; no crash; cascade result unchanged | S | R | P2 |
-| INT-G03 | Switch with a dialog open (level complete, store, pending purchase) | switch | Dialog text updates; buttons work | S | R | P2 |
-| INT-G04 | OS language changed while the app is in the background | change system language, return | In-app choice persists, or follows OS per design; never a mixed-language UI | S>P | R | P2 |
-| INT-G05 | First launch under OS language ka, en, other (ru, de, ...) | set OS language, fresh install | ka maps to ka (`ka`, `ka-GE`, `ka_GE`); others to en; later in-app choice never overridden | S>P | M | P2 |
-| INT-G06 | Missing translation key | build with a key removed | Falls back to en; no raw key shown | H + S | M | P2 |
+| INT-G04 | OS language changed while the app is in the background | change system language, return | The UI stays Georgian (no language switch, owner 2026-12-03); never a mixed-language UI | S>P | R | P2 |
+| INT-G06 | Missing translation key | build with a key removed | No raw key shown (the `en` column is a team reference, never displayed) | H + S | M | P2 |
 | INT-G07 | Georgian text, every dialog, smallest viewport (I2) and low-end device (A1) | string gallery plus manual pass | No overflow, clipping, overlap; ascenders/descenders intact | S>P | M | P2 |
 | INT-G08 | Large OS text (Android font scale 2.0; iOS Larger Text / Display Zoom) | set maximum | Layout survives, or the game ignores scale as designed | S>P | R | P2 |
 | INT-G09 | Dark/light mode toggle while running | toggle | Legible; no crash; if the game is theme-fixed, unchanged | S | X | P2 |

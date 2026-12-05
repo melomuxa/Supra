@@ -11,7 +11,7 @@
 | M1 Core gameplay (placeholders) | ✅ Done 2026-12-04 — 101/101 tests, soak + bot clean, 4 minor (S4) bugs; **iOS Simulator run done 2026-12-04** (found + fixed a touch bug, regression test added, 3 device sizes checked); owner playtest pending |
 | M2 Specials and launch obstacles | ✅ Done 2026-12-04 — 4 specials + 11 combos, 2 boosters, 3 launch obstacles, 215 GUT + 100 rule tests, GDScript = Python reference (11,013 golden events), QA GO; owner answered Q34, Q38–Q43; device checks pending |
 | M3 Golden Khinkali + saving | ✅ Built 2026-12-05 — meta layer (save, lives, progress, attempts, assist, settings, ads stub, booster inventory), assist + spawn bias ported to the core (golden parity), Khinkali bar / fail flow / S12 / Settings / resume in the UI; QA GO for logic; **phone check pending**, Android not set up (T3) |
-| M4 Map of Georgia + 430 levels | ⏸ |
+| M4 Map of Georgia + the ~110 launch levels (3 regions) | ⏭ next |
 | M5 Art, audio, rewarded ads | ⏸ |
 | M6 Release prep | ⏸ |
 
@@ -174,3 +174,15 @@ Owner said "start wave 3" = the first M3 wave. Data prepared first by the Team L
 
 **Known gaps / not done:** ads are a stub (AdMob is M5); the dropped-attempt toast reuses the generic error text (bug 015, needs one new Georgian string); no booster-tutorial levels exist yet (Sagarejo 4 and 5 arrive in M4, D-320) so debug builds have a DEV grant button; `sagarejo.07` is an accepted exception to the assist cap (D-319, M4 re-tune); Android not set up (T3); a device build needs a bundle id + Apple ID (T4); nothing tested on a real phone; reduce-motion crossfades and booster-grant toasts are not built.
 **Result of the last test run (Team Lead, machine idle, after the layout fixes):** GUT 34 scripts, **476 tests: 475 pass, 0 fail, 1 pending** (the pending one is the audit for bug 015, the dropped-attempt toast text, a known defect left for M4), 21 434 asserts, 133 s. Python reference sim `test_rules.py` 117 OK; `validate_levels.py` 14 files, 0 failing. The only console noise is Godot's "resources still in use at exit" warning at shutdown. The layout fixes were checked on screenshots only (360×740 with notch and 375×667 at the largest text size), not yet re-run on the iOS Simulator or a real phone.
+
+### 2026-12-05 — Session 6 (cont.): documentation cleanup (owner request)
+The owner asked to check every md file for staleness and remove what we will not use. Three role agents (sonnet / medium) audited their own folders in parallel; the Team Lead did `CLAUDE.md`, `docs/TECHNICAL_PLAN.md`, `docs/PROGRESS.md` and `docs/tech/`.
+
+| Area | Who | Result |
+|---|---|---|
+| `docs/ux/` | ux-ui-designer | `flows.md` 557 → ~300 lines, `screens.md` −264 lines: removed the old lives, language, account, purchase and Restart flows and screens (S02, S16, S18–S22); the tab bar is M4; `prototype/index.html` kept with a "partly superseded" banner; every file has a Status line |
+| `docs/design/` | game-designer | Status line on every file; "Superseded by" notes in `decisions.md`; GDD album/FTUE/boss rows labelled M4; no numbers changed (prose already matched the JSON) |
+| `docs/qa/` | qa-tester | `test-strategy.md` v0.2 with a BUILT / PLANNED / PARKED table; five files that will never exist were removed from the plan; language-switch tests removed; bugs 001 and 009–012 closed, 013/014/016/018 recorded as fixed; reports marked historical |
+| `CLAUDE.md`, plan, progress, tech | Team Lead | M1–M3 marked done; planned folders (`art/`, `audio/`, `backend/`, `tests/`) labelled "not created yet"; M4 row said "430 levels", the launch scope is ~110; CI line corrected; the three backend docs carry a PARKED banner |
+
+**Checked and kept:** no unreferenced scripts, no orphan files in `client/src` or `client/tests`; the 83 string keys not yet referenced are for the M4 map and album; the `extra.*` motion timings are for M5 polish. **Then, on the owner's word (same day):** the three parked backend docs (`api-contract.md`, `adr-001-backend-approach.md`, `data-and-privacy.md`, ~78 KB) were deleted; they stay in git history (`git show 29e1d99:docs/tech/<file>`). The owner chose to keep the HTML prototype (`docs/ux/prototype/index.html`, banner: partly superseded) as the only sketch of the M4 map and album. 0 broken links between md files.

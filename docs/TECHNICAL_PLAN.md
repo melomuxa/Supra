@@ -3,7 +3,7 @@
 **Source of truth for the game:** [`docs/design/owner-spec.md`](design/owner-spec.md) (owner, 2026-12-03). Where any other doc disagrees, the owner spec wins; gaps are filled by the team and listed in [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md).
 **Engine:** Godot 4.7 (GDScript, static typing), portrait, iOS + Android, offline.
 **Player-facing language:** Georgian only (owner, 2026-12-03).
-**Last updated:** 2026-12-03 — v1.3: §2a controlled randomness (5 grid-controller systems, DDA guardrails). v1.2: Georgian-only player text. (v1.1: launch with 3 regions, 12 boss hosts, album, boosters earned, board 8×9.)
+**Last updated:** 2026-12-05 — v1.4: M1–M3 built (status blocks under §7). 2026-12-03 — v1.3: §2a controlled randomness (5 grid-controller systems, DDA guardrails). v1.2: Georgian-only player text. (v1.1: launch with 3 regions, 12 boss hosts, album, boosters earned, board 8×9.)
 
 ---
 
@@ -182,7 +182,7 @@ Model/effort per task follows the table in CLAUDE.md. Exit criteria are what QA 
 **Exit:** content-complete build; ads work in test mode; performance targets met on the device matrix.
 
 ### M6 — Release preparation (added by the Team Lead)
-QA device matrix and release checklist, store listings, age-rating questionnaire, privacy policy. Backend (cloud save, remote config — `docs/tech/adr-001`) is **parked**: nothing in the owner's roadmap needs it. Revisit after soft launch.
+QA device matrix and release checklist, store listings, age-rating questionnaire, privacy policy. Backend (cloud save, remote config; the 2026-12-03 ADR draft was deleted 2026-12-05 and is in git history) is **parked**: nothing in the owner's roadmap needs it. Revisit after soft launch.
 
 ### M7 — Region updates (after launch)
 The other 9 regions, in batches, ending with Tbilisi as the finale. Each region: research → obstacle rules → ~30–40 levels → art → QA → store update.
@@ -192,7 +192,7 @@ The other 9 regions, in batches, ending with Tbilisi as the finale. Each region:
 - **Cross-check:** the Python reference and GDScript core agree on the shared vectors (RNG, initial boards, scripted turns).
 - **Bot (QA + designer):** pass-rate bands, soft-lock detection, Mandarin-Crate feasibility.
 - **Device:** iOS Simulator by the agents; physical phones by the owner using QA run-sheets (owner, Q13). Minimum OS: iOS 16, Android 9 (owner, Q6).
-- **CI:** private GitHub repo + GitHub Actions running the headless tests on every change (owner, Q12) — set up in M1 once the owner creates the repo.
+- **CI:** ✅ private GitHub repo (owner, Q12) + `.github/workflows/tests.yml` runs the headless GUT suite and the Python rule tests on every push. M3 is committed locally on its branch and not pushed yet, so CI has not run on it.
 
 ## 9. Risks
 

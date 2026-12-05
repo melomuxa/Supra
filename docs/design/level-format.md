@@ -1,5 +1,7 @@
 # Level format v4 (additive; backward compatible with v2 and v3)
 
+Status: **current** (v4 is built in M3; files carry `format_version` 2 or 3, see below). Boss-order fields (`boss`) are future (M4, m2-specs.md §1).
+
 Levels are **data, never code**. One JSON file per round: `client/data/levels/<region>/<city>/round_NN.json` (NN = 01..10). Which regions, cities and rounds exist is `client/data/regions.json`; the tile slot → item mapping is `client/data/tiles.json`. The machine-readable contract is [`schema/level.schema.json`](schema/level.schema.json) (JSON Schema draft-07); semantic rules S-01..S-39 are enforced by [`tools/validate_levels.py`](tools/validate_levels.py). Behaviour of the fields is [`match-rules.md`](match-rules.md) v0.3 and [`obstacles.md`](obstacles.md). v2 supersedes v1 (global `level_NNN` files). **v3 (M2 wave 1) is additive:** a file that uses none of the v3 fields stays `format_version: 2` and is read exactly as before; a file that uses ingredients, Grapevine or the new goals must say `3` (S-23). The client accepts only the versions it implements (today 2 and 3). **v4 (M3, 2026-12-05) is additive and does not change `format_version`**: it only makes two optional blocks live, `spawn.goal_bias` and `assist` (below). A file may carry them at `format_version` 2 or 3; no file has to be re-versioned. **No player-facing text lives in a level** (the game is Georgian only; text comes from the string table).
 
 ```

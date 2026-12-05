@@ -1,14 +1,14 @@
 # M2 wave 2 specs — boss orders, goal-aware spawn bias, DDA assist, Chili Pepper and Sea Wave
 
-Status: **§2 spawn bias and §3 assist are implemented in the Python reference** (M3 wave A, 2026-12-05: `sim.py`, `validate_levels.py` S-38/S-39, `bot.py`, tests T-310..T-316 and T-320..T-329 in `test_rules.py`, `rules.json` blocks, level format v4). §1 boss, §4 Chili and Sea Wave remain **SPEC ONLY**. Owner: `game-designer`. Extends [`match-rules.md`](match-rules.md) (`R-0xx`/`R-1xx`), [`obstacles.md`](obstacles.md) (`R-2xx`) and [`level-format.md`](level-format.md) v3. This file owns **`R-3xx`** (§1 R-300.., §2 R-310.., §3 R-320.., §4 Chili R-330.., Sea Wave R-340..) and **`T-3xx`**. The obstacle ids `R-26x`/`R-27x` that `obstacles.md` reserved are superseded by R-33x/R-34x here, so the families do not collide with `R-2xx`.
+Status: **partly superseded / mixed.** §2 spawn bias and §3 assist are **current and built** (Python reference and client, M3). §1 boss orders are **future (M4, level authoring)**; §4 Chili and Sea Wave are **approved, future (M7, built only in the Samegrelo / Adjara updates)**. Detail: **§2 spawn bias and §3 assist are implemented in the Python reference** (M3 wave A, 2026-12-05: `sim.py`, `validate_levels.py` S-38/S-39, `bot.py`, tests T-310..T-316 and T-320..T-329 in `test_rules.py`, `rules.json` blocks, level format v4). §1 boss, §4 Chili and Sea Wave remain **SPEC ONLY**. Owner: `game-designer`. Extends [`match-rules.md`](match-rules.md) (`R-0xx`/`R-1xx`), [`obstacles.md`](obstacles.md) (`R-2xx`) and [`level-format.md`](level-format.md) v4. This file owns **`R-3xx`** (§1 R-300.., §2 R-310.., §3 R-320.., §4 Chili R-330.., Sea Wave R-340..) and **`T-3xx`**. The obstacle ids `R-26x`/`R-27x` that `obstacles.md` reserved are superseded by R-33x/R-34x here, so the families do not collide with `R-2xx`.
 
 Conventions: every number is a key in the **proposed `rules.json` block** at the end of each section (merge into `client/data/rules.json` when implemented); player text is string keys only (cultural-lead writes the Georgian); cultural items marked UNVERIFIED until the accuracy check. A feature is **gated by level content** (a level without the new fields behaves exactly as today).
 
-Reading order for the owner: §4 is written for you (plain-language summaries are marked **For the owner**). §1–§3 are for the developer and QA.
+Plain-language summaries for the owner are marked **For the owner** (§4, both approved: Q39, Q40). §1–§3 are for the developer and QA.
 
 ---
 
-## 1. Boss orders (round 10, "the City Host")
+## 1. Boss orders (round 10, "the City Host") — FUTURE, M4
 
 A boss order is **not a new goal type**. It is a level with `round_type: "boss"`, **2 or 3 goals from the existing set** (R-123 already allows 1..3), plus presentation metadata for the host. All goals must be complete to win, in any order.
 
@@ -48,7 +48,7 @@ A boss order is **not a new goal type**. It is a level with `round_type: "boss"`
 | R-308 | **Event additions:** `level_started` gains optional `boss {host, order_key}` (absent on ordinary levels). Nothing else. | T-305 |
 | R-309 | **Never an unfair supply:** every `collect_tile` count must be reachable (S-35: `count ≤ cells × refills-bound`, same test as score levels, plus the kind must be ≥ 1 of the pool), every drop line obeys S-26/S-27, every vine/crate line obeys S-24/S-25. | validator |
 
-### 1.3 Proposed `rules.json` block
+### 1.3 Proposed `rules.json` block (future, M4: not yet merged)
 
 ```json
 "boss": {
@@ -111,13 +111,13 @@ The owner's literal order (30 Churchkhela + 20 Kantsi + 10 Qvevri in 25 moves, 2
 
 ## 2. Goal-aware spawn bias
 
-Replaces the reserved `spawn.goal_bias` of level-format. It gives refills a **small, capped, deterministic** lean toward the kinds the open `collect_tile` goals still need. It is a nudge that reduces dead refills, never a delivery.
+Defines `spawn.goal_bias` (live since M3, level format v4). It gives refills a **small, capped, deterministic** lean toward the kinds the open `collect_tile` goals still need. It is a nudge that reduces dead refills, never a delivery.
 
 ### 2.1 Rules
 
 | id | rule | tests |
 |---|---|---|
-| R-310 | **Data:** `spawn.goal_bias = {"extra": 0..3}` (optional; omitted = 0 = off). `extra` is the author's bonus weight. The validator rejects it on `tutorial` levels (S-19 stays for tutorials) and when the level has no `collect_tile` goal. | T-310 |
+| R-310 | **Data:** `spawn.goal_bias = {"extra": 0..3}` (optional; omitted = 0 = off). `extra` is the author's bonus weight. The validator rejects it on `tutorial` levels (S-38) and when the level has no `collect_tile` goal. | T-310 |
 | R-311 | **Where it applies:** **refills only** (R-060, R-061). **Never** the initial fill (the opening board stays a pure function of seed and weights, so the pass-rate sweep, the assist seed pool and the reference boards keep their meaning) and never a shuffle or re-roll (R-142/143). Scheduled ingredient spawns (R-217) consume no draw and are not affected. | T-311 |
 | R-312 | **Need snapshot.** At the start of each refill (after the step's `goal_progress`, before the first `tiles_spawned`), for every kind `k` with an incomplete `collect_tile` goal: `need[k] = target − current`. A kind is **biased** iff `need[k] ≥ spawn_bias.min_need` (4). One snapshot serves all draws of that refill (the draw order of R-060 does not change the weights mid-refill). | T-312 |
 | R-313 | **Effective weight:** `w'[k] = min(w[k] + e, weights.max)` for each biased `k` that is in the pool, else `w[k]`, with `w[k]` the static `spawn.weights` entry (default 1) and `e` the **effective extra** (R-314, R-315). The draw is R-021b with `w'` instead of `w`: one `fill.rand_int(Σw')` per tile — **the number of draws per refill is unchanged**; only the values differ. Under `safe` refill (R-061) the same `w'` is used in the weighted draw **over the candidate list**; a biased kind that is not a candidate simply has no effect, and the whole-pool fallback uses `w'` too. | T-110(extended) T-313 T-314 |
@@ -138,7 +138,7 @@ Replaces the reserved `spawn.goal_bias` of level-format. It gives refills a **sm
 | boss orders | works per line; a vine/crate/drop line has no kind to bias |
 | DDA | adds `assist_extra`, still limited by R-314 |
 
-### 2.3 Proposed `rules.json` block
+### 2.3 `rules.json` block (merged, live)
 
 ```json
 "spawn_bias": { "extra_max": 3, "min_need": 4, "max_lift_pp": 20 }
@@ -160,7 +160,7 @@ Replaces the reserved `spawn.goal_bias` of level-format. It gives refills a **sm
 
 ## 3. DDA assist (help-only, deterministic)
 
-Reconciles TECHNICAL_PLAN §2a / Q33 / D-133 with the replay rule D-014/D-111. **Build M3, tune M4.** Principle: the assist is a **pure function of data the save already holds**; nothing random, never harder, never linked to ads, always logged.
+Reconciles TECHNICAL_PLAN §2a / Q33 / D-133 with the replay rule D-014/D-111. **Built in M3; tuning of the pools and `bias_extra` is M4 (D-319).** Principle: the assist is a **pure function of data the save already holds**; nothing random, never harder, never linked to ads, always logged.
 
 ### 3.1 Rules
 
@@ -175,11 +175,11 @@ Reconciles TECHNICAL_PLAN §2a / Q33 / D-133 with the replay rule D-014/D-111. *
 | R-326 | **Caps and monotonic proof (bot, M4).** The bot reports casual pass rate at A0..A3; required: `rate(A(n+1)) ≥ rate(A(n))` and `rate(A3) ≤ rate(A0) + 25 points`. A level that breaks either is a data error (fix the seeds/moves), not a rules change. | bot |
 | R-327 | **Never tied to ads or money.** The assist is not unlocked, boosted, delayed or removed by any ad action; the fail-screen offers (+5 moves, +1 Khinkali) do not read `A` and `A` does not read them (R-320). | T-326 |
 | R-328 | **What is logged** (local attempt log in the save; analytics only if the owner approves a backend): `level_id, attempt_no, fail_streak, assist, run_seed, effective_moves, bias_extra, result (won/lost/quit), moves_used, stars, ad_extra_moves_used (bool), ad_life_used (bool)`. The last two are **recorded for QA, never read** by the assist. | T-328 |
-| R-329 | **Transparency / dark-pattern check:** no "easy mode" wording, no shaming, stars not reduced, nothing locked; a Settings switch **"assist off"** (`assist.player_toggle`, default **on**) gives pure `seed`, A0 forever for that player (recommended, open question O-3). | T-329 |
+| R-329 | **Transparency / dark-pattern check:** no "easy mode" wording, no shaming, stars not reduced, nothing locked; a Settings switch **"assist off"** (`assist.player_toggle`, default **on**) gives pure `seed`, A0 forever for that player (owner approved, Q41). | T-329 |
 
 Rejected options: free boosters on streaks (boosters are earned-only, D-110), lowering goal targets (would make the same level mean different things in the album/stars), changing the board mid-attempt.
 
-### 3.2 Proposed `rules.json` block
+### 3.2 `rules.json` block (merged, live)
 
 ```json
 "assist": {
@@ -220,9 +220,9 @@ Rejected options: free boosters on streaks (boosters are earned-only, D-110), lo
 - **R-322:** `effective_moves = moves + min(extra_moves_cap, ceil(moves · pct / 100))` at A3, integer maths `(moves · pct + 99) // 100`. The R-072 bonus is `max(0, moves_left − assist_moves)`.
 - **R-326 tooling:** `bot.py assist-check`; the casual bot cannot see the hint, so the hint constants are not measured.
 
-## 4. Chili Pepper Barrier (Samegrelo) and Sea Wave (Adjara) — for OWNER REVIEW (Q24)
+## 4. Chili Pepper Barrier (Samegrelo) and Sea Wave (Adjara) — APPROVED by the owner (Q39, Q40); FUTURE, M7
 
-Both come **after launch** (M7). Region check against the owner spec §2: Chili Pepper Barrier = **Samegrelo** ("scorches neighbouring tiles until cleared"), Sea Wave = **Adjara** ("shifts tile positions across the board every 3 moves"). Nothing below is built until the owner approves.
+Both come **after launch** (M7). Region check against the owner spec §2: Chili Pepper Barrier = **Samegrelo** ("scorches neighbouring tiles until cleared"), Sea Wave = **Adjara** ("shifts tile positions across the board every 3 moves"). Approved 2026-12-04 (Q39, Q40); built only in the Samegrelo and Adjara updates (M7), not before.
 
 ### 4.1 Chili Pepper Barrier (Samegrelo) — R-330..R-339
 
@@ -233,7 +233,7 @@ Both come **after launch** (M7). Region check against the owner spec §2: Chili 
 - Burning never destroys your specials, crates, ingredients or vines and never costs a move. Scorched tiles are capped (at most about one in five tiles), so the board can never be choked.
 - Goal: **break all the Chilies** (the Samegrelian boss order combines that with collecting food).
 - Cheap to build: a Chili is a Qvevri with 2 hits plus a ticking timer; the charred tile reuses the existing "locked tile" (new art only).
-- Recommendation: **approve as proposed.** Risks: the burn can feel unfair if the warning is not noticed; and scorched tiles near the goal food can be annoying (both capped, see below).
+- Owner approved (Q39/Q40). Risks: the burn can feel unfair if the warning is not noticed; and scorched tiles near the goal food can be annoying (both capped, see below).
 
 **Rules.**
 
@@ -270,7 +270,7 @@ Tests: T-330 `h` is a hp-2 crate-class piece · T-331 two separate steps break i
 - The shift is **exactly predictable**: the arrows are always visible, a counter (3, 2, 1) shows when it comes, and one move before it, a ghost preview shows where each piece will land. There is no randomness at all.
 - The wave only moves things. It destroys nothing, costs no move, and if a shift happens to make a match, that match clears for free and counts.
 - Goals are the ordinary ones (collect food, drop ingredients, score); the lane can carry an ingredient toward the bottom, which makes Adjara's drop levels feel different.
-- Recommendation: **approve as proposed.** Risks: it can disturb a move the player planned (hence the preview), and many pieces moving at once must stay readable (hence short lanes, at most 12 cells).
+- Owner approved (Q39/Q40). Risks: it can disturb a move the player planned (hence the preview), and many pieces moving at once must stay readable (hence short lanes, at most 12 cells).
 
 **Rules.**
 
@@ -299,11 +299,11 @@ Tests: T-340 validator S-37 cases · T-341 `wave_in` 3→2→1→0→3, boosters
 
 ### 4.3 Recommendation to the Team Lead
 
-Approve both as proposed; build order **Samegrelo (Chili) before Adjara (Wave)** (journey order), though the Wave needs no new pieces and no RNG while the Chili reuses crate and lock code. Neither changes the launch. Owner decisions: O-4, O-5 below.
+Both approved (Q39, Q40). Build order **Samegrelo (Chili) before Adjara (Wave)** (journey order), though the Wave needs no new pieces and no RNG while the Chili reuses crate and lock code. Neither changes the launch. Owner decisions: O-4, O-5 below.
 
 ---
 
-## 5. Validator additions (proposed; not implemented)
+## 5. Validator additions (S-38 and S-39 are implemented; S-31..S-37 and S-40 are future, M4 boss / M7 Chili and Wave)
 
 | id | check |
 |---|---|
@@ -320,9 +320,7 @@ Approve both as proposed; build order **Samegrelo (Chili) before Adjara (Wave)**
 
 ## 6. Open items (details also in the report)
 
-- O-1 Host characters per region (Kartli potter, Mtskheta-Mtianeti elder) and the order sentences — `cultural-lead`.
+- O-1 Host characters per region (Kartli potter, Mtskheta-Mtianeti elder: approved as working ideas, Q42) and the order sentences — `cultural-lead` verifies in M4 (L5).
 - O-2 Art: Chili pepper-string, scorch overlay, lane arrows, host portraits — `painter`/`animator`.
-- O-3 Assist "off" switch in Settings (R-329) — owner.
-- O-4 Chili proposal approval (R-330..R-339) — owner.
-- O-5 Sea Wave proposal approval (R-340..R-349) — owner.
-- O-6 Mid-level resume is not specified (no mid-attempt save assumed); if the client adds it, the run seed and assist level must be saved with it.
+- O-3 / O-4 / O-5: answered by the owner (Q41 assist switch yes; Q39 Chili approved; Q40 Sea Wave approved).
+- O-6 Mid-level resume: resolved by D-310 (the attempt stores run seed, assist level and commands).

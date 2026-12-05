@@ -1,6 +1,8 @@
 # Accessibility requirements and Georgian typography — v0
 
-Owner: ux-ui-designer. Status: draft for Team Lead / owner review. Research date: 2026-12-03 (web sources cited at the end; facts marked `VERIFY` need a check against the actual font file or device in the P1 spike).
+**Status:** current (requirements and font choice). Cleaned 2026-12-05: purchase and lives wording, the language screen and the English-UI Latin pairing removed. Priority tags P1/P2/P3 mean: P1 = must exist from M1, P2 = by M3-M4, P3 = production (M5+). The font is decided (Noto Sans Georgian + Noto Sans for numerals and Latin, owner decision 2026-12-03); B2 and B5 are the research behind it.
+
+Owner: ux-ui-designer. Research date: 2026-12-03 (web sources cited at the end; facts marked `VERIFY` need a check against the actual font file or device in the P1 spike).
 
 Targets: WCAG 2.1 AA where it applies to a game UI, plus the platform guidance (Apple HIG, Material) and the Game Accessibility Guidelines for the parts WCAG does not cover (tile readability, input, audio). Priority tags: **P1** = must exist in the prototype, **P2** = vertical slice, **P3** = production.
 
@@ -58,7 +60,7 @@ The greyscale tokens already measured: see `ui-kit.md` §8.
 | A-30 | Minimum text size 12 pt anywhere; body 16 pt. |
 | A-31 | **Text size** setting: Normal 1.0 · Large 1.25 · Extra large 1.5, plus the OS font scale where readable (`VERIFY`). Layouts wrap and grow at 1.5; HUD numerals cap at 1.3 because their slots are fixed. |
 | A-32 | All text is live text (localisable, scalable). No text baked into images, except the logo. |
-| A-33 | No all-caps and no letter-spacing for Georgian. Sentence case in both languages. |
+| A-33 | No all-caps and no letter-spacing for Georgian. Sentence case. |
 | A-34 | Georgian strings are longer: every layout is built for +40 % and re-measured with real strings from `cultural-lead`. |
 | A-35 | Cultural text is layered: a short line first, a "more" area for the story; paragraphs short; scrollable, never truncated. |
 | A-36 | Icons in menus are always paired with text; icon-only controls (pause, gear, close) have an accessible name. |
@@ -67,7 +69,7 @@ The greyscale tokens already measured: see `ui-kit.md` §8.
 
 | ID | Requirement |
 |---|---|
-| A-40 | **No information is carried by sound alone.** Every cue has a visual twin: match / cascade (tiles clear), low moves (HUD counter state), booster ready (slot state), goal done (check on chip), win and fail (screens), purchase result (banner / dialog), life regenerated (pill). |
+| A-40 | **No information is carried by sound alone.** Every cue has a visual twin: match / cascade (tiles clear), low moves (HUD counter state), booster ready (slot state), goal done (check on chip), win and fail (screens), ad result (inline message), Khinkali regenerated (bar glyph fills), Khinkali lost (bar glyph turns dashed). |
 | A-41 | Separate Music and Effects toggles (volume sliders P2). The game respects the OS silent switch and ducks for calls. |
 | A-42 | Any narration or voiced text has on-screen text. |
 | A-43 | Haptics can be turned off, and carry no information that is not also visible (an invalid swap also shows the tiles sliding back). |
@@ -96,12 +98,12 @@ The greyscale tokens already measured: see `ui-kit.md` §8.
 
 1. Greyscale and 4 CVD simulations of S07 at 44 pt per tile: every type nameable.
 2. Contrast tool on all tokens and on text over art (A-10 – A-12).
-3. Text size Extra large and +40 % padded strings on S06, S10, S11, S12, S13, S14 at 360 × 740: nothing clipped, primary action reachable.
+3. Text size Extra large and +40 % padded strings on S06, S10, S11, S12, S13 (M4: S14) at 360 × 740: nothing clipped, primary action reachable.
 4. Reduce motion on: no looping or pulsing animation anywhere; map jumps instead of scrolls.
 5. Mute the device: every cue still has a visible equivalent.
 6. Flash analysis (e.g. Harding-style tool) on combo, booster and win effects.
 7. One-handed test on the smallest and the largest phone: every primary action reachable with the thumb.
-8. (P2/P3) VoiceOver / TalkBack walk through S02, S04, S06, S08, S10, S11, S13.
+8. (P2/P3) VoiceOver / TalkBack walk through S01, S04, S06, S08, S10, S11, S13.
 
 ---
 
@@ -112,7 +114,7 @@ The greyscale tokens already measured: see `ui-kit.md` §8.
 - **Scripts**: modern Georgian is written in **Mkhedruli** (U+10D0–10FF). **Mtavruli** (the capital-like forms, U+1C90–1CBF, Georgian Extended) was added in Unicode 11 (2018) and is used only for all-caps typography. The W3C Georgian gap analysis notes that font support was uneven (Sylfaen failed its Mtavruli test) and that Blink still did not convert text to Mtavruli for `text-transform: uppercase`. **Decision UX-9: the game never uses all-caps for ka**, so Mtavruli is a nice-to-have, not a blocker. A font that covers it is still preferred, for safety with user-generated strings and future headings.
 - **Length**: Georgian is longer than English. Design for +40 % (tokens: `typography.textExpansionBudget`).
 - **Vertical metrics**: Mkhedruli has tall ascenders and descenders; use line height ≥ 1.5× for body text and check clipping in the P1 spike.
-- **Latin pairing**: a Georgian-only font file normally does not contain the Latin letters. English UI, numerals in the HUD and mixed strings need a paired Latin font, matched in x-height and weight.
+- **Latin pairing**: a Georgian-only font file normally does not contain the Latin letters. Numerals in the HUD and any Latin text (there is no English UI) need a paired Latin font, matched in x-height and weight.
 
 ### B2. Candidates
 
@@ -126,7 +128,7 @@ All three are free to embed in a commercial app under the SIL Open Font License 
 | Weights / axes | Variable font: weight 100–900 and **width 62.5–100**; Google Fonts file version 2.005 | Variable: weight 100–900, width 62.5–100; file version 2.003 | 9 weights (Thin 100 to Black 900), roman and italic; static files; v1.001 |
 | Latin | Not in the file, per Fontsource's block list (`VERIFY`). Pair with **Noto Sans** (OFL 1.1, Copyright 2022 The Noto Project Authors, no RFN), same design project | Pair with **Noto Serif** (same Noto project, OFL; `VERIFY` the file) | **Included**: Latin and Georgian are designed together in one family (its selling point) |
 | Maintained | Package updated 2026-03-12 | Package updated 2026-03-12 | Latest release in the README changelog: 1.001, March 2018 |
-| Pros | Mtavruli covered; width axis is a layout tool (condense a label that does not fit, no truncation); same family for both languages; neutral, highly legible at small sizes; easy for the owner to verify | Gives the cultural content a warmer, editorial voice; same engineering path as #1 | Strong personality, Latin and Georgian guaranteed to match; many weights |
+| Pros | Mtavruli covered; width axis is a layout tool (condense a label that does not fit, no truncation); same family for Latin and Georgian; neutral, highly legible at small sizes; easy for the owner to verify | Gives the cultural content a warmer, editorial voice; same engineering path as #1 | Strong personality, Latin and Georgian guaranteed to match; many weights |
 | Cons | Neutral look; Latin glyphs come from a second file | Serif is less legible at ≤ 14 pt on phone screens, so use only for large display and short story text | Older; Mtavruli probably missing; Reserved Font Name complicates subsetting or renaming; no width axis |
 
 **Recommendation**
@@ -151,7 +153,7 @@ From the OFL text and the OFL FAQ (items 1.4, 1.5, 1.20, 2.6, 5.x):
 
 1. Import the TTFs as `FontFile`; build Noto Sans → Noto Sans Georgian fallback; set `FontVariation` for 400 / 500 / 600 / 700.
 2. Render on a real iPhone and a low-end Android phone at 12 / 14 / 16 / 24 / 36 pt: all 33 modern Mkhedruli letters, digits, punctuation, and (as a check, not a need) Mtavruli U+1C90–1CBF. Confirm coverage with a glyph dump.
-3. Check mixed strings (Georgian + Latin + digits on one line, e.g. endonym buttons and `Level 7`) for baseline and x-height harmony.
+3. Check mixed strings (Georgian + Latin + digits on one line, e.g. a Georgian label next to a numeral) for baseline and x-height harmony.
 4. Check line clipping at line height 1.5; tune `lineHeightMultiplierMin` in `tokens.json`.
 5. Check that Basic Latin and digits really are absent from the Georgian file and come from the Latin one (`VERIFY` for A-01 above).
 6. Record the size added to the build and the glyph rendering mode (plain vs MSDF) that looks sharpest after stretch scaling.
